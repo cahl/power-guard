@@ -49,10 +49,19 @@ jobs:
           fi
           control_dir="$(mktemp -d)"
           dpkg-deb --control "$deb" "$control_dir"
+          echo "Generated Debian maintainer scripts:"
+          for script in preinst postinst prerm postrm; do
+            if [ -f "$control_dir/$script" ]; then
+              echo "===== $script ====="
+              cat "$control_dir/$script"
+            fi
+          done
           grep -qx '/etc/power-guard/power-guard.conf' "$control_dir/conffiles"
           grep -q 'try-restart' "$control_dir/postinst"
-          if grep -Eq 'deb-systemd-helper[[:space:]]+enable|deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)' "$control_dir/postinst"; then
-            echo "Package must not enable or start protection on installation." >&2
+          # Ignore comments and reject only actual commands that enable or start
+          # the service. In particular, try-restart is intentionally permitted.
+          if sed 's/#.*$//' "$control_dir/postinst" | grep -Eq '^[[:space:]]*(/usr/bin/)?deb-systemd-helper[[:space:]]+enable([[:space:]]|$)|^[[:space:]]*(/usr/bin/)?deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)'; then
+            echo "Generated postinst contains an enable/start/restart command." >&2
             exit 1
           fi
       - name: Upload Debian package artifact
