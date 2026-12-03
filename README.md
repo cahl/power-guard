@@ -15,7 +15,7 @@ Power Guard is being developed from a working, desktop-independent Linux monitor
 - Keep lid monitoring active while the AC grace-period countdown runs.
 - Release the lid-switch inhibitor when protection is stopped, restoring the desktop's normal lid behaviour.
 
-The original working standalone script is retained at [ac-disconnect-shutdown.sh](ac-disconnect-shutdown.sh) as a reference and compatibility fallback.
+The original working standalone script is retained at [ac-disconnect-shutdown.sh](ac-disconnect-shutdown.sh) as a reference and compatibility fallback. Its complete pre-refactor Ubuntu/GNOME installation guide is preserved in [docs/legacy-install-guide.md](docs/legacy-install-guide.md).
 
 ## Project structure
 
