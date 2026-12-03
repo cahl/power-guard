@@ -1,0 +1,117 @@
+#!/bin/bash
+#
+# Power Guard monitor core.
+# Runs as a root-owned systemd service; the GUI and CLI run unprivileged.
+# The original ac-disconnect-shutdown.sh remains untouched as the baseline.
+
+set -u
+
+CONFIG_FILE="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
+
+log() {
+    /usr/bin/logger -t "$POWER_GUARD_LOG_TAG" -- "$1"
+}
+
+fatal() {
+    log "ERROR: $1"
+    printf 'Power Guard: %s\n' "$1" >&2
+    exit 1
+}
+
+[[ -r "$CONFIG_FILE" ]] || fatal "Configuration is missing or unreadable: $CONFIG_FILE"
+# This file must be root-owned and not writable by untrusted users.
+# shellcheck source=/dev/null
+. "$CONFIG_FILE"
+
+: "${POWER_GUARD_POWER_STATUS_FILE:=/sys/class/power_supply/AC/online}"
+: "${POWER_GUARD_AC_GRACE_PERIOD:=5}"
+: "${POWER_GUARD_POLL_INTERVAL:=0.5}"
+: "${POWER_GUARD_LOG_TAG:=power-guard}"
+
+[[ "$POWER_GUARD_AC_GRACE_PERIOD" =~ ^[0-9]+$ ]] ||
+    fatal "AC grace period must be a non-negative integer."
+[[ "$POWER_GUARD_POLL_INTERVAL" =~ ^[0-9]+([.][0-9]+)?$ ]] ||
+    fatal "Polling interval must be a positive number."
+awk -v n="$POWER_GUARD_POLL_INTERVAL" 'BEGIN { exit !(n > 0) }' ||
+    fatal "Polling interval must be greater than zero."
+
+# Fail closed on configuration errors. A missing path must never be silently
+# interpreted as battery power after the trigger has been armed.
+[[ -r "$POWER_GUARD_POWER_STATUS_FILE" ]] ||
+    fatal "Power interface is missing or unreadable: $POWER_GUARD_POWER_STATUS_FILE"
+
+ac_online() {
+    local value
+    [[ -r "$POWER_GUARD_POWER_STATUS_FILE" ]] || return 2
+    value=$(<"$POWER_GUARD_POWER_STATUS_FILE") || return 2
+    [[ "$value" == "1" ]]
+}
+
+lid_closed() {
+    local lid
+    for lid in /proc/acpi/button/lid/*/state; do
+        [[ -r "$lid" ]] || continue
+        grep -q "closed" "$lid" && return 0
+    done
+    return 1
+}
+
+if ac_online; then
+    ac_armed=1
+else
+    rc=$?
+    [[ $rc -eq 1 ]] || fatal "Unable to read configured power interface."
+    ac_armed=0
+fi
+
+if lid_closed; then
+    lid_armed=0
+else
+    lid_armed=1
+fi
+
+ac_shutdown_deadline=""
+log "Power Guard monitor started."
+log "Monitoring power interface: $POWER_GUARD_POWER_STATUS_FILE"
+log "AC shutdown trigger: $([[ $ac_armed -eq 1 ]] && echo ARMED || echo DISARMED)"
+log "Lid shutdown trigger: $([[ $lid_armed -eq 1 ]] && echo ARMED || echo DISARMED)"
+log "AC grace period: $POWER_GUARD_AC_GRACE_PERIOD seconds."
+
+while true; do
+    # Keep lid monitoring active while an AC countdown is running.
+    if lid_closed; then
+        if [[ $lid_armed -eq 1 ]]; then
+            log "Lid changed from open to closed; initiating shutdown."
+            exec /usr/bin/systemctl poweroff
+        fi
+    elif [[ $lid_armed -eq 0 ]]; then
+        lid_armed=1
+        log "Lid shutdown trigger ARMED: lid opened."
+    fi
+
+    if ac_online; then
+        if [[ $ac_armed -eq 0 ]]; then
+            ac_armed=1
+            log "AC shutdown trigger ARMED: configured power source connected."
+        fi
+        if [[ -n "$ac_shutdown_deadline" ]]; then
+            ac_shutdown_deadline=""
+            log "Power restored; AC shutdown countdown cancelled."
+        fi
+    else
+        rc=$?
+        [[ $rc -eq 1 ]] || fatal "Power interface became unreadable."
+        if [[ $ac_armed -eq 1 ]]; then
+            if [[ -z "$ac_shutdown_deadline" ]]; then
+                ac_shutdown_deadline=$((SECONDS + POWER_GUARD_AC_GRACE_PERIOD))
+                log "Power disconnected; starting ${POWER_GUARD_AC_GRACE_PERIOD}-second grace period."
+            fi
+            if (( SECONDS >= ac_shutdown_deadline )); then
+                log "Power remained disconnected after grace period; shutting down."
+                exec /usr/bin/systemctl poweroff
+            fi
+        fi
+    fi
+
+    sleep "$POWER_GUARD_POLL_INTERVAL"
+done
