@@ -9,7 +9,7 @@ set -u
 CONFIG_FILE="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
 
 log() {
-    /usr/bin/logger -t "$POWER_GUARD_LOG_TAG" -- "$1"
+    /usr/bin/logger -t "${POWER_GUARD_LOG_TAG:-power-guard}" -- "$1"
 }
 
 fatal() {
