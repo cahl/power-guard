@@ -97,6 +97,14 @@ def app_menu_file() -> Path:
     return Path.home() / ".local/share/applications/power-guard.desktop"
 
 
+def instance_socket_name() -> str:
+    runtime_dir = Path(
+        os.environ.get("XDG_RUNTIME_DIR", str(Path.home() / ".cache/power-guard"))
+    )
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    return str(runtime_dir / "power-guard-tray.sock")
+
+
 def desktop_entry() -> str:
     return (
         "[Desktop Entry]\n"
@@ -386,17 +394,19 @@ def main() -> int:
 
     # A second launch opens Settings in the existing process instead of
     # creating a duplicate tray icon. This also makes hidden-tray mode usable.
+    socket_name = instance_socket_name()
     socket = QLocalSocket()
-    socket.connectToServer("power-guard-tray")
+    socket.connectToServer(socket_name)
     if socket.waitForConnected(250):
         socket.write(b"settings")
         socket.flush()
         socket.waitForBytesWritten(500)
         return 0
 
-    QLocalServer.removeServer("power-guard-tray")
+    QLocalServer.removeServer(socket_name)
     server = QLocalServer()
-    if not server.listen("power-guard-tray"):
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    if not server.listen(socket_name):
         QMessageBox.warning(
             None, "Power Guard",
             f"Could not create the single-instance endpoint: {server.errorString()}",
