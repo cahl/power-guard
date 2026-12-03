@@ -1,0 +1,15 @@
+Source: power-guard
+Section: admin
+Priority: optional
+Maintainer: Power Guard contributors
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+Homepage: https://github.com/cahl/power-guard
+
+Package: power-guard
+Architecture: all
+Depends: ${misc:Depends}, bash, systemd, policykit-1, util-linux
+Description: AC disconnect and laptop lid shutdown protection
+ Power Guard monitors a configured Linux power-supply interface and laptop
+ lid state, and can shut down the system when either configured trigger fires.
