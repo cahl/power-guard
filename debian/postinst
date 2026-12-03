@@ -4,4 +4,6 @@ set -e
 # Deliberately do not enable or start power-guard.service here.
 # Protection must only be enabled after the user has reviewed its settings.
 
+#DEBHELPER#
+
 exit 0
