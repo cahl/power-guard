@@ -76,7 +76,7 @@ The GUI validates the selection before requesting the change, the privileged hel
 - The monitor and privileged helper are intended to be installed root-owned.
 - The CLI and tray interface run as the logged-in user.
 - The GUI must never run as root.
-- Privileged service actions are restricted to a fixed allowlist.
+- Privileged service actions are restricted to a fixed allowlist and a dedicated PolicyKit action that requires administrator authentication.
 - Updating the system-wide monitored power source requires a narrowly scoped, validated privileged operation; the GUI must not write the root-owned configuration directly.
 - Package installation deliberately does **not** enable or start the service.
 - Review the power interface and grace period before explicitly enabling protection.
