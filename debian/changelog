@@ -1,0 +1,7 @@
+power-guard (0.1.0-1) unstable; urgency=medium
+
+  * Initial application foundation and Debian packaging skeleton.
+  * Preserve the standalone monitor as a compatibility reference.
+  * Add configurable monitor, CLI, systemd unit, and PolicyKit integration.
+
+ -- Power Guard contributors  Thu, 03 Dec 2026 23:00:00 +0100
