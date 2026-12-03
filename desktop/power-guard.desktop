@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Power Guard
-Comment=Configure AC disconnect and laptop lid protection
-Exec=power-guard
-Icon=system-shutdown
-Terminal=false
-Categories=Utility;System;
-StartupNotify=true
