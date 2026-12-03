@@ -1,0 +1,7 @@
+#!/bin/sh
+set -e
+
+# Do not attempt to manipulate or migrate the legacy
+# ac-disconnect-shutdown.service automatically.
+
+exit 0
