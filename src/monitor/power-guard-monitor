@@ -65,6 +65,16 @@ fatal() {
     fatal "Configuration is missing, unreadable, or not a regular file: $CONFIG_FILE"
 # The monitor sources this file as root. Verify ownership and write permissions
 # before evaluating it so an unprivileged user cannot inject shell commands.
+config_dir="${CONFIG_FILE%/*}"
+[[ -d "$config_dir" && ! -L "$config_dir" ]] ||
+    fatal "Configuration directory is missing or not a real directory."
+dir_meta=$(/usr/bin/stat -c '%u %a' -- "$config_dir") ||
+    fatal "Unable to inspect configuration directory permissions."
+read -r dir_uid dir_mode <<< "$dir_meta"
+[[ "$dir_uid" == "0" ]] ||
+    fatal "Configuration directory must be owned by root."
+(( (8#$dir_mode & 022) == 0 )) ||
+    fatal "Configuration directory must not be group- or world-writable."
 config_meta=$(/usr/bin/stat -c '%u %a' -- "$CONFIG_FILE") ||
     fatal "Unable to inspect configuration ownership and permissions."
 read -r config_uid config_mode <<< "$config_meta"
