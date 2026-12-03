@@ -67,18 +67,24 @@ def discover_sources() -> list[tuple[str, str]]:
 
 
 def systemctl(*args: str) -> str:
-    result = subprocess.run(
-        ["/usr/bin/systemctl", *args],
-        check=False, capture_output=True, text=True, timeout=8,
-    )
+    try:
+        result = subprocess.run(
+            ["/usr/bin/systemctl", *args],
+            check=False, capture_output=True, text=True, timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
     return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
-    result = subprocess.run(
-        ["pkexec", HELPER, action, *args],
-        check=False, capture_output=True, text=True, timeout=90,
-    )
+    try:
+        result = subprocess.run(
+            ["pkexec", HELPER, action, *args],
+            check=False, capture_output=True, text=True, timeout=90,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
     message = (result.stderr or result.stdout).strip()
     return result.returncode == 0, message
 
@@ -347,11 +353,14 @@ class PowerGuardTray:
         dialog.exec()
 
     def show_logs(self) -> None:
-        result = subprocess.run(
-            ["/usr/bin/journalctl", "-t", "power-guard", "-n", "40", "--no-pager"],
-            check=False, capture_output=True, text=True, timeout=10,
-        )
-        text = result.stdout.strip() or result.stderr.strip() or "No Power Guard logs found."
+        try:
+            result = subprocess.run(
+                ["/usr/bin/journalctl", "-t", "power-guard", "-n", "40", "--no-pager"],
+                check=False, capture_output=True, text=True, timeout=10,
+            )
+            text = result.stdout.strip() or result.stderr.strip() or "No Power Guard logs found."
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            text = f"Could not read the journal: {exc}"
         box = QMessageBox()
         box.setWindowTitle("Power Guard — recent logs")
         box.setText("Recent system log entries")
