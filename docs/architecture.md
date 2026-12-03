@@ -10,21 +10,21 @@ Power Guard turns the existing AC-disconnect/lid-shutdown monitor into a maintai
 - **System service:** acquires a systemd lid-switch inhibitor while protection is running. Stopping the service releases the inhibitor so the desktop's normal lid policy resumes.
 - **CLI:** unprivileged user-facing command for status, logs, diagnostics, and service control.
 - **Privileged helper:** fixed allowlist of service actions, invoked through PolicyKit authentication. It must not accept arbitrary commands, paths, or unit names.
-- **Tray UI (planned):** unprivileged desktop process. The initial target is a StatusNotifierItem/AppIndicator-compatible implementation. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login will be user-configurable; an application-menu launcher will be an optional preference, never a desktop shortcut.
+- **Tray UI:** unprivileged Python/Qt 6 desktop process using `QSystemTrayIcon`, integrating with StatusNotifierItem-compatible panels and traditional system trays. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login are configurable in the settings dialog; an application-menu launcher is optional and off by default, never a desktop shortcut.
 - **Configuration:** root-owned `/etc/power-guard/power-guard.conf` for system-wide monitor settings; per-user GUI preferences belong under `~/.config/power-guard/`.
 
 ## Power-source detection and selection
 
 The generic default is `/sys/class/power_supply/AC/online`. Some hardware exposes a separate sysfs interface for each USB-C input. Selecting one of those paths allows a particular port to be monitored, but does not identify the physical charger: a power bank on that port is also treated as connected power.
 
-The planned GUI settings will include a **Power source to monitor** selector. It will enumerate suitable power-supply interfaces under `/sys/class/power_supply/`, show a readable device label together with its underlying sysfs path, and retain the generic AC interface as the default. For example, the ThinkPad X1 Carbon Gen 13 used during development exposes `/sys/class/power_supply/ucsi-source-psy-USBC000:002/online` for one USB-C port.
+The GUI's **Power source to monitor** selector enumerates suitable power-supply interfaces under `/sys/class/power_supply/`, shows a readable device label together with its underlying sysfs path, and retains the generic AC interface as the default. An advanced custom path field is restricted to the `online` attribute of a named device in that hierarchy. For example, the ThinkPad X1 Carbon Gen 13 used during development exposes `/sys/class/power_supply/ucsi-source-psy-USBC000:002/online` for one USB-C port.
 
 The selector should offer:
 - **Automatic / generic AC** — use `/sys/class/power_supply/AC/online` (default).
 - **Detected power-supply interface** — choose an individual discovered interface, such as a USB-C port.
 - **Custom path (advanced)** — optionally enter a specific sysfs `online` file for hardware not correctly identified by discovery.
 
-Only paths under the power-supply sysfs hierarchy should be accepted. A selected path must resolve to a regular readable `online` attribute containing a supported value (`0` or `1`). The GUI must not write directly to the root-owned configuration. It should request a narrowly scoped privileged configuration update, which validates the selection again before atomically updating the configuration. The monitor must validate the configured interface at startup and fail with a clear error if it is missing or unreadable; it must never silently treat a broken path as battery power.
+Only paths under the power-supply sysfs hierarchy should be accepted. A selected path must resolve to a regular readable `online` attribute containing a supported value (`0` or `1`). The GUI does not write directly to the root-owned configuration. It requests a narrowly scoped privileged configuration update through the fixed-action helper, which validates the selection again before atomically updating the configuration. The monitor must validate the configured interface at startup and fail with a clear error if it is missing or unreadable; it must never silently treat a broken path as battery power.
 
 Changing the monitored source while protection is running needs explicit, predictable behavior. The preferred implementation is to validate and stage the new value, then restart the monitor service so its initial armed/disarmed state is derived from the newly selected source. The UI should explain that changing sources can change whether the AC-disconnect trigger is armed.
 
@@ -39,7 +39,7 @@ Changing the monitored source while protection is running needs explicit, predic
 
 ## Desktop integration
 
-A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display a tray icon; CLI access remains available. A future optional application-menu entry may provide an additional launch method, but no icon will be placed directly on the desktop.
+A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display a tray icon; CLI access remains available. The GUI can create an optional per-user application-menu entry; no icon is placed directly on the desktop.
 
 The first packaged release should target Ubuntu/Debian. RPM and Arch packaging follow once installation, upgrade, removal, and service lifecycle behavior have been tested.
 
