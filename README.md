@@ -5,7 +5,7 @@
 Power Guard is being developed from a working, desktop-independent Linux monitor into an installable application with a system service, command-line controls, and a cross-desktop tray interface.
 
 > **Development status: early foundation — not yet a production release.**
-> The monitor core, service definition, CLI foundation, and initial Debian packaging metadata are in place. The graphical tray application, complete package lifecycle, and broad distribution testing are still planned.
+> The monitor core, service definition, CLI foundation, and initial Debian packaging metadata are in place. A first Qt 6 system-tray application and settings dialog are now included. The package and service lifecycle still require CI validation and real-machine testing.
 
 ## Intended behaviour
 
@@ -54,7 +54,7 @@ The initial generic Linux default is:
 POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/AC/online"
 ```
 
-The planned GUI will include a **Power source to monitor** setting. It will discover available power-supply interfaces and let the user select the generic AC interface or an individual device/port. A custom sysfs `online` path may also be offered under advanced settings.
+The tray application's **Settings → Power source to monitor** selector discovers available power-supply interfaces and lets the user select the generic AC interface or an individual device/port. An advanced custom path field is also available, restricted to a device's `online` attribute under `/sys/class/power_supply/`.
 
 For example, one USB-C port interface observed on the ThinkPad X1 Carbon Gen 13 used during development was:
 
@@ -62,7 +62,7 @@ For example, one USB-C port interface observed on the ThinkPad X1 Carbon Gen 13 
 POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/ucsi-source-psy-USBC000:002/online"
 ```
 
-The selector will show friendly device labels as well as the actual path, so users do not need to guess Linux sysfs names. The generic AC interface remains the default.
+The selector shows device labels and the actual sysfs path. The generic AC interface remains the default. Saving a different source uses the restricted privileged helper to validate and atomically update the root-owned configuration; if protection is running, the service is restarted so it reads the new source.
 
 The interface represents a power-supply endpoint or port, not the identity of the physical charger. A power bank connected to the monitored port also counts as connected power.
 
@@ -80,7 +80,7 @@ A selected interface must be validated before it is saved and again when the mon
 
 ## Desktop support
 
-The planned tray interface will target the StatusNotifierItem/AppIndicator protocol. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard will be tray-first: package installation will not create a desktop shortcut or application-menu launcher. The tray icon and launch-at-login behaviour will be configurable in the future preferences UI. An optional application-menu launcher may be offered separately; it will never be placed directly on the desktop automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
+The tray application uses Qt 6 `QSystemTrayIcon`, which integrates with StatusNotifierItem-compatible panels and traditional system trays. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard will be tray-first: package installation will not create a desktop shortcut or application-menu launcher. The tray icon visibility and launch-at-login behaviour are configurable in Settings. The application-menu entry is optional and off by default. An optional application-menu launcher may be offered separately; it will never be placed directly on the desktop automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
 
 ## Build status
 
