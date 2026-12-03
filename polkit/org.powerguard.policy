@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC
+ "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Power Guard</vendor>
+  <vendor_url>https://github.com/cahl/power-guard</vendor_url>
+  <action id="org.powerguard.manage">
+    <description>Manage Power Guard protection</description>
+    <message>Authentication is required to change Power Guard protection settings</message>
+    <icon_name>system-shutdown</icon_name>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/power-guard/systemctl-helper</annotate>
+  </action>
+</policyconfig>
