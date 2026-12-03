@@ -78,6 +78,18 @@ A selected interface must be validated before it is saved and again when the mon
 - Package installation deliberately does **not** enable or start the service.
 - Review the power interface and grace period before explicitly enabling protection.
 
+## Running the tray application
+
+After installing the package, start the tray application from a terminal with:
+
+```bash
+power-guard-gui
+```
+
+On its first manual launch, Power Guard enables its per-user launch-at-login entry by default. This does not enable or start the system protection service. The tray application's **Settings** dialog lets you change that preference, hide the tray icon, and optionally create an application-menu entry. No desktop shortcut is created.
+
+The tray process and the system protection service are independent. Quitting the tray application does not stop protection.
+
 ## Desktop support
 
 The tray application uses Qt 6 `QSystemTrayIcon`, which integrates with StatusNotifierItem-compatible panels and traditional system trays. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard will be tray-first: package installation will not create a desktop shortcut or application-menu launcher. The tray icon visibility and launch-at-login behaviour are configurable in Settings. The application-menu entry is optional and off by default. An optional application-menu launcher may be offered separately; it will never be placed directly on the desktop automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
