@@ -10,7 +10,7 @@ Power Guard turns the existing AC-disconnect/lid-shutdown monitor into a maintai
 - **System service:** acquires a systemd lid-switch inhibitor while protection is running. Stopping the service releases the inhibitor so the desktop's normal lid policy resumes.
 - **CLI:** unprivileged user-facing command for status, logs, diagnostics, and service control.
 - **Privileged helper:** fixed allowlist of service actions, invoked through PolicyKit authentication. It must not accept arbitrary commands, paths, or unit names.
-- **Tray UI (planned):** unprivileged desktop process. The initial target is a StatusNotifierItem/AppIndicator-compatible implementation, with a launcher/CLI fallback where no tray host exists.
+- **Tray UI (planned):** unprivileged desktop process. The initial target is a StatusNotifierItem/AppIndicator-compatible implementation. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login will be user-configurable; an application-menu launcher will be an optional preference, never a desktop shortcut.
 - **Configuration:** root-owned `/etc/power-guard/power-guard.conf` for system-wide monitor settings; per-user GUI preferences belong under `~/.config/power-guard/`.
 
 ## Power-source detection
@@ -30,7 +30,7 @@ The monitor must validate that the configured interface exists and is readable b
 
 ## Desktop integration
 
-A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display an icon; Power Guard will still provide a desktop launcher and CLI.
+A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display a tray icon; CLI access remains available. A future optional application-menu entry may provide an additional launch method, but no icon will be placed directly on the desktop.
 
 The first packaged release should target Ubuntu/Debian. RPM and Arch packaging follow once installation, upgrade, removal, and service lifecycle behavior have been tested.
 
