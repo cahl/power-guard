@@ -1,7 +1,7 @@
 Source: power-guard
 Section: admin
 Priority: optional
-Maintainer: Power Guard contributors
+Maintainer: Power Guard contributors <cahl@users.noreply.github.com>
 Build-Depends: debhelper-compat (= 13)
 Standards-Version: 4.7.0
 Rules-Requires-Root: no
