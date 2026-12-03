@@ -1,0 +1,14 @@
+#!/bin/bash
+# Root-owned helper. Never accept arbitrary systemctl arguments or unit names.
+set -eu
+case "${1:-}" in
+    enable)  exec /usr/bin/systemctl enable power-guard.service ;;
+    disable)
+        /usr/bin/systemctl disable power-guard.service
+        exec /usr/bin/systemctl stop power-guard.service
+        ;;
+    start)   exec /usr/bin/systemctl start power-guard.service ;;
+    stop)    exec /usr/bin/systemctl stop power-guard.service ;;
+    restart) exec /usr/bin/systemctl restart power-guard.service ;;
+    *) echo "Unsupported Power Guard action." >&2; exit 2 ;;
+esac
