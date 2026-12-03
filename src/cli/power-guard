@@ -32,7 +32,7 @@ case "$action" in
         [[ -r "$config" ]] || { echo "Missing config: $config" >&2; exit 1; }
         # Parse the single setting as data; never source the root-owned config
         # from an unprivileged CLI process.
-        path="$(/usr/bin/sed -n 's/^POWER_GUARD_POWER_STATUS_FILE="\\([^"]*\\)"$/\\1/p' "$config" | /usr/bin/head -n 1)"
+        path="$(/usr/bin/sed -n 's/^POWER_GUARD_POWER_STATUS_FILE="\([^"]*\)"$/\1/p' "$config" | /usr/bin/head -n 1)"
         [[ -r "$path" ]] || { echo "Power interface missing or unreadable: $path" >&2; exit 1; }
         printf 'Power interface: %s\nOnline value: ' "$path"
         cat "$path"
