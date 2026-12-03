@@ -101,10 +101,10 @@ The tray application uses Qt 6 `QSystemTrayIcon`, which integrates with StatusNo
 
 The Debian packaging directory is an initial skeleton, not yet a validated installable package. Before a release, the project still needs:
 
-1. A tray application and settings interface, including preferences for tray visibility, launch at login, optional application-menu launcher, and monitored power-source selection.
-2. Correct PolicyKit authorization wiring and service-control/configuration-update tests.
-3. Debian package build/install/upgrade/removal tests.
-4. Integration tests for service lifecycle, power-source discovery and validation, missing hardware interfaces, and lid-inhibitor release.
+1. Real desktop-session testing of the Qt tray application, especially GNOME and KDE/StatusNotifierItem integration.
+2. Correctly scoped PolicyKit authorization and service-control/configuration-update tests.
+3. Debian package build, install, upgrade, and removal tests.
+4. Hardware integration tests for source transitions, lid events, missing interfaces, and inhibitor release.
 5. A tested Ubuntu/Debian release before RPM and Arch packaging are added.
 
 See [docs/architecture.md](docs/architecture.md) for design decisions and security boundaries.
