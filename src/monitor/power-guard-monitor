@@ -1,8 +1,51 @@
 #!/bin/bash
 #
-# Power Guard monitor core.
-# Runs as a root-owned systemd service; the GUI and CLI run unprivileged.
-# The original ac-disconnect-shutdown.sh remains untouched as the baseline.
+# Power Guard AC Power and Laptop Lid Shutdown Monitor
+#
+# Automatically shuts down the laptop when:
+#   1. The configured external power source is disconnected longer than the
+#      configured grace period.
+#   2. The laptop lid transitions from open to closed.
+#
+# AC POWER BEHAVIOUR:
+#   - Monitors the power-supply interface selected in the system configuration.
+#   - Defaults to the generic aggregated AC interface.
+#   - Can monitor an individual USB-C interface selected in the GUI.
+#   - Boot with configured source connected: arm the AC shutdown trigger.
+#   - Boot without configured source connected: keep running; do not shut down.
+#   - Connect configured source while running on battery: arm the trigger.
+#   - Disconnect after being armed: start the grace-period countdown.
+#   - Restore power during countdown: cancel the countdown.
+#   - Remain disconnected after countdown: initiate systemctl poweroff.
+#
+# LID BEHAVIOUR:
+#   - Boot with lid open: arm the lid shutdown trigger.
+#   - Boot with lid closed: keep running; do not shut down.
+#   - Subsequent open -> closed transition: initiate systemctl poweroff.
+#   - Lid opening rearms the trigger for the next closure.
+#   - If no ACPI lid state interface exists, lid monitoring is reported as
+#     unavailable; AC monitoring remains operational.
+#
+# GENERAL:
+#   - AC and lid triggers operate independently.
+#   - The AC grace period is non-blocking; lid monitoring remains active.
+#   - Stopping the service releases the systemd lid-switch inhibitor.
+#   - State is held in memory and resets on service restart.
+#   - Power and lid states are polled at the configured interval.
+#
+# LOGGING:
+#   - Startup records the selected source, trigger states, and timing values.
+#   - Trigger arming/disarming, disconnects, countdown cancellation, and
+#     shutdown decisions are written to the system journal.
+#
+# SECURITY:
+#   - Runs as a root-owned systemd service; the GUI and CLI are unprivileged.
+#   - Configuration ownership and write permissions are checked before source.
+#   - A missing/unreadable selected power interface is a fatal configuration
+#     error, not silently interpreted as battery operation.
+#
+# The original ac-disconnect-shutdown.sh remains untouched as the known-working
+# standalone reference and compatibility fallback.
 
 set -u
 
@@ -98,6 +141,7 @@ else
     log "WARNING: No ACPI lid state interface found; lid shutdown trigger unavailable."
 fi
 log "AC grace period: $POWER_GUARD_AC_GRACE_PERIOD seconds."
+log "Polling interval: $POWER_GUARD_POLL_INTERVAL seconds."
 
 while true; do
     # Keep lid monitoring active while an AC countdown is running.
