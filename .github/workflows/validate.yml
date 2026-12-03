@@ -32,7 +32,7 @@ jobs:
           dpkg-deb --contents "$deb" | grep -q 'usr/bin/power-guard-gui'
           dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
           dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
-          if dpkg-deb --contents "$deb" | grep -q '\\.desktop'; then
+          if dpkg-deb --contents "$deb" | grep -q '\.desktop'; then
             echo "Package must not install a desktop launcher by default." >&2
             exit 1
           fi
