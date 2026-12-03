@@ -9,7 +9,7 @@ Homepage: https://github.com/cahl/power-guard
 
 Package: power-guard
 Architecture: all
-Depends: ${misc:Depends}, bash, systemd, policykit-1, util-linux
+Depends: ${misc:Depends}, bash, systemd, policykit-1, util-linux, python3, python3-pyqt6
 Description: AC disconnect and laptop lid shutdown protection
  Power Guard monitors a configured Linux power-supply interface and laptop
  lid state, and can shut down the system when either configured trigger fires.
