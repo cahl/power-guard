@@ -246,6 +246,11 @@ class PowerGuardTray:
     def __init__(self, app: QApplication):
         self.app = app
         self.settings = QSettings("PowerGuard", "PowerGuard")
+        if self.settings.value("launch_login") is None:
+            self.settings.setValue("launch_login", True)
+            self.settings.setValue("show_tray", True)
+            self.settings.setValue("menu_entry", False)
+            set_desktop_file(autostart_file(), True)
         self.icon = QSystemTrayIcon(QIcon.fromTheme("battery"), app)
         if self.icon.icon().isNull():
             self.icon.setIcon(app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon))
