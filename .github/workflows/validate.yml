@@ -24,8 +24,8 @@ jobs:
         run: bash tests/test-monitor-syntax.sh
       - name: Validate Python syntax
         run: python3 -m py_compile src/gui/power-guard-gui tests/test-gui.py
-      - name: Validate PolicyKit XML
-        run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('polkit/org.powerguard.policy')"
+      - name: Validate PolicyKit action binding and authentication defaults
+        run: python3 tests/test-policy.py
       - name: Smoke-test tray settings without a display server
         run: QT_QPA_PLATFORM=offscreen python3 tests/test-gui.py
       - name: Build Debian package
