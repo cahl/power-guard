@@ -64,29 +64,44 @@ else
     ac_armed=0
 fi
 
-if lid_closed; then
-    lid_armed=0
+# Some Linux systems do not expose an ACPI lid state file. In that case,
+# keep AC monitoring available and report lid monitoring as unavailable rather
+# than claiming the lid trigger is armed.
+if compgen -G "/proc/acpi/button/lid/*/state" >/dev/null; then
+    lid_available=1
+    if lid_closed; then
+        lid_armed=0
+    else
+        lid_armed=1
+    fi
 else
-    lid_armed=1
+    lid_available=0
+    lid_armed=0
 fi
 
 ac_shutdown_deadline=""
 log "Power Guard monitor started."
 log "Monitoring power interface: $POWER_GUARD_POWER_STATUS_FILE"
 log "AC shutdown trigger: $([[ $ac_armed -eq 1 ]] && echo ARMED || echo DISARMED)"
-log "Lid shutdown trigger: $([[ $lid_armed -eq 1 ]] && echo ARMED || echo DISARMED)"
+if [[ $lid_available -eq 1 ]]; then
+    log "Lid shutdown trigger: $([[ $lid_armed -eq 1 ]] && echo ARMED || echo DISARMED)"
+else
+    log "WARNING: No ACPI lid state interface found; lid shutdown trigger unavailable."
+fi
 log "AC grace period: $POWER_GUARD_AC_GRACE_PERIOD seconds."
 
 while true; do
     # Keep lid monitoring active while an AC countdown is running.
-    if lid_closed; then
-        if [[ $lid_armed -eq 1 ]]; then
-            log "Lid changed from open to closed; initiating shutdown."
-            exec /usr/bin/systemctl poweroff
+    if [[ $lid_available -eq 1 ]]; then
+        if lid_closed; then
+            if [[ $lid_armed -eq 1 ]]; then
+                log "Lid changed from open to closed; initiating shutdown."
+                exec /usr/bin/systemctl poweroff
+            fi
+        elif [[ $lid_armed -eq 0 ]]; then
+            lid_armed=1
+            log "Lid shutdown trigger ARMED: lid opened."
         fi
-    elif [[ $lid_armed -eq 0 ]]; then
-        lid_armed=1
-        log "Lid shutdown trigger ARMED: lid opened."
     fi
 
     if ac_online; then
