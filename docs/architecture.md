@@ -9,7 +9,7 @@ Power Guard turns the existing AC-disconnect/lid-shutdown monitor into a maintai
 - **Monitor core:** root-owned, desktop-independent process. It owns the power and lid state machine and runs under systemd.
 - **System service:** acquires a systemd lid-switch inhibitor while protection is running. Stopping the service releases the inhibitor so the desktop's normal lid policy resumes.
 - **CLI:** unprivileged user-facing command for status, logs, diagnostics, and service control.
-- **Privileged helper:** fixed allowlist of service actions, invoked through PolicyKit authentication. It must not accept arbitrary commands, paths, or unit names.
+- **Privileged helper:** fixed allowlist of service actions, invoked through the dedicated `org.powerguard.manage` PolicyKit action. The policy requires administrator authentication and binds the action to the installed helper path. It must not accept arbitrary commands, paths, or unit names.
 - **Tray UI:** unprivileged Python/Qt 6 desktop process using `QSystemTrayIcon`, integrating with StatusNotifierItem-compatible panels and traditional system trays. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login are configurable in the settings dialog; an application-menu launcher is optional and off by default, never a desktop shortcut.
 - **Configuration:** root-owned `/etc/power-guard/power-guard.conf` for system-wide monitor settings; per-user GUI preferences belong under `~/.config/power-guard/`.
 
