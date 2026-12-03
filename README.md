@@ -33,6 +33,8 @@ power-guard/
 ├── docs/
 │   ├── architecture.md
 │   └── legacy-install-guide.md
+├── polkit/
+│   └── org.powerguard.policy
 ├── src/
 │   ├── cli/
 │   │   └── power-guard
