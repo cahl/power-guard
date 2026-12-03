@@ -13,18 +13,27 @@ Power Guard turns the existing AC-disconnect/lid-shutdown monitor into a maintai
 - **Tray UI (planned):** unprivileged desktop process. The initial target is a StatusNotifierItem/AppIndicator-compatible implementation. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login will be user-configurable; an application-menu launcher will be an optional preference, never a desktop shortcut.
 - **Configuration:** root-owned `/etc/power-guard/power-guard.conf` for system-wide monitor settings; per-user GUI preferences belong under `~/.config/power-guard/`.
 
-## Power-source detection
+## Power-source detection and selection
 
 The generic default is `/sys/class/power_supply/AC/online`. Some hardware exposes a separate sysfs interface for each USB-C input. Selecting one of those paths allows a particular port to be monitored, but does not identify the physical charger: a power bank on that port is also treated as connected power.
 
-The monitor must validate that the configured interface exists and is readable before it starts. It must exit with an error instead of silently treating a missing interface as battery power.
+The planned GUI settings will include a **Power source to monitor** selector. It will enumerate suitable power-supply interfaces under `/sys/class/power_supply/`, show a readable device label together with its underlying sysfs path, and retain the generic AC interface as the default. For example, the ThinkPad X1 Carbon Gen 13 used during development exposes `/sys/class/power_supply/ucsi-source-psy-USBC000:002/online` for one USB-C port.
+
+The selector should offer:
+- **Automatic / generic AC** — use `/sys/class/power_supply/AC/online` (default).
+- **Detected power-supply interface** — choose an individual discovered interface, such as a USB-C port.
+- **Custom path (advanced)** — optionally enter a specific sysfs `online` file for hardware not correctly identified by discovery.
+
+Only paths under the power-supply sysfs hierarchy should be accepted. A selected path must resolve to a regular readable `online` attribute containing a supported value (`0` or `1`). The GUI must not write directly to the root-owned configuration. It should request a narrowly scoped privileged configuration update, which validates the selection again before atomically updating the configuration. The monitor must validate the configured interface at startup and fail with a clear error if it is missing or unreadable; it must never silently treat a broken path as battery power.
+
+Changing the monitored source while protection is running needs explicit, predictable behavior. The preferred implementation is to validate and stage the new value, then restart the monitor service so its initial armed/disarmed state is derived from the newly selected source. The UI should explain that changing sources can change whether the AC-disconnect trigger is armed.
 
 ## Security model
 
 - The monitor and privileged helper are installed root-owned and are not writable by ordinary users.
 - The tray and CLI run as the logged-in user.
 - No GUI process runs as root.
-- Privileged operations are limited to a fixed list of Power Guard systemd actions.
+- Privileged operations are limited to a fixed list of Power Guard systemd actions and a separately validated configuration-update operation.
 - The service is **not enabled or started during package installation**. The user must explicitly enable protection.
 - Do not use shell evaluation of GUI-provided strings or expose arbitrary systemctl invocation.
 
