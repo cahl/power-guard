@@ -54,15 +54,19 @@ The initial generic Linux default is:
 POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/AC/online"
 ```
 
-Some laptops expose individual USB-C power-supply interfaces. On the ThinkPad X1 Carbon Gen 13 used during development, one observed port interface was:
+The planned GUI will include a **Power source to monitor** setting. It will discover available power-supply interfaces and let the user select the generic AC interface or an individual device/port. A custom sysfs `online` path may also be offered under advanced settings.
+
+For example, one USB-C port interface observed on the ThinkPad X1 Carbon Gen 13 used during development was:
 
 ```bash
 POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/ucsi-source-psy-USBC000:002/online"
 ```
 
+The selector will show friendly device labels as well as the actual path, so users do not need to guess Linux sysfs names. The generic AC interface remains the default.
+
 The interface represents a power-supply endpoint or port, not the identity of the physical charger. A power bank connected to the monitored port also counts as connected power.
 
-The monitor refuses to start if the configured interface is missing or unreadable. This avoids silently interpreting a broken configuration as battery operation and starting an unexpected shutdown countdown.
+A selected interface must be validated before it is saved and again when the monitor starts. Changing the source while protection is active should restart the monitor in a controlled way, with the UI explaining that the new source's current online/offline state determines whether the AC-disconnect trigger is armed. Invalid or missing paths must never be silently interpreted as battery power.
 
 ## Security and activation
 
@@ -70,6 +74,7 @@ The monitor refuses to start if the configured interface is missing or unreadabl
 - The CLI and future tray interface run as the logged-in user.
 - The GUI must never run as root.
 - Privileged service actions are restricted to a fixed allowlist.
+- Updating the system-wide monitored power source requires a narrowly scoped, validated privileged operation; the GUI must not write the root-owned configuration directly.
 - Package installation deliberately does **not** enable or start the service.
 - Review the power interface and grace period before explicitly enabling protection.
 
@@ -81,10 +86,10 @@ The planned tray interface will target the StatusNotifierItem/AppIndicator proto
 
 The Debian packaging directory is an initial skeleton, not yet a validated installable package. Before a release, the project still needs:
 
-1. A tray application and settings interface, including preferences for tray visibility, launch at login, and an optional application-menu launcher.
-2. Correct PolicyKit authorization wiring and service-control tests.
+1. A tray application and settings interface, including preferences for tray visibility, launch at login, optional application-menu launcher, and monitored power-source selection.
+2. Correct PolicyKit authorization wiring and service-control/configuration-update tests.
 3. Debian package build/install/upgrade/removal tests.
-4. Integration tests for service lifecycle, missing hardware interfaces, and lid-inhibitor release.
+4. Integration tests for service lifecycle, power-source discovery and validation, missing hardware interfaces, and lid-inhibitor release.
 5. A tested Ubuntu/Debian release before RPM and Arch packaging are added.
 
 See [docs/architecture.md](docs/architecture.md) for design decisions and security boundaries.
