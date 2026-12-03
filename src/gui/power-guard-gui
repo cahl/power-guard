@@ -60,6 +60,8 @@ def discover_sources() -> list[tuple[str, str]]:
         label = f"{device.name} ({kind})"
         if device.name == "AC":
             label = "Generic AC adapter (aggregated)"
+        elif "USBC" in device.name.upper() or "USB-C" in device.name.upper():
+            label = f"USB-C power input — {device.name}"
         found.append((label, str(online)))
     return found
 
