@@ -5,7 +5,7 @@
 <policyconfig>
   <vendor>Power Guard</vendor>
   <vendor_url>https://github.com/cahl/power-guard</vendor_url>
-  <action id="org.powerguard.manage">
+  <action id="org.freedesktop.policykit.exec">
     <description>Manage Power Guard protection</description>
     <message>Authentication is required to change Power Guard service state</message>
     <defaults>
@@ -13,5 +13,6 @@
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/power-guard/systemctl-helper</annotate>
   </action>
 </policyconfig>
