@@ -2,6 +2,7 @@
 """Headless smoke tests for the Power Guard tray settings UI."""
 
 import importlib.util
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -9,12 +10,12 @@ from PyQt6.QtCore import QSettings
 from PyQt6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location(
-    "power_guard_gui", ROOT / "src/gui/power-guard-gui"
+loader = SourceFileLoader(
+    "power_guard_gui", str(ROOT / "src/gui/power-guard-gui")
 )
+spec = importlib.util.spec_from_loader(loader.name, loader)
 module = importlib.util.module_from_spec(spec)
-assert spec.loader is not None
-spec.loader.exec_module(module)
+loader.exec_module(module)
 
 assert module.SOURCE_RE.fullmatch(
     "/sys/class/power_supply/AC/online"
