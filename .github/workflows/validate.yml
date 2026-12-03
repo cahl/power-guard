@@ -19,6 +19,8 @@ jobs:
       - name: Validate shell syntax
         run: bash tests/test-monitor-syntax.sh
       - name: Validate Python syntax
-        run: python3 -m py_compile src/gui/power-guard-gui
+        run: python3 -m py_compile src/gui/power-guard-gui tests/test-gui.py
+      - name: Smoke-test tray settings without a display server
+        run: QT_QPA_PLATFORM=offscreen python3 tests/test-gui.py
       - name: Build Debian package
         run: dpkg-buildpackage --no-sign -b
