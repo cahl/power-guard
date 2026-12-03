@@ -32,8 +32,13 @@ case "${1:-}" in
             echo "Power-supply online attribute must contain 0 or 1." >&2
             exit 1
         }
-        [[ -d /etc/power-guard && -O /etc/power-guard ]] || {
-            echo "Power Guard configuration directory is missing or not root-owned." >&2
+        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+            echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
+            exit 1
+        }
+        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        (( (8#$dir_mode & 022) == 0 )) || {
+            echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
         }
         [[ -f "$CONFIG" && ! -L "$CONFIG" && -O "$CONFIG" ]] || {
