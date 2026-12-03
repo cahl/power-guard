@@ -261,7 +261,9 @@ class SettingsDialog(QDialog):
 class PowerGuardTray:
     def __init__(self, app: QApplication):
         self.app = app
-        self.settings = QSettings("PowerGuard", "PowerGuard")
+        preferences = Path.home() / ".config/power-guard/preferences.ini"
+        preferences.parent.mkdir(parents=True, exist_ok=True)
+        self.settings = QSettings(str(preferences), QSettings.Format.IniFormat)
         if self.settings.value("launch_login") is None:
             self.settings.setValue("launch_login", True)
             self.settings.setValue("show_tray", True)
