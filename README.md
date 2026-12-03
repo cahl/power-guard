@@ -36,6 +36,8 @@ power-guard/
 ├── src/
 │   ├── cli/
 │   │   └── power-guard
+│   ├── gui/
+│   │   └── power-guard-gui
 │   ├── monitor/
 │   │   └── power-guard-monitor
 │   └── privileged/
@@ -43,6 +45,7 @@ power-guard/
 ├── systemd/
 │   └── power-guard.service
 └── tests/
+    ├── test-gui.py
     └── test-monitor-syntax.sh
 ```
 
@@ -71,7 +74,7 @@ A selected interface must be validated before it is saved and again when the mon
 ## Security and activation
 
 - The monitor and privileged helper are intended to be installed root-owned.
-- The CLI and future tray interface run as the logged-in user.
+- The CLI and tray interface run as the logged-in user.
 - The GUI must never run as root.
 - Privileged service actions are restricted to a fixed allowlist.
 - Updating the system-wide monitored power source requires a narrowly scoped, validated privileged operation; the GUI must not write the root-owned configuration directly.
@@ -92,7 +95,7 @@ The tray process and the system protection service are independent. Quitting the
 
 ## Desktop support
 
-The tray application uses Qt 6 `QSystemTrayIcon`, which integrates with StatusNotifierItem-compatible panels and traditional system trays. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard will be tray-first: package installation will not create a desktop shortcut or application-menu launcher. The tray icon visibility and launch-at-login behaviour are configurable in Settings. The application-menu entry is optional and off by default. An optional application-menu launcher may be offered separately; it will never be placed directly on the desktop automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
+The tray application uses Qt 6 `QSystemTrayIcon`, which integrates with StatusNotifierItem-compatible panels and traditional system trays. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard is tray-first: package installation does not create a desktop shortcut or application-menu launcher. Tray visibility and launch-at-login behaviour are configurable in Settings. An application-menu entry is optional and off by default; no desktop shortcut is ever created automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
 
 ## Build status
 
