@@ -1,3 +1,9 @@
 #!/usr/bin/make -f
+
 %:
 	dh $@
+
+# Power Guard must never arm itself merely because a package was installed.
+# The user explicitly enables and starts protection from the tray or CLI.
+override_dh_installsystemd:
+	dh_installsystemd --no-enable --no-start
