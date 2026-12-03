@@ -65,11 +65,11 @@ For example, one USB-C port interface observed on the ThinkPad X1 Carbon Gen 13 
 POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/ucsi-source-psy-USBC000:002/online"
 ```
 
-The selector shows device labels and the actual sysfs path. The generic AC interface remains the default. Saving a different source uses the restricted privileged helper to validate and atomically update the root-owned configuration; if protection is running, the service is restarted so it reads the new source.
+The selector shows device labels and the actual sysfs path. The generic AC interface remains the default. Saving a different source passes through the restricted privileged helper, which validates the sysfs attribute and atomically updates the root-owned configuration. If protection is running, the helper restarts the service; if protection is stopped, it remains stopped.
 
 The interface represents a power-supply endpoint or port, not the identity of the physical charger. A power bank connected to the monitored port also counts as connected power.
 
-A selected interface must be validated before it is saved and again when the monitor starts. Changing the source while protection is active should restart the monitor in a controlled way, with the UI explaining that the new source's current online/offline state determines whether the AC-disconnect trigger is armed. Invalid or missing paths must never be silently interpreted as battery power.
+The GUI validates the selection before requesting the change, the privileged helper validates it again, and the monitor validates it at startup. The confirmation dialog explains that the new source's current online/offline state determines whether the AC-disconnect trigger is armed. Invalid or missing paths are never silently interpreted as battery power.
 
 ## Security and activation
 
