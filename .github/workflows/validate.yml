@@ -15,7 +15,7 @@ jobs:
       - name: Install build and GUI validation dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y debhelper-compat python3-pyqt6
+          sudo apt-get install -y build-essential debhelper-compat python3-pyqt6
       - name: Validate shell syntax
         run: bash tests/test-monitor-syntax.sh
       - name: Validate Python syntax
