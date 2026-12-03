@@ -31,6 +31,18 @@ jobs:
           dpkg-deb --contents "$deb"
           dpkg-deb --contents "$deb" | grep -q 'usr/bin/power-guard-gui'
           dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
+          dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
+          if dpkg-deb --contents "$deb" | grep -q '\\.desktop'; then
+            echo "Package must not install a desktop launcher by default." >&2
+            exit 1
+          fi
+          control_dir="$(mktemp -d)"
+          dpkg-deb --control "$deb" "$control_dir"
+          grep -q 'try-restart' "$control_dir/postinst"
+          if grep -Eq 'deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)' "$control_dir/postinst"; then
+            echo "Package must not start protection on installation." >&2
+            exit 1
+          fi
       - name: Upload Debian package artifact
         uses: actions/upload-artifact@v4
         with:
