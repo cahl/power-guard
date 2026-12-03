@@ -38,9 +38,10 @@ jobs:
           fi
           control_dir="$(mktemp -d)"
           dpkg-deb --control "$deb" "$control_dir"
+          grep -qx '/etc/power-guard/power-guard.conf' "$control_dir/conffiles"
           grep -q 'try-restart' "$control_dir/postinst"
-          if grep -Eq 'deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)' "$control_dir/postinst"; then
-            echo "Package must not start protection on installation." >&2
+          if grep -Eq 'deb-systemd-helper[[:space:]]+enable|deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)' "$control_dir/postinst"; then
+            echo "Package must not enable or start protection on installation." >&2
             exit 1
           fi
       - name: Upload Debian package artifact
