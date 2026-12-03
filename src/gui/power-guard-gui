@@ -151,13 +151,26 @@ class SettingsDialog(QDialog):
         form.addRow(self.custom_enabled)
         form.addRow("Custom path:", self.custom_path)
 
-        current_value = "Unknown"
-        try:
-            current_value = "Connected" if Path(current).read_text().strip() == "1" else "Disconnected"
-        except OSError:
-            current_value = "Unavailable"
-        self.current_state = QLabel(current_value)
+        self.current_state = QLabel("Unknown")
         form.addRow("Selected source state:", self.current_state)
+
+        def update_source_state() -> None:
+            selected = (
+                self.custom_path.text().strip()
+                if self.custom_enabled.isChecked()
+                else self.source.currentData()
+            )
+            try:
+                value = Path(selected).read_text(encoding="ascii").strip()
+                state = {"1": "Connected", "0": "Disconnected"}.get(value, "Invalid value")
+            except (OSError, TypeError):
+                state = "Unavailable"
+            self.current_state.setText(state)
+
+        self.source.currentIndexChanged.connect(update_source_state)
+        self.custom_enabled.toggled.connect(update_source_state)
+        self.custom_path.textChanged.connect(update_source_state)
+        update_source_state()
 
         self.show_tray = QCheckBox("Show tray icon")
         self.show_tray.setChecked(self.settings.value("show_tray", True, type=bool))
