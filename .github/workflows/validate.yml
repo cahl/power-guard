@@ -23,4 +23,18 @@ jobs:
       - name: Smoke-test tray settings without a display server
         run: QT_QPA_PLATFORM=offscreen python3 tests/test-gui.py
       - name: Build Debian package
-        run: dpkg-buildpackage --no-sign -b
+        run: |
+          dpkg-buildpackage --no-sign -b
+          deb="$(find .. -maxdepth 1 -name 'power-guard_*.deb' -print -quit)"
+          test -n "$deb"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          dpkg-deb --contents "$deb" | grep -q 'usr/bin/power-guard-gui'
+          dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: power-guard-deb
+          path: ../power-guard_*.deb
+          if-no-files-found: error
+          retention-days: 14
