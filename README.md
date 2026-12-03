@@ -46,7 +46,8 @@ power-guard/
 │   └── power-guard.service
 └── tests/
     ├── test-gui.py
-    └── test-monitor-syntax.sh
+    ├── test-monitor-syntax.sh
+    └── test-policy.py
 ```
 
 ## Power-source configuration
