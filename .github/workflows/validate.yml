@@ -8,9 +8,17 @@ permissions:
   contents: read
 
 jobs:
-  shell:
+  validate:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install build and GUI validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y debhelper-compat python3-pyqt6
       - name: Validate shell syntax
         run: bash tests/test-monitor-syntax.sh
+      - name: Validate Python syntax
+        run: python3 -m py_compile src/gui/power-guard-gui
+      - name: Build Debian package
+        run: dpkg-buildpackage --no-sign -b
