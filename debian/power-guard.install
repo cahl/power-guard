@@ -3,4 +3,3 @@ src/cli/power-guard usr/bin/
 src/privileged/systemctl-helper usr/libexec/power-guard/
 config/power-guard.conf etc/power-guard/
 systemd/power-guard.service lib/systemd/system/
-desktop/power-guard.desktop usr/share/applications/
