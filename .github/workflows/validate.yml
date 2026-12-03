@@ -56,14 +56,41 @@ jobs:
               cat "$control_dir/$script"
             fi
           done
-          grep -qx '/etc/power-guard/power-guard.conf' "$control_dir/conffiles"
+          test "$(grep -xc '/etc/power-guard/power-guard.conf' "$control_dir/conffiles")" -eq 1
           grep -q 'try-restart' "$control_dir/postinst"
-          # Ignore comments and reject only actual commands that enable or start
-          # the service. In particular, try-restart is intentionally permitted.
-          if sed 's/#.*$//' "$control_dir/postinst" | grep -Eq '^[[:space:]]*(/usr/bin/)?deb-systemd-helper[[:space:]]+enable([[:space:]]|$)|^[[:space:]]*(/usr/bin/)?deb-systemd-invoke[[:space:]]+(start|restart)([[:space:]]|$)'; then
-            echo "Generated postinst contains an enable/start/restart command." >&2
+
+          # Exercise the generated postinst as a fresh install. Debhelper may
+          # include an enable command to preserve an already-enabled service on
+          # upgrade, but deb-systemd-helper debian-installed must be false on a
+          # first install, so that branch must never run.
+          mock_bin="$(mktemp -d)"
+          call_log="$(mktemp)"
+          cat > "$mock_bin/deb-systemd-helper" <<'EOF'
+          #!/bin/sh
+          printf 'deb-systemd-helper %s\n' "$*" >> "$CALL_LOG"
+          case "$1" in
+            debian-installed) exit 1 ;;
+            *) exit 0 ;;
+          esac
+          EOF
+          cat > "$mock_bin/deb-systemd-invoke" <<'EOF'
+          #!/bin/sh
+          printf 'deb-systemd-invoke %s\n' "$*" >> "$CALL_LOG"
+          exit 0
+          EOF
+          cat > "$mock_bin/systemctl" <<'EOF'
+          #!/bin/sh
+          printf 'systemctl %s\n' "$*" >> "$CALL_LOG"
+          exit 0
+          EOF
+          chmod +x "$mock_bin"/*
+          PATH="$mock_bin:$PATH" CALL_LOG="$call_log" "$control_dir/postinst" configure
+          if grep -Eq '^deb-systemd-helper enable([[:space:]]|$)|^deb-systemd-invoke (start|restart)([[:space:]]|$)' "$call_log"; then
+            echo "Fresh package installation attempted to enable or start protection." >&2
+            cat "$call_log" >&2
             exit 1
           fi
+          grep -q '^deb-systemd-helper debian-installed ' "$call_log"
       - name: Upload Debian package artifact
         uses: actions/upload-artifact@v4
         with:
