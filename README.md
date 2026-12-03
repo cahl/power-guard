@@ -30,8 +30,6 @@ power-guard/
 │   ├── postrm
 │   ├── power-guard.install
 │   └── rules
-├── desktop/
-│   └── power-guard.desktop
 ├── docs/
 │   ├── architecture.md
 │   └── legacy-install-guide.md
@@ -77,13 +75,13 @@ The monitor refuses to start if the configured interface is missing or unreadabl
 
 ## Desktop support
 
-The planned tray interface will target the StatusNotifierItem/AppIndicator protocol. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Panels without tray support cannot display an icon; a desktop launcher and CLI will remain available.
+The planned tray interface will target the StatusNotifierItem/AppIndicator protocol. This is supported by many KDE Plasma, XFCE, Cinnamon, and MATE panels. GNOME may require an AppIndicator extension. Power Guard will be tray-first: package installation will not create a desktop shortcut or application-menu launcher. The tray icon and launch-at-login behaviour will be configurable in the future preferences UI. An optional application-menu launcher may be offered separately; it will never be placed directly on the desktop automatically. Panels without tray support cannot display a tray icon, so CLI access remains available.
 
 ## Build status
 
 The Debian packaging directory is an initial skeleton, not yet a validated installable package. Before a release, the project still needs:
 
-1. A tray application and settings interface.
+1. A tray application and settings interface, including preferences for tray visibility, launch at login, and an optional application-menu launcher.
 2. Correct PolicyKit authorization wiring and service-control tests.
 3. Debian package build/install/upgrade/removal tests.
 4. Integration tests for service lifecycle, missing hardware interfaces, and lid-inhibitor release.
