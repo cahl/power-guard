@@ -24,6 +24,8 @@ jobs:
         run: bash tests/test-monitor-syntax.sh
       - name: Validate Python syntax
         run: python3 -m py_compile src/gui/power-guard-gui tests/test-gui.py
+      - name: Validate PolicyKit XML
+        run: python3 -c "import xml.etree.ElementTree as ET; ET.parse('polkit/org.powerguard.policy')"
       - name: Smoke-test tray settings without a display server
         run: QT_QPA_PLATFORM=offscreen python3 tests/test-gui.py
       - name: Build Debian package
@@ -36,6 +38,7 @@ jobs:
           dpkg-deb --contents "$deb" | grep -q 'usr/bin/power-guard-gui'
           dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
           dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
+          dpkg-deb --contents "$deb" | grep -q 'usr/share/polkit-1/actions/org.powerguard.policy'
           if dpkg-deb --contents "$deb" | grep -q '\.desktop'; then
             echo "Package must not install a desktop launcher by default." >&2
             exit 1
