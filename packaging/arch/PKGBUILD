@@ -1,0 +1,32 @@
+pkgname=power-guard
+pkgver=0.1.0
+pkgrel=6
+pkgdesc='AC disconnect and laptop lid shutdown protection'
+arch=('any')
+url='https://github.com/cahl/power-guard'
+license=('GPL-3.0-or-later')
+depends=('bash' 'systemd' 'polkit' 'util-linux' 'python' 'python-pyqt6')
+install=power-guard.install
+source=("power-guard-${pkgver}.tar.gz")
+# The source archive is published alongside the package in the private
+# GitHub Release. Verify it against that release's SHA256SUMS before building.
+sha256sums=('SKIP')
+
+package() {
+    cd "${srcdir}/power-guard-${pkgver}"
+
+    install -Dm755 src/monitor/power-guard-monitor \
+        "${pkgdir}/usr/libexec/power-guard/power-guard-monitor"
+    install -Dm755 src/privileged/systemctl-helper \
+        "${pkgdir}/usr/libexec/power-guard/systemctl-helper"
+    install -Dm755 src/cli/power-guard \
+        "${pkgdir}/usr/bin/power-guard"
+    install -Dm755 src/gui/power-guard-gui \
+        "${pkgdir}/usr/bin/power-guard-gui"
+    install -Dm644 config/power-guard.conf \
+        "${pkgdir}/etc/power-guard/power-guard.conf"
+    install -Dm644 systemd/power-guard.service \
+        "${pkgdir}/usr/lib/systemd/system/power-guard.service"
+    install -Dm644 polkit/org.powerguard.policy \
+        "${pkgdir}/usr/share/polkit-1/actions/org.powerguard.policy"
+}
