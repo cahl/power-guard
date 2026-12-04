@@ -69,18 +69,20 @@ jobs:
       - name: Build Arch package in Arch Linux container
         run: |
           set -eux
-          mkdir -p dist arch-build
+          mkdir -p dist
           version="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
           git archive --format=tar.gz --prefix="power-guard-${version}/" HEAD > "dist/power-guard-${version}.tar.gz"
-          cp "dist/power-guard-${version}.tar.gz" packaging/arch/
-          docker run --rm -v "$PWD:/workspace" -w /workspace/packaging/arch archlinux:latest bash -lc '
+          docker run --rm -v "$PWD:/workspace" -w /workspace archlinux:latest bash -lc '
             pacman -Syu --noconfirm --needed base-devel python python-pyqt6 polkit systemd util-linux
             useradd --create-home builder
-            chown -R builder:builder /workspace/packaging/arch
+            mkdir -p /tmp/power-guard-build
+            cp /workspace/packaging/arch/PKGBUILD /workspace/packaging/arch/power-guard.install /tmp/power-guard-build/
+            cp /workspace/dist/power-guard-*.tar.gz /tmp/power-guard-build/
+            chown -R builder:builder /tmp/power-guard-build
+            cd /tmp/power-guard-build
             runuser -u builder -- makepkg --nodeps --noconfirm --cleanbuild
             cp ./*.pkg.tar.zst /workspace/dist/
           '
-          rm -f "packaging/arch/power-guard-${version}.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: power-guard-arch
