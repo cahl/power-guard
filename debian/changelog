@@ -1,3 +1,10 @@
+power-guard (0.1.0-4) unstable; urgency=medium
+
+  * Add a GUI setting for the AC disconnect grace period (0-3600 seconds).
+  * Update the privileged helper to save the value safely and reload an active monitor.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 04:00:00 +0100
+
 power-guard (0.1.0-3) unstable; urgency=medium
 
   * Clarify the distinction between launching the GUI at login and enabling protection at boot.
