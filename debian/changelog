@@ -1,3 +1,11 @@
+power-guard (0.1.0-2) unstable; urgency=medium
+
+  * Add a default application-menu entry, with a Settings option to remove it.
+  * Replace the recent-logs message box with a larger resizable log window.
+  * Retain the existing tray autostart and monitoring-service behaviour.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 00:00:00 +0100
+
 power-guard (0.1.0-1) unstable; urgency=medium
 
   * Initial application foundation and Debian packaging skeleton.
