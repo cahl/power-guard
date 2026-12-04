@@ -59,7 +59,7 @@ jobs:
           mkdir -p rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/BUILDROOT rpmbuild/RPMS rpmbuild/SPECS rpmbuild/SRPMS
           cp dist/power-guard-*.tar.gz rpmbuild/SOURCES/
           docker run --rm -v "$PWD:/workspace" -w /workspace fedora:latest bash -lc '
-            dnf -y install rpm-build systemd-rpm-macros
+            dnf -y install rpm-build systemd-rpm-macros python3-pyqt6 polkit util-linux bash systemd
             rpmbuild -bb packaging/rpm/power-guard.spec --define "_topdir /workspace/rpmbuild"
             cp rpmbuild/RPMS/noarch/*.rpm dist/
           '
