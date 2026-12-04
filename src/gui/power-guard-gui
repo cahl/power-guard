@@ -568,17 +568,10 @@ def main() -> int:
     app.setOrganizationName("PowerGuard")
     app.setQuitOnLastWindowClosed(False)
 
-    if not QSystemTrayIcon.isSystemTrayAvailable():
-        QMessageBox.warning(
-            None, "No system tray available",
-            "No compatible system tray was detected. Power Guard protection "
-            "continues independently; use the power-guard CLI or start the GUI "
-            "again when a tray host is available.",
-        )
-        return 1
-
-    # A second launch opens Settings in the existing process instead of
-    # creating a duplicate tray icon. This also makes hidden-tray mode usable.
+    # Establish the single-instance endpoint before waiting for a tray host.
+    # Desktop environments may start autostart applications before their
+    # StatusNotifier/AppIndicator host is ready. Keep the GUI resident and
+    # retry rather than showing a modal error and exiting.
     socket_name = instance_socket_name()
     socket = QLocalSocket()
     socket.connectToServer(socket_name)
@@ -598,18 +591,47 @@ def main() -> int:
         )
         return 1
 
-    tray = PowerGuardTray(app)
+    state: dict[str, object] = {"tray": None, "pending_settings": False}
 
     def handle_connection() -> None:
         client = server.nextPendingConnection()
         if client is None:
             return
-        client.readyRead.connect(lambda: (client.readAll(), tray.open_settings()))
+
+        def process_request() -> None:
+            client.readAll()
+            tray = state["tray"]
+            if tray is not None:
+                tray.open_settings()
+            else:
+                state["pending_settings"] = True
+
+        client.readyRead.connect(process_request)
         client.disconnected.connect(client.deleteLater)
 
     server.newConnection.connect(handle_connection)
+
+    def try_start_tray() -> None:
+        if state["tray"] is not None:
+            return
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+
+        tray = PowerGuardTray(app)
+        state["tray"] = tray
+        startup_timer.stop()
+        if state["pending_settings"]:
+            QTimer.singleShot(0, tray.open_settings)
+
+    startup_timer = QTimer()
+    startup_timer.setInterval(2000)
+    startup_timer.timeout.connect(try_start_tray)
+    startup_timer.start()
+    try_start_tray()
+
     # Keep strong references for the lifetime of the event loop.
-    app._power_guard_tray = tray  # type: ignore[attr-defined]
+    app._power_guard_state = state  # type: ignore[attr-defined]
+    app._power_guard_startup_timer = startup_timer  # type: ignore[attr-defined]
     app._power_guard_server = server  # type: ignore[attr-defined]
     return app.exec()
 
