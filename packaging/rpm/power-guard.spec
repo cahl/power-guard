@@ -15,7 +15,7 @@ Requires:       systemd
 Requires:       polkit
 Requires:       util-linux
 Requires:       python3
-Requires:       python3-qt6
+Requires:       python3-pyqt6
 
 %description
 Power Guard monitors a configured Linux power-supply interface and laptop
