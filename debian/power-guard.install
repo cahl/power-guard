@@ -1,0 +1,7 @@
+src/monitor/power-guard-monitor usr/libexec/power-guard/
+src/cli/power-guard usr/bin/
+src/privileged/systemctl-helper usr/libexec/power-guard/
+config/power-guard.conf etc/power-guard/
+systemd/power-guard.service usr/lib/systemd/system/
+src/gui/power-guard-gui usr/bin/
+polkit/org.powerguard.policy usr/share/polkit-1/actions/

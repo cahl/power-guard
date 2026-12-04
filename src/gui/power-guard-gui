@@ -1,0 +1,640 @@
+#!/usr/bin/python3
+"""Power Guard desktop tray application (unprivileged Qt 6 client)."""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from PyQt6.QtCore import QSettings, QTimer
+from PyQt6.QtNetwork import QLocalServer, QLocalSocket
+from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
+    QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
+    QFormLayout, QLabel, QLineEdit, QMenu, QMessageBox,
+    QSystemTrayIcon, QVBoxLayout, QPlainTextEdit, QSpinBox,
+)
+
+CONFIG = Path("/etc/power-guard/power-guard.conf")
+RUNTIME_STATUS = Path("/run/power-guard/status")
+HELPER = "/usr/libexec/power-guard/systemctl-helper"
+SERVICE = "power-guard.service"
+POWER_ROOT = Path("/sys/class/power_supply")
+SOURCE_RE = re.compile(r"^/sys/class/power_supply/[A-Za-z0-9_.:-]+/online$")
+
+
+def configured_grace_period() -> int:
+    try:
+        text = CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        return 5
+    match = re.search(
+        r"^\s*POWER_GUARD_AC_GRACE_PERIOD\s*=\s*([0-9]+)",
+        text,
+        re.MULTILINE,
+    )
+    return min(3600, int(match.group(1))) if match else 5
+
+
+def configured_source() -> str:
+    try:
+        text = CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        return "/sys/class/power_supply/AC/online"
+    match = re.search(
+        r'^\s*POWER_GUARD_POWER_STATUS_FILE\s*=\s*["\']?([^"\'\s]+)',
+        text,
+        re.MULTILINE,
+    )
+    return match.group(1) if match else "/sys/class/power_supply/AC/online"
+
+
+def discover_sources() -> list[tuple[str, str]]:
+    """Return (display label, sysfs online path) for readable online attributes."""
+    found: list[tuple[str, str]] = []
+    try:
+        devices = sorted(POWER_ROOT.iterdir(), key=lambda p: p.name.casefold())
+    except OSError:
+        devices = []
+
+    for device in devices:
+        online = device / "online"
+        if not online.is_file() or not os.access(online, os.R_OK):
+            continue
+        try:
+            value = online.read_text(encoding="ascii").strip()
+            if value not in {"0", "1"}:
+                continue
+            kind = (device / "type").read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError):
+            continue
+        label = f"{device.name} ({kind})"
+        if device.name == "AC":
+            label = "Generic AC adapter (aggregated)"
+        elif "USBC" in device.name.upper() or "USB-C" in device.name.upper():
+            label = f"USB-C power input — {device.name}"
+        found.append((label, str(online)))
+    return found
+
+
+def systemctl(*args: str) -> str | None:
+    """Return systemctl's state output even when its state exit code is non-zero."""
+    try:
+        result = subprocess.run(
+            ["/usr/bin/systemctl", *args],
+            check=False, capture_output=True, text=True, timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    output = result.stdout.strip()
+    return output or None
+
+
+def make_status_icon(state: str) -> QIcon:
+    """Create a theme-independent tray icon for the current protection state."""
+    colors = {
+        "active": QColor("#2eaa5b"),
+        "stopped": QColor("#d64545"),
+        "unknown": QColor("#858b93"),
+    }
+    icon = QIcon()
+    for size in (16, 22, 32, 48):
+        pixmap = QPixmap(size, size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        scale = size / 32.0
+        painter.setPen(QPen(QColor("#ffffff"), max(1.0, 1.8 * scale)))
+        painter.setBrush(colors[state])
+        margin = 3.0 * scale
+        painter.drawEllipse(
+            int(margin), int(margin),
+            int(size - 2 * margin), int(size - 2 * margin),
+        )
+
+        # A check means active; an exclamation means stopped; three dots
+        # indicate that the service state could not be determined.
+        if state == "active":
+            painter.drawLine(int(8 * scale), int(16 * scale),
+                             int(13 * scale), int(21 * scale))
+            painter.drawLine(int(13 * scale), int(21 * scale),
+                             int(24 * scale), int(10 * scale))
+        elif state == "stopped":
+            painter.drawLine(int(16 * scale), int(9 * scale),
+                             int(16 * scale), int(19 * scale))
+            dot = max(1, int(1.4 * scale))
+            painter.drawEllipse(int(16 * scale) - dot, int(23 * scale) - dot,
+                                dot * 2, dot * 2)
+        else:
+            dot = max(1, int(1.5 * scale))
+            for x in (11, 16, 21):
+                painter.drawEllipse(int(x * scale) - dot,
+                                    int(16 * scale) - dot, dot * 2, dot * 2)
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
+
+
+def run_privileged(action: str, *args: str) -> tuple[bool, str]:
+    try:
+        result = subprocess.run(
+            ["pkexec", HELPER, action, *args],
+            check=False, capture_output=True, text=True, timeout=90,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+    message = (result.stderr or result.stdout).strip()
+    return result.returncode == 0, message
+
+
+def autostart_file() -> Path:
+    return Path.home() / ".config/autostart/power-guard.desktop"
+
+
+def app_menu_file() -> Path:
+    return Path.home() / ".local/share/applications/power-guard.desktop"
+
+
+def instance_socket_name() -> str:
+    runtime_dir = Path(
+        os.environ.get("XDG_RUNTIME_DIR", str(Path.home() / ".cache/power-guard"))
+    )
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    return str(runtime_dir / "power-guard-tray.sock")
+
+
+def desktop_entry() -> str:
+    return (
+        "[Desktop Entry]\n"
+        "Type=Application\n"
+        "Name=Power Guard\n"
+        "Comment=AC and laptop lid shutdown protection\n"
+        "Exec=/usr/bin/power-guard-gui\n"
+        "Icon=battery\n"
+        "Terminal=false\n"
+        "Categories=System;Utility;\n"
+    )
+
+
+def set_desktop_file(path: Path, enabled: bool) -> None:
+    if enabled:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(desktop_entry(), encoding="utf-8")
+        path.chmod(0o644)
+    else:
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+
+
+class SettingsDialog(QDialog):
+    def __init__(self, parent: "PowerGuardTray"):
+        super().__init__(None)
+        self.tray = parent
+        self.setWindowTitle("Power Guard Settings")
+        self.setMinimumWidth(560)
+        self.settings = parent.settings
+
+        layout = QVBoxLayout(self)
+        form = QFormLayout()
+
+        self.source = QComboBox()
+        self.source.setMinimumContentsLength(42)
+        self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.source_map: dict[str, str] = {}
+        for label, path in discover_sources():
+            self.source.addItem(f"{label} — {path}", path)
+            self.source_map[path] = label
+
+        current = configured_source()
+        index = self.source.findData(current)
+        if index < 0:
+            self.source.addItem(f"Configured source (not detected) — {current}", current)
+            index = self.source.count() - 1
+        self.source.setCurrentIndex(index)
+        form.addRow("Power source to monitor:", self.source)
+
+        self.custom_enabled = QCheckBox("Enter a custom sysfs power-supply path")
+        self.custom_path = QLineEdit(current)
+        self.custom_path.setPlaceholderText(
+            "/sys/class/power_supply/DEVICE/online"
+        )
+        self.custom_path.setEnabled(False)
+        self.custom_enabled.toggled.connect(self.custom_path.setEnabled)
+        form.addRow(self.custom_enabled)
+        form.addRow("Custom path:", self.custom_path)
+
+        self.current_state = QLabel("Unknown")
+        form.addRow("Selected source state:", self.current_state)
+
+        self.grace_period = QSpinBox()
+        self.grace_period.setRange(0, 3600)
+        self.grace_period.setSuffix(" seconds")
+        self.grace_period.setToolTip(
+            "How long the selected power source may remain disconnected before shutdown. "
+            "Set to 0 for immediate shutdown."
+        )
+        self.grace_period.setValue(configured_grace_period())
+        form.addRow("AC disconnect grace period:", self.grace_period)
+
+        def update_source_state() -> None:
+            selected = (
+                self.custom_path.text().strip()
+                if self.custom_enabled.isChecked()
+                else self.source.currentData()
+            )
+            try:
+                value = Path(selected).read_text(encoding="ascii").strip()
+                state = {"1": "Connected", "0": "Disconnected"}.get(value, "Invalid value")
+            except (OSError, TypeError):
+                state = "Unavailable"
+            self.current_state.setText(state)
+
+        self.source.currentIndexChanged.connect(update_source_state)
+        self.custom_enabled.toggled.connect(update_source_state)
+        self.custom_path.textChanged.connect(update_source_state)
+        update_source_state()
+
+        self.show_tray = QCheckBox("Show tray icon")
+        self.show_tray.setChecked(self.settings.value("show_tray", True, type=bool))
+        form.addRow(self.show_tray)
+
+        self.launch_login = QCheckBox("Launch GUI at login")
+        self.launch_login.setChecked(self.settings.value("launch_login", True, type=bool))
+        form.addRow(self.launch_login)
+
+        self.menu_entry = QCheckBox("Create an application-menu entry")
+        self.menu_entry.setChecked(self.settings.value("menu_entry", True, type=bool))
+        form.addRow(self.menu_entry)
+
+        note = QLabel(
+            "The generic AC interface is the default. An individual USB-C port "
+            "monitors that port, not the identity of the charger; a power bank "
+            "connected there also counts as connected power. Changing the source "
+            "restarts the monitor only if protection is currently running. Changing "
+            "the AC grace period also restarts a running monitor; a pending countdown "
+            "is reset. A grace period of 0 seconds means immediate shutdown."
+        )
+        note.setWordWrap(True)
+        layout.addLayout(form)
+        layout.addWidget(note)
+
+        buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Save
+            | QDialogButtonBox.StandardButton.Cancel
+        )
+        buttons.accepted.connect(self.save)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+
+    def save(self) -> None:
+        new_path = (
+            self.custom_path.text().strip()
+            if self.custom_enabled.isChecked()
+            else self.source.currentData()
+        )
+        if not isinstance(new_path, str) or not SOURCE_RE.fullmatch(new_path):
+            QMessageBox.warning(
+                self, "Invalid power source",
+                "Select a detected power-supply interface or enter a path in "
+                "/sys/class/power_supply/DEVICE/online format.",
+            )
+            return
+
+        old_path = configured_source()
+        new_grace_period = self.grace_period.value()
+        old_grace_period = configured_grace_period()
+        if new_path != old_path:
+            path = Path(new_path)
+            try:
+                value = path.read_text(encoding="ascii").strip()
+            except OSError as exc:
+                QMessageBox.warning(self, "Power source unavailable", str(exc))
+                return
+            if value not in {"0", "1"}:
+                QMessageBox.warning(
+                    self, "Invalid power source",
+                    "The selected online attribute must contain 0 or 1.",
+                )
+                return
+            answer = QMessageBox.question(
+                self, "Change monitored power source?",
+                "Power Guard will save the new source. If protection is running, "
+                "the monitor will restart and re-evaluate whether its AC trigger "
+                "is armed. Continue?",
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            ok, message = run_privileged("set-power-source", new_path)
+            if not ok:
+                QMessageBox.warning(
+                    self, "Could not update power source",
+                    message or "The privileged operation was cancelled or failed.",
+                )
+                return
+
+        if new_grace_period != old_grace_period:
+            ok, message = run_privileged("set-grace-period", str(new_grace_period))
+            if not ok:
+                QMessageBox.warning(
+                    self, "Could not update grace period",
+                    message or "The privileged operation was cancelled or failed.",
+                )
+                return
+
+        self.settings.setValue("show_tray", self.show_tray.isChecked())
+        self.settings.setValue("launch_login", self.launch_login.isChecked())
+        self.settings.setValue("menu_entry", self.menu_entry.isChecked())
+        self.settings.setValue("menu_entry_choice_made", True)
+        set_desktop_file(autostart_file(), self.launch_login.isChecked())
+        set_desktop_file(app_menu_file(), self.menu_entry.isChecked())
+        self.tray.set_tray_visible(self.show_tray.isChecked())
+        self.tray.refresh()
+        self.accept()
+
+
+class PowerGuardTray:
+    def __init__(self, app: QApplication):
+        self.app = app
+        preferences = Path.home() / ".config/power-guard/preferences.ini"
+        preferences.parent.mkdir(parents=True, exist_ok=True)
+        self.settings = QSettings(str(preferences), QSettings.Format.IniFormat)
+        if self.settings.value("launch_login") is None:
+            self.settings.setValue("launch_login", True)
+            self.settings.setValue("show_tray", True)
+            self.settings.setValue("menu_entry", True)
+            self.settings.setValue("menu_entry_choice_made", True)
+            set_desktop_file(autostart_file(), True)
+            set_desktop_file(app_menu_file(), True)
+        elif self.settings.value("menu_entry_choice_made") is None:
+            # Upgrade existing users from the previous default (no menu entry).
+            # Respect an explicit choice made in Settings, but migrate the old
+            # implicit default to an enabled application-menu entry.
+            self.settings.setValue("menu_entry", True)
+            self.settings.setValue("menu_entry_choice_made", True)
+            set_desktop_file(app_menu_file(), True)
+        # Use our own status artwork rather than a theme icon, whose colour
+        # and appearance vary between desktop environments.
+        self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
+        self.menu = QMenu()
+        self.status_action = QAction("Checking status…", self.menu)
+        self.status_action.setEnabled(False)
+        self.menu.addAction(self.status_action)
+        self.ac_trigger_action = QAction("Power-source trigger: Checking…", self.menu)
+        self.ac_trigger_action.setEnabled(False)
+        self.lid_trigger_action = QAction("Lid-close trigger: Checking…", self.menu)
+        self.lid_trigger_action.setEnabled(False)
+        self.menu.addAction(self.ac_trigger_action)
+        self.menu.addAction(self.lid_trigger_action)
+        self.menu.addSeparator()
+        self.start_action = QAction("Start protection", self.menu)
+        self.stop_action = QAction("Stop protection", self.menu)
+        self.enable_action = QAction("Enable protection at boot", self.menu)
+        self.disable_action = QAction("Disable protection at boot", self.menu)
+        self.start_action.triggered.connect(lambda: self.control("start"))
+        self.stop_action.triggered.connect(lambda: self.control("stop"))
+        self.enable_action.triggered.connect(lambda: self.control("enable"))
+        self.disable_action.triggered.connect(lambda: self.control("disable"))
+        self.menu.addAction(self.start_action)
+        self.menu.addAction(self.stop_action)
+        self.menu.addSeparator()
+        self.menu.addAction(self.enable_action)
+        self.menu.addAction(self.disable_action)
+        self.menu.addSeparator()
+        settings_action = QAction("Settings…", self.menu)
+        settings_action.triggered.connect(self.open_settings)
+        self.menu.addAction(settings_action)
+        logs_action = QAction("Recent logs…", self.menu)
+        logs_action.triggered.connect(self.show_logs)
+        self.menu.addAction(logs_action)
+        self.menu.addSeparator()
+        quit_action = QAction("Quit tray application", self.menu)
+        quit_action.triggered.connect(self.app.quit)
+        self.menu.addAction(quit_action)
+        self.icon.setContextMenu(self.menu)
+        self.icon.activated.connect(
+            lambda reason: self.open_settings()
+            if reason == QSystemTrayIcon.ActivationReason.Trigger else None
+        )
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(5000)
+        self.refresh()
+        self.set_tray_visible(self.settings.value("show_tray", True, type=bool))
+
+    def set_tray_visible(self, visible: bool) -> None:
+        self.icon.setVisible(bool(visible))
+
+    def refresh(self) -> None:
+        active_state = systemctl("is-active", SERVICE)
+        enabled_state = systemctl("is-enabled", SERVICE)
+        active = active_state == "active"
+        enabled = enabled_state == "enabled"
+
+        if active:
+            icon_state = "active"
+            state = "Running"
+            protection = "Protection active"
+        elif active_state in {"inactive", "failed"}:
+            icon_state = "stopped"
+            state = "Stopped" if active_state == "inactive" else "Failed"
+            protection = "Protection stopped" if active_state == "inactive" else "Protection service failed"
+        else:
+            icon_state = "unknown"
+            state = "Unknown"
+            protection = "Protection status unavailable"
+
+        if enabled_state == "enabled":
+            boot = "enabled at startup"
+        elif enabled_state == "disabled":
+            boot = "disabled at startup"
+        else:
+            boot = "startup state unknown"
+
+        source = configured_source()
+        try:
+            online = Path(source).read_text(encoding="ascii").strip()
+            power = {"1": "connected", "0": "disconnected"}.get(online, "invalid")
+        except OSError:
+            power = "unavailable"
+
+        trigger_status = self.read_trigger_status() if active else {
+            "ac": "Not active", "lid": "Not active"
+        }
+        self.ac_trigger_action.setText(
+            f"Power-source trigger: {trigger_status['ac']}"
+        )
+        self.lid_trigger_action.setText(
+            f"Lid-close trigger: {trigger_status['lid']}"
+        )
+
+        self.status_action.setText(f"Protection: {state}; {boot}")
+        self.icon.setIcon(make_status_icon(icon_state))
+        self.icon.setToolTip(
+            f"Power Guard — {protection}; {boot}; monitored source {power}; "
+            f"power-source trigger {trigger_status['ac'].lower()}; "
+            f"lid-close trigger {trigger_status['lid'].lower()}"
+        )
+        self.start_action.setEnabled(not active)
+        self.stop_action.setEnabled(active)
+        self.enable_action.setEnabled(enabled_state != "enabled")
+        self.disable_action.setEnabled(enabled_state == "enabled")
+
+    @staticmethod
+    def read_trigger_status() -> dict[str, str]:
+        """Read the monitor's published runtime trigger states."""
+        result = {"ac": "Unknown", "lid": "Unknown"}
+        try:
+            values = {}
+            for line in RUNTIME_STATUS.read_text(encoding="ascii").splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    values[key] = value
+        except (OSError, UnicodeError):
+            return result
+        result["ac"] = {
+            "ARMED": "Armed", "DISARMED": "Disarmed",
+            "UNAVAILABLE": "Unavailable",
+        }.get(values.get("AC_TRIGGER"), "Unknown")
+        result["lid"] = {
+            "ARMED": "Armed", "DISARMED": "Disarmed",
+            "UNAVAILABLE": "Unavailable",
+        }.get(values.get("LID_TRIGGER"), "Unknown")
+        return result
+
+    def control(self, action: str) -> None:
+        ok, message = run_privileged(action)
+        if not ok:
+            QMessageBox.warning(
+                None, "Power Guard action failed",
+                message or "The operation was cancelled or failed.",
+            )
+        else:
+            audit_messages = {
+                "stop": "Protection manually disabled via GUI (service stopped).",
+                "disable": "Protection manually disabled via GUI (disabled at boot and service stopped).",
+                "start": "Protection manually enabled via GUI (service started).",
+                "enable": "Protection manually enabled via GUI (enabled at boot).",
+            }
+            audit_message = audit_messages.get(action)
+            if audit_message:
+                try:
+                    subprocess.run(
+                        ["/usr/bin/logger", "-t", "power-guard", "--", audit_message],
+                        check=False, capture_output=True, timeout=3,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
+        self.refresh()
+
+    def open_settings(self) -> None:
+        dialog = SettingsDialog(self)
+        dialog.exec()
+
+    def show_logs(self) -> None:
+        try:
+            result = subprocess.run(
+                ["/usr/bin/journalctl", "-t", "power-guard", "-n", "40", "--no-pager"],
+                check=False, capture_output=True, text=True, timeout=10,
+            )
+            text = result.stdout.strip() or result.stderr.strip() or "No Power Guard logs found."
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            text = f"Could not read the journal: {exc}"
+        dialog = QDialog()
+        dialog.setWindowTitle("Power Guard — recent logs")
+        dialog.setMinimumSize(720, 420)
+        dialog.resize(900, 600)
+        layout = QVBoxLayout(dialog)
+        log_view = QPlainTextEdit()
+        log_view.setReadOnly(True)
+        log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        log_view.setPlainText(text)
+        layout.addWidget(log_view)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
+
+
+def main() -> int:
+    app = QApplication(sys.argv)
+    app.setApplicationName("Power Guard")
+    app.setOrganizationName("PowerGuard")
+    app.setQuitOnLastWindowClosed(False)
+
+    # Establish the single-instance endpoint before waiting for a tray host.
+    # Desktop environments may start autostart applications before their
+    # StatusNotifier/AppIndicator host is ready. Keep the GUI resident and
+    # retry rather than showing a modal error and exiting.
+    socket_name = instance_socket_name()
+    socket = QLocalSocket()
+    socket.connectToServer(socket_name)
+    if socket.waitForConnected(250):
+        socket.write(b"settings")
+        socket.flush()
+        socket.waitForBytesWritten(500)
+        return 0
+
+    QLocalServer.removeServer(socket_name)
+    server = QLocalServer()
+    server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
+    if not server.listen(socket_name):
+        QMessageBox.warning(
+            None, "Power Guard",
+            f"Could not create the single-instance endpoint: {server.errorString()}",
+        )
+        return 1
+
+    state: dict[str, object] = {"tray": None, "pending_settings": False}
+
+    def handle_connection() -> None:
+        client = server.nextPendingConnection()
+        if client is None:
+            return
+
+        def process_request() -> None:
+            client.readAll()
+            tray = state["tray"]
+            if tray is not None:
+                tray.open_settings()
+            else:
+                state["pending_settings"] = True
+
+        client.readyRead.connect(process_request)
+        client.disconnected.connect(client.deleteLater)
+
+    server.newConnection.connect(handle_connection)
+
+    def try_start_tray() -> None:
+        if state["tray"] is not None:
+            return
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+
+        tray = PowerGuardTray(app)
+        state["tray"] = tray
+        startup_timer.stop()
+        if state["pending_settings"]:
+            QTimer.singleShot(0, tray.open_settings)
+
+    startup_timer = QTimer()
+    startup_timer.setInterval(2000)
+    startup_timer.timeout.connect(try_start_tray)
+    startup_timer.start()
+    try_start_tray()
+
+    # Keep strong references for the lifetime of the event loop.
+    app._power_guard_state = state  # type: ignore[attr-defined]
+    app._power_guard_startup_timer = startup_timer  # type: ignore[attr-defined]
+    app._power_guard_server = server  # type: ignore[attr-defined]
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

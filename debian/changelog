@@ -1,0 +1,41 @@
+power-guard (0.1.0-6) unstable; urgency=medium
+
+  * Retry tray initialization while the desktop notification-area host starts, avoiding a login-time error dialog.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 20:35:00 +0100
+
+power-guard (0.1.0-5) unstable; urgency=medium
+
+  * Record manual protection start/stop actions initiated from the GUI in the system journal.
+  * Publish live AC and lid trigger armed states for display in the tray menu.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 20:10:00 +0100
+
+power-guard (0.1.0-4) unstable; urgency=medium
+
+  * Add a GUI setting for the AC disconnect grace period (0-3600 seconds).
+  * Update the privileged helper to save the value safely and reload an active monitor.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 02:55:00 +0100
+
+power-guard (0.1.0-3) unstable; urgency=medium
+
+  * Clarify the distinction between launching the GUI at login and enabling protection at boot.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 03:00:00 +0100
+
+power-guard (0.1.0-2) unstable; urgency=medium
+
+  * Add a default application-menu entry, with a Settings option to remove it.
+  * Replace the recent-logs message box with a larger resizable log window.
+  * Retain the existing tray autostart and monitoring-service behaviour.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Fri, 04 Dec 2026 00:00:00 +0100
+
+power-guard (0.1.0-1) unstable; urgency=medium
+
+  * Initial application foundation and Debian packaging skeleton.
+  * Preserve the standalone monitor as a compatibility reference.
+  * Add configurable monitor, CLI, systemd unit, and tray application.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Thu, 03 Dec 2026 23:00:00 +0100

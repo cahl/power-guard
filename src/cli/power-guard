@@ -1,0 +1,43 @@
+#!/bin/bash
+# Unprivileged Power Guard client. Privileged actions use a fixed helper.
+
+set -u
+HELPER="/usr/libexec/power-guard/systemctl-helper"
+SERVICE="power-guard.service"
+
+usage() {
+    cat <<'EOF'
+Power Guard
+
+Usage:
+  power-guard status|enable|disable|start|stop|restart|logs|doctor
+
+  status   Show service state.
+  enable   Enable protection at boot (does not start it immediately).
+  disable  Disable protection at boot and stop it.
+  start    Start protection now.
+  stop     Stop protection now; normal desktop lid handling resumes.
+  restart  Restart the monitor.
+  logs     Follow Power Guard journal messages.
+  doctor   Check the configured power interface.
+EOF
+}
+
+action="${1:-}"
+case "$action" in
+    status) systemctl --no-pager --full status "$SERVICE" ;;
+    logs) exec journalctl -f -t power-guard ;;
+    doctor)
+        config="/etc/power-guard/power-guard.conf"
+        [[ -r "$config" ]] || { echo "Missing config: $config" >&2; exit 1; }
+        # Parse the single setting as data; never source the root-owned config
+        # from an unprivileged CLI process.
+        path="$(/usr/bin/sed -n 's/^POWER_GUARD_POWER_STATUS_FILE="\([^"]*\)"$/\1/p' "$config" | /usr/bin/head -n 1)"
+        [[ -r "$path" ]] || { echo "Power interface missing or unreadable: $path" >&2; exit 1; }
+        printf 'Power interface: %s\nOnline value: ' "$path"
+        cat "$path"
+        ;;
+    enable|disable|start|stop|restart) exec pkexec "$HELPER" "$action" ;;
+    -h|--help|help|"") usage ;;
+    *) usage >&2; exit 2 ;;
+esac

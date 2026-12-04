@@ -1,0 +1,104 @@
+name: Validate
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: power-guard-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and GUI validation dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential debhelper-compat python3-pyqt6
+      - name: Validate shell syntax
+        run: bash tests/test-monitor-syntax.sh
+      - name: Validate Python syntax
+        run: python3 -m py_compile src/gui/power-guard-gui tests/test-gui.py
+      - name: Validate PolicyKit action binding and authentication defaults
+        run: python3 tests/test-policy.py
+      - name: Smoke-test tray settings without a display server
+        run: QT_QPA_PLATFORM=offscreen python3 tests/test-gui.py
+      - name: Build Debian package
+        run: |
+          dpkg-buildpackage --no-sign -b
+          # dpkg-buildpackage writes binary packages to the parent directory.
+          # Move the .deb into the workspace so upload-artifact never needs ../.
+          mkdir -p dist
+          find .. -maxdepth 1 -type f -name 'power-guard_*.deb' -exec mv -t dist/ {} +
+          deb="$(find dist -maxdepth 1 -name 'power-guard_*.deb' -print -quit)"
+          test -n "$deb"
+          dpkg-deb --info "$deb"
+          dpkg-deb --contents "$deb"
+          dpkg-deb --contents "$deb" | grep -q 'usr/bin/power-guard-gui'
+          dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
+          dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
+          dpkg-deb --contents "$deb" | grep -q 'usr/share/polkit-1/actions/org.powerguard.policy'
+          if dpkg-deb --contents "$deb" | grep -q '\.desktop'; then
+            echo "Package must not install a desktop launcher by default." >&2
+            exit 1
+          fi
+          control_dir="$(mktemp -d)"
+          dpkg-deb --control "$deb" "$control_dir"
+          echo "Generated Debian maintainer scripts:"
+          for script in preinst postinst prerm postrm; do
+            if [ -f "$control_dir/$script" ]; then
+              echo "===== $script ====="
+              cat "$control_dir/$script"
+            fi
+          done
+          test "$(grep -xc '/etc/power-guard/power-guard.conf' "$control_dir/conffiles")" -eq 1
+          grep -q 'try-restart' "$control_dir/postinst"
+
+          # Exercise the generated postinst as a fresh install. Debhelper may
+          # include an enable command to preserve an already-enabled service on
+          # upgrade, but deb-systemd-helper debian-installed must be false on a
+          # first install, so that branch must never run.
+          mock_bin="$(mktemp -d)"
+          call_log="$(mktemp)"
+          cat > "$mock_bin/deb-systemd-helper" <<'EOF'
+          #!/bin/sh
+          printf 'deb-systemd-helper %s\n' "$*" >> "$CALL_LOG"
+          case "$1" in
+            debian-installed) exit 1 ;;
+            *) exit 0 ;;
+          esac
+          EOF
+          cat > "$mock_bin/deb-systemd-invoke" <<'EOF'
+          #!/bin/sh
+          printf 'deb-systemd-invoke %s\n' "$*" >> "$CALL_LOG"
+          exit 0
+          EOF
+          cat > "$mock_bin/systemctl" <<'EOF'
+          #!/bin/sh
+          printf 'systemctl %s\n' "$*" >> "$CALL_LOG"
+          exit 0
+          EOF
+          chmod +x "$mock_bin"/*
+          PATH="$mock_bin:$PATH" CALL_LOG="$call_log" "$control_dir/postinst" configure
+          if grep -Eq '^deb-systemd-helper enable([[:space:]]|$)|^deb-systemd-invoke (start|restart)([[:space:]]|$)' "$call_log"; then
+            echo "Fresh package installation attempted to enable or start protection." >&2
+            cat "$call_log" >&2
+            exit 1
+          fi
+          grep -q '^deb-systemd-helper debian-installed ' "$call_log"
+      - name: Upload Debian package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: power-guard-deb
+          path: dist/power-guard_*.deb
+          if-no-files-found: error
+          retention-days: 14

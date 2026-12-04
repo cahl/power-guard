@@ -1,0 +1,139 @@
+#!/bin/bash
+# Root-owned fixed-action helper. Never accept arbitrary commands or unit names.
+set -euo pipefail
+
+SERVICE="power-guard.service"
+CONFIG="/etc/power-guard/power-guard.conf"
+
+[[ $EUID -eq 0 ]] || { echo "This helper must be run through PolicyKit." >&2; exit 1; }
+
+case "${1:-}" in
+    enable)  exec /usr/bin/systemctl enable "$SERVICE" ;;
+    disable)
+        /usr/bin/systemctl disable "$SERVICE"
+        exec /usr/bin/systemctl stop "$SERVICE"
+        ;;
+    start)   exec /usr/bin/systemctl start "$SERVICE" ;;
+    stop)    exec /usr/bin/systemctl stop "$SERVICE" ;;
+    restart) exec /usr/bin/systemctl restart "$SERVICE" ;;
+    set-grace-period)
+        [[ $# -eq 2 && "$2" =~ ^[0-9]+$ ]] || {
+            echo "Expected grace period in whole seconds (0-3600)." >&2
+            exit 2
+        }
+        [[ ${#2} -le 4 ]] || {
+            echo "Grace period must be between 0 and 3600 seconds." >&2
+            exit 2
+        }
+        period=$((10#$2))
+        (( period <= 3600 )) || {
+            echo "Grace period must be between 0 and 3600 seconds." >&2
+            exit 2
+        }
+        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+            echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
+            exit 1
+        }
+        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        (( (8#$dir_mode & 022) == 0 )) || {
+            echo "Power Guard configuration directory must not be group- or world-writable." >&2
+            exit 1
+        }
+        [[ -f "$CONFIG" && ! -L "$CONFIG" && -O "$CONFIG" ]] || {
+            echo "Power Guard configuration is missing or not a root-owned regular file." >&2
+            exit 1
+        }
+        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        (( (8#$config_mode & 022) == 0 )) || {
+            echo "Power Guard configuration must not be group- or world-writable." >&2
+            exit 1
+        }
+        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
+        trap '/usr/bin/rm -f -- "$tmp"' EXIT
+        /usr/bin/awk -v period="$period" '
+            BEGIN { found = 0 }
+            /^POWER_GUARD_AC_GRACE_PERIOD=/ {
+                print "POWER_GUARD_AC_GRACE_PERIOD=" period
+                found = 1
+                next
+            }
+            { print }
+            END {
+                if (!found)
+                    print "POWER_GUARD_AC_GRACE_PERIOD=" period
+            }
+        ' "$CONFIG" > "$tmp"
+        /usr/bin/chown root:root "$tmp"
+        /usr/bin/chmod 0644 "$tmp"
+        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        trap - EXIT
+        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
+            exec /usr/bin/systemctl restart "$SERVICE"
+        fi
+        ;;
+    set-power-source)
+        [[ $# -eq 2 ]] || { echo "Expected one power-supply path." >&2; exit 2; }
+        path="$2"
+
+        # Accept only the online attribute of a named power-supply device.
+        # This deliberately excludes arbitrary files and shell metacharacters.
+        [[ "$path" =~ ^/sys/class/power_supply/[A-Za-z0-9_.:-]+/online$ ]] || {
+            echo "Invalid power-supply path." >&2
+            exit 2
+        }
+        [[ -r "$path" ]] || { echo "Power-supply path is missing or unreadable." >&2; exit 1; }
+        value="$(<"$path")"
+        [[ "$value" == "0" || "$value" == "1" ]] || {
+            echo "Power-supply online attribute must contain 0 or 1." >&2
+            exit 1
+        }
+        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+            echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
+            exit 1
+        }
+        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        (( (8#$dir_mode & 022) == 0 )) || {
+            echo "Power Guard configuration directory must not be group- or world-writable." >&2
+            exit 1
+        }
+        [[ -f "$CONFIG" && ! -L "$CONFIG" && -O "$CONFIG" ]] || {
+            echo "Power Guard configuration is missing or not a root-owned regular file." >&2
+            exit 1
+        }
+        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        (( (8#$config_mode & 022) == 0 )) || {
+            echo "Power Guard configuration must not be group- or world-writable." >&2
+            exit 1
+        }
+
+        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
+        trap '/usr/bin/rm -f -- "$tmp"' EXIT
+        /usr/bin/awk -v path="$path" '
+            BEGIN { found = 0 }
+            /^POWER_GUARD_POWER_STATUS_FILE=/ {
+                print "POWER_GUARD_POWER_STATUS_FILE=\"" path "\""
+                found = 1
+                next
+            }
+            { print }
+            END {
+                if (!found)
+                    print "POWER_GUARD_POWER_STATUS_FILE=\"" path "\""
+            }
+        ' "$CONFIG" > "$tmp"
+        /usr/bin/chown root:root "$tmp"
+        /usr/bin/chmod 0644 "$tmp"
+        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        trap - EXIT
+
+        # A running monitor must reload the selected source. Do not start a
+        # service that the user has deliberately left stopped.
+        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
+            exec /usr/bin/systemctl restart "$SERVICE"
+        fi
+        ;;
+    *)
+        echo "Unsupported Power Guard action." >&2
+        exit 2
+        ;;
+esac
