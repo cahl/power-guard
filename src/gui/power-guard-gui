@@ -11,7 +11,8 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFormLayout, QLabel, QLineEdit, QMenu, QMessageBox,
@@ -66,15 +67,62 @@ def discover_sources() -> list[tuple[str, str]]:
     return found
 
 
-def systemctl(*args: str) -> str:
+def systemctl(*args: str) -> str | None:
+    """Return systemctl's state output even when its state exit code is non-zero."""
     try:
         result = subprocess.run(
             ["/usr/bin/systemctl", *args],
             check=False, capture_output=True, text=True, timeout=3,
         )
     except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
+        return None
+    output = result.stdout.strip()
+    return output or None
+
+
+def make_status_icon(state: str) -> QIcon:
+    """Create a theme-independent tray icon for the current protection state."""
+    colors = {
+        "active": QColor("#2eaa5b"),
+        "stopped": QColor("#d64545"),
+        "unknown": QColor("#858b93"),
+    }
+    icon = QIcon()
+    for size in (16, 22, 32, 48):
+        pixmap = QPixmap(size, size)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        scale = size / 32.0
+        painter.setPen(QPen(QColor("#ffffff"), max(1.0, 1.8 * scale)))
+        painter.setBrush(colors[state])
+        margin = 3.0 * scale
+        painter.drawEllipse(
+            int(margin), int(margin),
+            int(size - 2 * margin), int(size - 2 * margin),
+        )
+
+        # A check means active; an exclamation means stopped; three dots
+        # indicate that the service state could not be determined.
+        if state == "active":
+            painter.drawLine(int(8 * scale), int(16 * scale),
+                             int(13 * scale), int(21 * scale))
+            painter.drawLine(int(13 * scale), int(21 * scale),
+                             int(24 * scale), int(10 * scale))
+        elif state == "stopped":
+            painter.drawLine(int(16 * scale), int(9 * scale),
+                             int(16 * scale), int(19 * scale))
+            dot = max(1, int(1.4 * scale))
+            painter.drawEllipse(int(16 * scale) - dot, int(23 * scale) - dot,
+                                dot * 2, dot * 2)
+        else:
+            dot = max(1, int(1.5 * scale))
+            for x in (11, 16, 21):
+                painter.drawEllipse(int(x * scale) - dot,
+                                    int(16 * scale) - dot, dot * 2, dot * 2)
+        painter.end()
+        icon.addPixmap(pixmap)
+    return icon
 
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
@@ -283,9 +331,9 @@ class PowerGuardTray:
             self.settings.setValue("show_tray", True)
             self.settings.setValue("menu_entry", False)
             set_desktop_file(autostart_file(), True)
-        self.icon = QSystemTrayIcon(QIcon.fromTheme("battery"), app)
-        if self.icon.icon().isNull():
-            self.icon.setIcon(app.style().standardIcon(QStyle.StandardPixmap.SP_ComputerIcon))
+        # Use our own status artwork rather than a theme icon, whose colour
+        # and appearance vary between desktop environments.
+        self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
         self.menu = QMenu()
         self.status_action = QAction("Checking status…", self.menu)
         self.status_action.setEnabled(False)
@@ -330,22 +378,47 @@ class PowerGuardTray:
         self.icon.setVisible(bool(visible))
 
     def refresh(self) -> None:
-        active = systemctl("is-active", SERVICE) == "active"
-        enabled = systemctl("is-enabled", SERVICE) == "enabled"
-        state = "Running" if active else "Stopped"
-        boot = "enabled at startup" if enabled else "not enabled at startup"
+        active_state = systemctl("is-active", SERVICE)
+        enabled_state = systemctl("is-enabled", SERVICE)
+        active = active_state == "active"
+        enabled = enabled_state == "enabled"
+
+        if active:
+            icon_state = "active"
+            state = "Running"
+            protection = "Protection active"
+        elif active_state in {"inactive", "failed"}:
+            icon_state = "stopped"
+            state = "Stopped" if active_state == "inactive" else "Failed"
+            protection = "Protection stopped" if active_state == "inactive" else "Protection service failed"
+        else:
+            icon_state = "unknown"
+            state = "Unknown"
+            protection = "Protection status unavailable"
+
+        if enabled_state == "enabled":
+            boot = "enabled at startup"
+        elif enabled_state == "disabled":
+            boot = "disabled at startup"
+        else:
+            boot = "startup state unknown"
+
         source = configured_source()
         try:
-            online = Path(source).read_text(encoding="ascii").strip() == "1"
-            power = "connected" if online else "disconnected"
+            online = Path(source).read_text(encoding="ascii").strip()
+            power = {"1": "connected", "0": "disconnected"}.get(online, "invalid")
         except OSError:
             power = "unavailable"
+
         self.status_action.setText(f"Protection: {state}; {boot}")
-        self.icon.setToolTip(f"Power Guard — {state}; monitored source {power}")
+        self.icon.setIcon(make_status_icon(icon_state))
+        self.icon.setToolTip(
+            f"Power Guard — {protection}; {boot}; monitored source {power}"
+        )
         self.start_action.setEnabled(not active)
         self.stop_action.setEnabled(active)
-        self.enable_action.setEnabled(not enabled)
-        self.disable_action.setEnabled(enabled)
+        self.enable_action.setEnabled(enabled_state != "enabled")
+        self.disable_action.setEnabled(enabled_state == "enabled")
 
     def control(self, action: str) -> None:
         ok, message = run_privileged(action)
