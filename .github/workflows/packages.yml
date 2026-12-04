@@ -1,0 +1,89 @@
+name: Validate distribution packages
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: power-guard-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check package versions agree
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+          deb_version="$(dpkg-parsechangelog -SVersion)"
+          deb_upstream="${deb_version%-*}"
+          deb_revision="${deb_version##*-}"
+          rpm_version="$(awk '$1 == "Version:" { print $2; exit }' packaging/rpm/power-guard.spec)"
+          rpm_release="$(awk '$1 == "Release:" { print $2; exit }' packaging/rpm/power-guard.spec | sed 's/%{?dist}//')"
+          arch_version="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          arch_release="$(sed -n 's/^pkgrel=//p' packaging/arch/PKGBUILD)"
+          test "$deb_upstream" = "$rpm_version"
+          test "$deb_upstream" = "$arch_version"
+          test "$deb_revision" = "$rpm_release"
+          test "$deb_revision" = "$arch_release"
+          echo "All package versions agree: $deb_upstream revision $deb_revision"
+
+  rpm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Fedora RPM in Fedora container
+        run: |
+          set -eux
+          mkdir -p dist rpmbuild/SOURCES
+          version="$(awk '$1 == "Version:" { print $2; exit }' packaging/rpm/power-guard.spec)"
+          git archive --format=tar.gz --prefix="power-guard-${version}/" HEAD > "dist/power-guard-${version}.tar.gz"
+          cp "dist/power-guard-${version}.tar.gz" "rpmbuild/SOURCES/"
+          docker run --rm \
+            -v "$PWD:/workspace" -w /workspace fedora:latest bash -lc '
+              dnf -y install rpm-build systemd-rpm-macros
+              mkdir -p rpmbuild/BUILD rpmbuild/BUILDROOT rpmbuild/RPMS rpmbuild/SPECS rpmbuild/SRPMS
+              rpmbuild -bb packaging/rpm/power-guard.spec --define "_topdir /workspace/rpmbuild"
+              cp rpmbuild/RPMS/noarch/*.rpm dist/
+            '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: power-guard-rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+          retention-days: 14
+
+  arch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Arch package in Arch Linux container
+        run: |
+          set -eux
+          mkdir -p dist arch-build
+          version="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          git archive --format=tar.gz --prefix="power-guard-${version}/" HEAD > "dist/power-guard-${version}.tar.gz"
+          cp "dist/power-guard-${version}.tar.gz" packaging/arch/
+          docker run --rm -v "$PWD:/workspace" -w /workspace/packaging/arch archlinux:latest bash -lc '
+            pacman -Syu --noconfirm --needed base-devel python python-pyqt6 polkit systemd util-linux
+            useradd --create-home builder
+            chown -R builder:builder /workspace/packaging/arch
+            runuser -u builder -- makepkg --nodeps --noconfirm --cleanbuild
+            cp ./*.pkg.tar.zst /workspace/dist/
+          '
+          rm -f "packaging/arch/power-guard-${version}.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: power-guard-arch
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+          retention-days: 14
