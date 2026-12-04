@@ -35,7 +35,11 @@ jobs:
       - name: Build Debian package
         run: |
           dpkg-buildpackage --no-sign -b
-          deb="$(find .. -maxdepth 1 -name 'power-guard_*.deb' -print -quit)"
+          # dpkg-buildpackage writes binary packages to the parent directory.
+          # Move the .deb into the workspace so upload-artifact never needs ../.
+          mkdir -p dist
+          find .. -maxdepth 1 -type f -name 'power-guard_*.deb' -exec mv -t dist/ {} +
+          deb="$(find dist -maxdepth 1 -name 'power-guard_*.deb' -print -quit)"
           test -n "$deb"
           dpkg-deb --info "$deb"
           dpkg-deb --contents "$deb"
@@ -95,6 +99,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: power-guard-deb
-          path: ../power-guard_*.deb
+          path: dist/power-guard_*.deb
           if-no-files-found: error
           retention-days: 14
