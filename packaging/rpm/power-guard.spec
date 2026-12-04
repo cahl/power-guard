@@ -3,7 +3,7 @@ Version:        0.1.0
 Release:        6%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
-License:        GPL-3.0-or-later
+License:        NOASSERTION
 URL:            https://github.com/cahl/power-guard
 Source0:        %{name}-%{version}.tar.gz
 
