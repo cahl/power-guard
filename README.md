@@ -4,7 +4,7 @@
 
 Power Guard is a tray-first Linux application built around an independent systemd monitor. It can shut down a laptop when a selected external power input remains disconnected beyond a configurable grace period, or when the lid transitions from open to closed.
 
-Version **0.1.0** is the first multi-distribution package release. It is an early release: the Debian package has been built and inspected in CI and the application has been exercised on the developer's Ubuntu laptop. RPM and Arch packages are built in distribution-native CI containers. Hardware and desktop integration can vary, so review the configuration before enabling protection.
+Version **0.1.0** is being prepared as the first multi-distribution package release. It remains an early release: the Debian package has been built and inspected in CI and the application has been exercised on the developer's Ubuntu laptop. RPM and Arch packages are built in distribution-native CI containers. Hardware and desktop integration can vary, so review the configuration before enabling protection.
 
 ## Features
 
