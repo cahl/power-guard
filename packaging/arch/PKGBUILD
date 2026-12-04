@@ -1,6 +1,6 @@
 pkgname=power-guard
-pkgver=0.1.0
-pkgrel=6
+pkgver=0.1.1
+pkgrel=1
 pkgdesc='AC disconnect and laptop lid shutdown protection'
 arch=('any')
 url='https://github.com/cahl/power-guard'
