@@ -1,0 +1,101 @@
+name: Publish Power Guard release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate release and package versions
+        id: versions
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dpkg-dev
+          tag_version="${GITHUB_REF_NAME#v}"
+          deb_version="$(dpkg-parsechangelog -SVersion)"
+          deb_upstream="${deb_version%-*}"
+          deb_revision="${deb_version##*-}"
+          rpm_version="$(awk '$1 == "Version:" { print $2; exit }' packaging/rpm/power-guard.spec)"
+          rpm_release="$(awk '$1 == "Release:" { print $2; exit }' packaging/rpm/power-guard.spec | sed 's/%{?dist}//')"
+          arch_version="$(sed -n 's/^pkgver=//p' packaging/arch/PKGBUILD)"
+          arch_release="$(sed -n 's/^pkgrel=//p' packaging/arch/PKGBUILD)"
+          test "$tag_version" = "$deb_upstream"
+          test "$tag_version" = "$rpm_version"
+          test "$tag_version" = "$arch_version"
+          test "$deb_revision" = "$rpm_release"
+          test "$deb_revision" = "$arch_release"
+          echo "version=$tag_version" >> "$GITHUB_OUTPUT"
+          echo "debian_version=$deb_version" >> "$GITHUB_OUTPUT"
+          echo "Validated release $tag_version (package revision $deb_revision)"
+
+      - name: Install Debian build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential debhelper-compat python3-pyqt6
+
+      - name: Build Debian package and source archive
+        env:
+          VERSION: ${{ steps.versions.outputs.version }}
+        run: |
+          set -eux
+          mkdir -p dist
+          dpkg-buildpackage --no-sign -b
+          mv ../power-guard_*.deb dist/
+          git archive --format=tar.gz --prefix="power-guard-${VERSION}/" "$GITHUB_SHA" > "dist/power-guard-${VERSION}.tar.gz"
+
+      - name: Build Fedora RPM
+        run: |
+          set -eux
+          mkdir -p rpmbuild/SOURCES rpmbuild/BUILD rpmbuild/BUILDROOT rpmbuild/RPMS rpmbuild/SPECS rpmbuild/SRPMS
+          cp dist/power-guard-*.tar.gz rpmbuild/SOURCES/
+          docker run --rm -v "$PWD:/workspace" -w /workspace fedora:latest bash -lc '
+            dnf -y install rpm-build systemd-rpm-macros python3-pyqt6 polkit util-linux bash systemd
+            rpmbuild -bb packaging/rpm/power-guard.spec --define "_topdir /workspace/rpmbuild"
+            cp rpmbuild/RPMS/noarch/*.rpm dist/
+          '
+
+      - name: Build Arch Linux package
+        run: |
+          set -eux
+          version="${{ steps.versions.outputs.version }}"
+          docker run --rm -v "$PWD:/workspace" -w /workspace archlinux:latest bash -lc '
+            pacman -Syu --noconfirm --needed base-devel python python-pyqt6 polkit systemd util-linux
+            useradd --create-home builder
+            mkdir -p /tmp/power-guard-build
+            cp /workspace/packaging/arch/PKGBUILD /workspace/packaging/arch/power-guard.install /tmp/power-guard-build/
+            cp /workspace/dist/power-guard-${version}.tar.gz /tmp/power-guard-build/
+            chown -R builder:builder /tmp/power-guard-build
+            cd /tmp/power-guard-build
+            runuser -u builder -- makepkg --nodeps --noconfirm --cleanbuild
+            cp ./*.pkg.tar.zst /workspace/dist/
+          '
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd dist
+          sha256sum *.deb *.rpm *.pkg.tar.zst *.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Power Guard v${{ steps.versions.outputs.version }}
+          generate_release_notes: true
+          make_latest: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+            dist/*.tar.gz
+            dist/SHA256SUMS
