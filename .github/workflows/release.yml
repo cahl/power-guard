@@ -68,12 +68,12 @@ jobs:
         run: |
           set -eux
           version="${{ steps.versions.outputs.version }}"
-          docker run --rm -v "$PWD:/workspace" -w /workspace archlinux:latest bash -lc '
+          docker run --rm -e VERSION="$version" -v "$PWD:/workspace" -w /workspace archlinux:latest bash -lc '
             pacman -Syu --noconfirm --needed base-devel python python-pyqt6 polkit systemd util-linux
             useradd --create-home builder
             mkdir -p /tmp/power-guard-build
             cp /workspace/packaging/arch/PKGBUILD /workspace/packaging/arch/power-guard.install /tmp/power-guard-build/
-            cp /workspace/dist/power-guard-${version}.tar.gz /tmp/power-guard-build/
+            cp "/workspace/dist/power-guard-${VERSION}.tar.gz" /tmp/power-guard-build/
             chown -R builder:builder /tmp/power-guard-build
             cd /tmp/power-guard-build
             runuser -u builder -- makepkg --nodeps --noconfirm --cleanbuild

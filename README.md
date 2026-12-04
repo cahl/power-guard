@@ -4,7 +4,7 @@
 
 Power Guard is a tray-first Linux application built around an independent systemd monitor. It can shut down a laptop when a selected external power input remains disconnected beyond a configurable grace period, or when the lid transitions from open to closed.
 
-Version **0.1.0** is being prepared as the first multi-distribution package release. It remains an early release: the Debian package has been built and inspected in CI and the application has been exercised on the developer's Ubuntu laptop. RPM and Arch packages are built in distribution-native CI containers. Hardware and desktop integration can vary, so review the configuration before enabling protection.
+Version **0.1.1** is the corrected first multi-distribution package release candidate. The earlier `v0.1.0` tag exposed a version-variable propagation bug in the Arch release container; this release candidate fixes that workflow issue. It remains an early release: the Debian package has been built and inspected in CI and the application has been exercised on the developer's Ubuntu laptop. RPM and Arch packages are built in distribution-native CI containers. Hardware and desktop integration can vary, so review the configuration before enabling protection.
 
 ## Features
 
@@ -48,19 +48,19 @@ Download the package for your distribution from the private [GitHub Releases pag
 ### Ubuntu / Debian
 
 ```bash
-sudo apt install ./power-guard_0.1.0-6_all.deb
+sudo apt install ./power-guard_0.1.1-6_all.deb
 ```
 
 ### Fedora
 
 ```bash
-sudo dnf install ./power-guard-0.1.0-6*.noarch.rpm
+sudo dnf install ./power-guard-0.1.1-6*.noarch.rpm
 ```
 
 ### Arch Linux
 
 ```bash
-sudo pacman -U ./power-guard-0.1.0-6-any.pkg.tar.zst
+sudo pacman -U ./power-guard-0.1.1-6-any.pkg.tar.zst
 ```
 
 The exact asset filename is shown on the release page. Verify downloaded assets against the accompanying `SHA256SUMS` file before installing.
@@ -121,7 +121,7 @@ The repository maintains packaging for:
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.0` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release.
+Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.1` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release.
 
 The Arch PKGBUILD uses the source archive published with the release. Since this repository is private, release assets and source downloads require GitHub access.
 
