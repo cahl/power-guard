@@ -240,7 +240,7 @@ class SettingsDialog(QDialog):
         self.show_tray.setChecked(self.settings.value("show_tray", True, type=bool))
         form.addRow(self.show_tray)
 
-        self.launch_login = QCheckBox("Start Power Guard tray application at login")
+        self.launch_login = QCheckBox("Launch GUI at login")
         self.launch_login.setChecked(self.settings.value("launch_login", True, type=bool))
         form.addRow(self.launch_login)
 
@@ -351,8 +351,8 @@ class PowerGuardTray:
         self.menu.addSeparator()
         self.start_action = QAction("Start protection", self.menu)
         self.stop_action = QAction("Stop protection", self.menu)
-        self.enable_action = QAction("Enable at startup", self.menu)
-        self.disable_action = QAction("Disable at startup", self.menu)
+        self.enable_action = QAction("Enable protection at boot", self.menu)
+        self.disable_action = QAction("Disable protection at boot", self.menu)
         self.start_action.triggered.connect(lambda: self.control("start"))
         self.stop_action.triggered.connect(lambda: self.control("stop"))
         self.enable_action.triggered.connect(lambda: self.control("enable"))
