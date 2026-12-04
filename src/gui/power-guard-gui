@@ -16,7 +16,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFormLayout, QLabel, QLineEdit, QMenu, QMessageBox,
-    QSystemTrayIcon, QVBoxLayout, QStyle,
+    QSystemTrayIcon, QVBoxLayout, QPlainTextEdit,
 )
 
 CONFIG = Path("/etc/power-guard/power-guard.conf")
@@ -245,7 +245,7 @@ class SettingsDialog(QDialog):
         form.addRow(self.launch_login)
 
         self.menu_entry = QCheckBox("Create an application-menu entry")
-        self.menu_entry.setChecked(self.settings.value("menu_entry", False, type=bool))
+        self.menu_entry.setChecked(self.settings.value("menu_entry", True, type=bool))
         form.addRow(self.menu_entry)
 
         note = QLabel(
@@ -313,6 +313,7 @@ class SettingsDialog(QDialog):
         self.settings.setValue("show_tray", self.show_tray.isChecked())
         self.settings.setValue("launch_login", self.launch_login.isChecked())
         self.settings.setValue("menu_entry", self.menu_entry.isChecked())
+        self.settings.setValue("menu_entry_choice_made", True)
         set_desktop_file(autostart_file(), self.launch_login.isChecked())
         set_desktop_file(app_menu_file(), self.menu_entry.isChecked())
         self.tray.set_tray_visible(self.show_tray.isChecked())
@@ -329,8 +330,17 @@ class PowerGuardTray:
         if self.settings.value("launch_login") is None:
             self.settings.setValue("launch_login", True)
             self.settings.setValue("show_tray", True)
-            self.settings.setValue("menu_entry", False)
+            self.settings.setValue("menu_entry", True)
+            self.settings.setValue("menu_entry_choice_made", True)
             set_desktop_file(autostart_file(), True)
+            set_desktop_file(app_menu_file(), True)
+        elif self.settings.value("menu_entry_choice_made") is None:
+            # Upgrade existing users from the previous default (no menu entry).
+            # Respect an explicit choice made in Settings, but migrate the old
+            # implicit default to an enabled application-menu entry.
+            self.settings.setValue("menu_entry", True)
+            self.settings.setValue("menu_entry_choice_made", True)
+            set_desktop_file(app_menu_file(), True)
         # Use our own status artwork rather than a theme icon, whose colour
         # and appearance vary between desktop environments.
         self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
@@ -442,12 +452,21 @@ class PowerGuardTray:
             text = result.stdout.strip() or result.stderr.strip() or "No Power Guard logs found."
         except (OSError, subprocess.TimeoutExpired) as exc:
             text = f"Could not read the journal: {exc}"
-        box = QMessageBox()
-        box.setWindowTitle("Power Guard — recent logs")
-        box.setText("Recent system log entries")
-        box.setDetailedText(text)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.exec()
+        dialog = QDialog()
+        dialog.setWindowTitle("Power Guard — recent logs")
+        dialog.setMinimumSize(720, 420)
+        dialog.resize(900, 600)
+        layout = QVBoxLayout(dialog)
+        log_view = QPlainTextEdit()
+        log_view.setReadOnly(True)
+        log_view.setLineWrapMode(QPlainTextEdit.LineWrapMode.NoWrap)
+        log_view.setPlainText(text)
+        layout.addWidget(log_view)
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(dialog.reject)
+        buttons.accepted.connect(dialog.accept)
+        layout.addWidget(buttons)
+        dialog.exec()
 
 
 def main() -> int:
