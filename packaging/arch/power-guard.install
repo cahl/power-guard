@@ -1,0 +1,21 @@
+post_install() {
+    /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+}
+
+post_upgrade() {
+    /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+    if /usr/bin/systemctl is-active --quiet power-guard.service; then
+        /usr/bin/systemctl try-restart power-guard.service || true
+    fi
+}
+
+pre_remove() {
+    if /usr/bin/systemctl is-active --quiet power-guard.service; then
+        /usr/bin/systemctl stop power-guard.service || true
+    fi
+    /usr/bin/systemctl disable power-guard.service >/dev/null 2>&1 || true
+}
+
+post_remove() {
+    /usr/bin/systemctl daemon-reload >/dev/null 2>&1 || true
+}
