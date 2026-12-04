@@ -5,6 +5,8 @@ After=multi-user.target
 
 [Service]
 Type=simple
+RuntimeDirectory=power-guard
+RuntimeDirectoryMode=0755
 ExecStart=/usr/bin/systemd-inhibit --what=handle-lid-switch --who=Power-Guard --why=Power-Guard-lid-shutdown-monitor --mode=block /usr/libexec/power-guard/power-guard-monitor
 Restart=on-failure
 RestartSec=2
