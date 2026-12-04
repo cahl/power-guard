@@ -72,7 +72,7 @@ publish_status() {
     else
         lid_state="DISARMED"
     fi
-    tmp="$STATUS_FILE.tmp.$"
+    tmp="$STATUS_FILE.tmp.${BASHPID}"
     {
         printf 'AC_TRIGGER=%s\n' "$ac_state"
         printf 'LID_TRIGGER=%s\n' "$lid_state"
