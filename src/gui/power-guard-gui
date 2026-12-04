@@ -20,6 +20,7 @@ from PyQt6.QtWidgets import (
 )
 
 CONFIG = Path("/etc/power-guard/power-guard.conf")
+RUNTIME_STATUS = Path("/run/power-guard/status")
 HELPER = "/usr/libexec/power-guard/systemctl-helper"
 SERVICE = "power-guard.service"
 POWER_ROOT = Path("/sys/class/power_supply")
@@ -384,6 +385,12 @@ class PowerGuardTray:
         self.status_action = QAction("Checking status…", self.menu)
         self.status_action.setEnabled(False)
         self.menu.addAction(self.status_action)
+        self.ac_trigger_action = QAction("Power-source trigger: Checking…", self.menu)
+        self.ac_trigger_action.setEnabled(False)
+        self.lid_trigger_action = QAction("Lid-close trigger: Checking…", self.menu)
+        self.lid_trigger_action.setEnabled(False)
+        self.menu.addAction(self.ac_trigger_action)
+        self.menu.addAction(self.lid_trigger_action)
         self.menu.addSeparator()
         self.start_action = QAction("Start protection", self.menu)
         self.stop_action = QAction("Stop protection", self.menu)
@@ -456,15 +463,49 @@ class PowerGuardTray:
         except OSError:
             power = "unavailable"
 
+        trigger_status = self.read_trigger_status() if active else {
+            "ac": "Not active", "lid": "Not active"
+        }
+        self.ac_trigger_action.setText(
+            f"Power-source trigger: {trigger_status['ac']}"
+        )
+        self.lid_trigger_action.setText(
+            f"Lid-close trigger: {trigger_status['lid']}"
+        )
+
         self.status_action.setText(f"Protection: {state}; {boot}")
         self.icon.setIcon(make_status_icon(icon_state))
         self.icon.setToolTip(
-            f"Power Guard — {protection}; {boot}; monitored source {power}"
+            f"Power Guard — {protection}; {boot}; monitored source {power}; "
+            f"power-source trigger {trigger_status['ac'].lower()}; "
+            f"lid-close trigger {trigger_status['lid'].lower()}"
         )
         self.start_action.setEnabled(not active)
         self.stop_action.setEnabled(active)
         self.enable_action.setEnabled(enabled_state != "enabled")
         self.disable_action.setEnabled(enabled_state == "enabled")
+
+    @staticmethod
+    def read_trigger_status() -> dict[str, str]:
+        """Read the monitor's published runtime trigger states."""
+        result = {"ac": "Unknown", "lid": "Unknown"}
+        try:
+            values = {}
+            for line in RUNTIME_STATUS.read_text(encoding="ascii").splitlines():
+                if "=" in line:
+                    key, value = line.split("=", 1)
+                    values[key] = value
+        except (OSError, UnicodeError):
+            return result
+        result["ac"] = {
+            "ARMED": "Armed", "DISARMED": "Disarmed",
+            "UNAVAILABLE": "Unavailable",
+        }.get(values.get("AC_TRIGGER"), "Unknown")
+        result["lid"] = {
+            "ARMED": "Armed", "DISARMED": "Disarmed",
+            "UNAVAILABLE": "Unavailable",
+        }.get(values.get("LID_TRIGGER"), "Unknown")
+        return result
 
     def control(self, action: str) -> None:
         ok, message = run_privileged(action)
@@ -473,6 +514,22 @@ class PowerGuardTray:
                 None, "Power Guard action failed",
                 message or "The operation was cancelled or failed.",
             )
+        else:
+            audit_messages = {
+                "stop": "Protection manually disabled via GUI (service stopped).",
+                "disable": "Protection manually disabled via GUI (disabled at boot and service stopped).",
+                "start": "Protection manually enabled via GUI (service started).",
+                "enable": "Protection manually enabled via GUI (enabled at boot).",
+            }
+            audit_message = audit_messages.get(action)
+            if audit_message:
+                try:
+                    subprocess.run(
+                        ["/usr/bin/logger", "-t", "power-guard", "--", audit_message],
+                        check=False, capture_output=True, timeout=3,
+                    )
+                except (OSError, subprocess.TimeoutExpired):
+                    pass
         self.refresh()
 
     def open_settings(self) -> None:
