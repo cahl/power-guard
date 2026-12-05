@@ -2,6 +2,7 @@
 """Headless smoke tests for the Power Guard tray settings UI."""
 
 import importlib.util
+import tempfile
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,8 +32,24 @@ assert not module.SOURCE_RE.fullmatch(
 app = QApplication([])
 settings = QSettings("PowerGuardTests", "PowerGuardTests")
 fake_tray = SimpleNamespace(settings=settings)
-dialog = module.SettingsDialog(fake_tray)
-assert dialog.source.count() >= 1
-assert dialog.custom_path.text().startswith("/sys/class/power_supply/")
-dialog.close()
+
+with tempfile.TemporaryDirectory() as temp_dir:
+    config = Path(temp_dir) / "power-guard.conf"
+    module.CONFIG = config
+    config.write_text(
+        'POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/AC/online"\n'
+        "POWER_GUARD_POWER_SOURCE_ENABLED=false\n"
+        "POWER_GUARD_LID_ENABLED=true\n",
+        encoding="utf-8",
+    )
+    assert module.configured_trigger_settings() == (False, True)
+    dialog = module.SettingsDialog(fake_tray)
+    assert dialog.power_source_enabled.isChecked() is False
+    assert dialog.lid_enabled.isChecked() is True
+    assert dialog.source.count() >= 1
+    assert dialog.custom_path.text().startswith("/sys/class/power_supply/")
+    dialog.close()
+
+    config.write_text("", encoding="utf-8")
+    assert module.configured_trigger_settings() == (True, True)
 print("GUI smoke tests passed.")
