@@ -4,7 +4,7 @@
 
 Power Guard is a tray-first Linux application built around an independent systemd monitor. It can shut down a laptop when a selected external power input remains disconnected beyond a configurable grace period, or when the lid transitions from open to closed.
 
-Version **0.1.1** is the corrected first multi-distribution package release candidate. The earlier `v0.1.0` tag exposed a version-variable propagation bug in the Arch release container; this release candidate fixes that workflow issue. It remains an early release: the Debian package has been built and inspected in CI and the application has been exercised on the developer's Ubuntu laptop. RPM and Arch packages are built in distribution-native CI containers. Hardware and desktop integration can vary, so review the configuration before enabling protection.
+Version **0.1.4** introduces the shared Power Guard shield artwork across the desktop application and system tray. The tray shield changes colour with the protection state: green while monitoring is active, red when protection is stopped, and grey when status is unavailable. The release also includes the branded application and application-menu icon. Review the configuration and test the selected power source on your hardware before enabling protection.
 
 ## Features
 
@@ -13,7 +13,7 @@ Version **0.1.1** is the corrected first multi-distribution package release cand
 - Shut down immediately on a subsequent lid open-to-closed transition.
 - Keep lid monitoring active while an AC countdown runs.
 - Release the systemd lid-switch inhibitor when protection stops, restoring the desktop's normal lid handling.
-- Qt 6 system-tray interface with green (active), red (stopped), and grey (unknown) status icons.
+- Qt 6 system-tray interface using the Power Guard shield, coloured green (active), red (stopped), or grey (unknown).
 - Tray menu shows service state, startup enablement, and the live armed state of the power-source and lid triggers.
 - Settings for tray visibility, launch at login, application-menu entry, monitored source, and grace period.
 - CLI commands for status, service control, logs, and diagnostics.
@@ -102,7 +102,7 @@ Start Power Guard from the application menu or run:
 power-guard-gui
 ```
 
-The package installs a system-wide application-menu entry, so Power Guard is available from the desktop application launcher immediately after installation; no terminal launch is required. The **Create an application-menu entry** setting can hide or restore that packaged entry for the current user. The application also creates a per-user launch-at-login entry by default on first launch; this can be changed in **Settings**. No desktop shortcut is created. The tray application and system protection service are independent: quitting the GUI does not stop monitoring.
+The package installs the branded Power Guard application icon and a system-wide application-menu entry, so the GUI is available from the desktop launcher immediately after installation. The **Create an application-menu entry** setting can hide or restore that packaged entry for the current user. The application also creates a per-user launch-at-login entry by default on first launch; this can be changed in **Settings**. No desktop shortcut is created. The tray application and system protection service are independent: quitting the GUI does not stop monitoring.
 
 The tray uses Qt 6 `QSystemTrayIcon` and integrates with StatusNotifierItem-compatible panels and traditional system trays. KDE Plasma, XFCE, Cinnamon, and MATE commonly provide compatible hosts. GNOME may require an AppIndicator extension. If no tray host is available at login, the application waits and retries rather than displaying a startup error and exiting. CLI access remains available regardless of tray support.
 
@@ -148,7 +148,7 @@ The repository maintains packaging for:
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.1` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
+Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.4` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
 
 The APT repository data is maintained on the `gh-pages` branch of this repository. Only the generated package repository and landing page are served by GitHub Pages; the source code remains on `main`.
 
