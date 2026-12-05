@@ -45,18 +45,18 @@ The selected source is validated by the GUI, the privileged helper, and the moni
 
 ### Ubuntu 24.04 LTS and newer — APT repository
 
-The signed APT repository is published at `https://cahl.github.io/power-guard-apt/`. It supports Ubuntu 24.04 LTS and later Ubuntu releases, including interim releases. The repository becomes available after the one-time setup described in [docs/apt-repository.md](docs/apt-repository.md) has been completed.
+The signed APT repository is published at `https://cahl.github.io/power-guard/`. It supports Ubuntu 24.04 LTS and later Ubuntu releases, including interim releases. The repository becomes available after the one-time setup described in [docs/apt-repository.md](docs/apt-repository.md) has been completed.
 
 Once the repository is live, install Power Guard with:
 
 ```bash
 sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard-apt/public.key \
+curl -fsSL https://cahl.github.io/power-guard/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard-apt/
+URIs: https://cahl.github.io/power-guard/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
@@ -77,8 +77,6 @@ Download the `.deb` package from the [GitHub Releases page](https://github.com/c
 ```bash
 sudo apt install ./power-guard_*.deb
 ```
-
-The source repository and its release assets are private, so this download method requires GitHub repository access.
 
 ### Fedora
 
@@ -152,7 +150,7 @@ The repository maintains packaging for:
 
 Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.1` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package for Ubuntu users.
 
-The Arch PKGBUILD uses the source archive published with the release. Since this repository is private, release assets and source downloads require GitHub access. The public APT repository is separate and contains only published Debian packages and repository metadata.
+The APT repository is published from the `gh-pages` branch of this repository. Only the generated package repository is served by GitHub Pages; the source code remains on `main`.
 
 ## Project structure
 
