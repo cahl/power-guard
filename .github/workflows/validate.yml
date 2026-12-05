@@ -17,7 +17,13 @@ concurrency:
 
 jobs:
   validate:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-24.04
+          - ubuntu-latest
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - name: Install build and GUI validation dependencies
@@ -98,7 +104,7 @@ jobs:
       - name: Upload Debian package artifact
         uses: actions/upload-artifact@v4
         with:
-          name: power-guard-deb
+          name: power-guard-deb-${{ matrix.os }}
           path: dist/power-guard_*.deb
           if-no-files-found: error
           retention-days: 14
