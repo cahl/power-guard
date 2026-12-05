@@ -19,8 +19,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+      - name: Check out the source repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
 
       - name: Check out the published APT repository
         uses: actions/checkout@v4
@@ -28,8 +31,15 @@ jobs:
           ref: gh-pages
           path: site
 
+      - name: Add the product homepage
+        run: |
+          install -m 0644 source/packaging/apt/index.html site/index.html
+
       - name: Remove Git metadata from the site artifact
         run: rm -rf site/.git
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload APT repository for GitHub Pages
         uses: actions/upload-pages-artifact@v3
