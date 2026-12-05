@@ -405,6 +405,11 @@ class PowerGuardTray:
             self.settings.setValue("menu_entry", True)
             self.settings.setValue("menu_entry_choice_made", True)
             set_application_menu_entry(True)
+        # Apply the saved preference on every launch. This also handles users
+        # upgrading from a per-user launcher to the package-owned system entry.
+        set_application_menu_entry(
+            self.settings.value("menu_entry", True, type=bool)
+        )
         # Use our own status artwork rather than a theme icon, whose colour
         # and appearance vary between desktop environments.
         self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
