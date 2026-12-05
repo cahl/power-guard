@@ -6,3 +6,4 @@ systemd/power-guard.service usr/lib/systemd/system/
 src/gui/power-guard-gui usr/bin/
 packaging/power-guard.desktop usr/share/applications/
 polkit/org.powerguard.policy usr/share/polkit-1/actions/
+packaging/power-guard.svg usr/share/icons/hicolor/scalable/apps/
