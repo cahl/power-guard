@@ -211,7 +211,7 @@ def set_application_menu_entry(enabled: bool) -> None:
         else:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(
-                "[Desktop Entry]\\nType=Application\\nName=Power Guard\\nHidden=true\\n",
+                "[Desktop Entry]\nType=Application\nName=Power Guard\nHidden=true\n",
                 encoding="utf-8",
             )
             path.chmod(0o644)
