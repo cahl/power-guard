@@ -102,7 +102,7 @@ Start Power Guard from the application menu or run:
 power-guard-gui
 ```
 
-On first launch, the application creates a per-user launch-at-login entry and an application-menu entry by default. Both can be changed in **Settings**. No desktop shortcut is created. The tray application and system protection service are independent: quitting the GUI does not stop monitoring.
+The package installs a system-wide application-menu entry, so Power Guard is available from the desktop application launcher immediately after installation; no terminal launch is required. The **Create an application-menu entry** setting can hide or restore that packaged entry for the current user. The application also creates a per-user launch-at-login entry by default on first launch; this can be changed in **Settings**. No desktop shortcut is created. The tray application and system protection service are independent: quitting the GUI does not stop monitoring.
 
 The tray uses Qt 6 `QSystemTrayIcon` and integrates with StatusNotifierItem-compatible panels and traditional system trays. KDE Plasma, XFCE, Cinnamon, and MATE commonly provide compatible hosts. GNOME may require an AppIndicator extension. If no tray host is available at login, the application waits and retries rather than displaying a startup error and exiting. CLI access remains available regardless of tray support.
 
