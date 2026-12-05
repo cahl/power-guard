@@ -40,6 +40,26 @@ def configured_grace_period() -> int:
     return min(3600, int(match.group(1))) if match else 5
 
 
+def configured_trigger_settings() -> tuple[bool, bool]:
+    """Return the system-wide power-source and lid protection preferences."""
+    try:
+        text = CONFIG.read_text(encoding="utf-8")
+    except OSError:
+        return True, True
+    power_match = re.search(
+        r"^\s*POWER_GUARD_POWER_SOURCE_ENABLED\s*=\s*(true|false)\s*$",
+        text, re.MULTILINE,
+    )
+    lid_match = re.search(
+        r"^\s*POWER_GUARD_LID_ENABLED\s*=\s*(true|false)\s*$",
+        text, re.MULTILINE,
+    )
+    return (
+        power_match.group(1) == "true" if power_match else True,
+        lid_match.group(1) == "true" if lid_match else True,
+    )
+
+
 def configured_source() -> str:
     try:
         text = CONFIG.read_text(encoding="utf-8")
@@ -240,6 +260,22 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(self)
         form = QFormLayout()
 
+        power_source_enabled, lid_enabled = configured_trigger_settings()
+        self.power_source_enabled = QCheckBox("Enable power-source protection")
+        self.power_source_enabled.setChecked(power_source_enabled)
+        self.power_source_enabled.setToolTip(
+            "Shut down if the selected power source disconnects and remains disconnected "
+            "beyond the configured grace period."
+        )
+        form.addRow(self.power_source_enabled)
+
+        self.lid_enabled = QCheckBox("Enable lid-close protection")
+        self.lid_enabled.setChecked(lid_enabled)
+        self.lid_enabled.setToolTip(
+            "Shut down when the laptop lid transitions from open to closed."
+        )
+        form.addRow(self.lid_enabled)
+
         self.source = QComboBox()
         self.source.setMinimumContentsLength(42)
         self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
@@ -313,9 +349,11 @@ class SettingsDialog(QDialog):
             "The generic AC interface is the default. An individual USB-C port "
             "monitors that port, not the identity of the charger; a power bank "
             "connected there also counts as connected power. Changing the source "
-            "restarts the monitor only if protection is currently running. Changing "
-            "the AC grace period also restarts a running monitor; a pending countdown "
-            "is reset. A grace period of 0 seconds means immediate shutdown."
+            "restarts the monitor only if protection is currently running. The two "
+            "protection checkboxes are independent; disabling lid protection restores "
+            "normal desktop lid handling. Changing trigger settings or the AC grace "
+            "period restarts a running monitor; a pending countdown is reset. A grace "
+            "period of 0 seconds means immediate shutdown."
         )
         note.setWordWrap(True)
         layout.addLayout(form)
@@ -346,6 +384,9 @@ class SettingsDialog(QDialog):
         old_path = configured_source()
         new_grace_period = self.grace_period.value()
         old_grace_period = configured_grace_period()
+        old_power_enabled, old_lid_enabled = configured_trigger_settings()
+        new_power_enabled = self.power_source_enabled.isChecked()
+        new_lid_enabled = self.lid_enabled.isChecked()
         if new_path != old_path:
             path = Path(new_path)
             try:
@@ -380,6 +421,19 @@ class SettingsDialog(QDialog):
             if not ok:
                 QMessageBox.warning(
                     self, "Could not update grace period",
+                    message or "The privileged operation was cancelled or failed.",
+                )
+                return
+
+        if new_power_enabled != old_power_enabled or new_lid_enabled != old_lid_enabled:
+            ok, message = run_privileged(
+                "set-trigger-settings",
+                "true" if new_power_enabled else "false",
+                "true" if new_lid_enabled else "false",
+            )
+            if not ok:
+                QMessageBox.warning(
+                    self, "Could not update protection settings",
                     message or "The privileged operation was cancelled or failed.",
                 )
                 return
@@ -505,8 +559,10 @@ class PowerGuardTray:
         except OSError:
             power = "unavailable"
 
+        power_source_enabled, lid_enabled = configured_trigger_settings()
         trigger_status = self.read_trigger_status() if active else {
-            "ac": "Not active", "lid": "Not active"
+            "ac": "Not active" if power_source_enabled else "Disabled",
+            "lid": "Not active" if lid_enabled else "Disabled",
         }
         self.ac_trigger_action.setText(
             f"Power-source trigger: {trigger_status['ac']}"
@@ -541,11 +597,11 @@ class PowerGuardTray:
             return result
         result["ac"] = {
             "ARMED": "Armed", "DISARMED": "Disarmed",
-            "UNAVAILABLE": "Unavailable",
+            "DISABLED": "Disabled", "UNAVAILABLE": "Unavailable",
         }.get(values.get("AC_TRIGGER"), "Unknown")
         result["lid"] = {
             "ARMED": "Armed", "DISARMED": "Disarmed",
-            "UNAVAILABLE": "Unavailable",
+            "DISABLED": "Disabled", "UNAVAILABLE": "Unavailable",
         }.get(values.get("LID_TRIGGER"), "Unknown")
         return result
 
