@@ -71,6 +71,69 @@ case "${1:-}" in
             exec /usr/bin/systemctl restart "$SERVICE"
         fi
         ;;
+    set-trigger-settings)
+        [[ $# -eq 3 ]] || {
+            echo "Expected power-source and lid settings (true or false)." >&2
+            exit 2
+        }
+        power_source_enabled="$2"
+        lid_enabled="$3"
+        [[ "$power_source_enabled" == true || "$power_source_enabled" == false ]] || {
+            echo "Power-source setting must be true or false." >&2
+            exit 2
+        }
+        [[ "$lid_enabled" == true || "$lid_enabled" == false ]] || {
+            echo "Lid setting must be true or false." >&2
+            exit 2
+        }
+        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+            echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
+            exit 1
+        }
+        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        (( (8#$dir_mode & 022) == 0 )) || {
+            echo "Power Guard configuration directory must not be group- or world-writable." >&2
+            exit 1
+        }
+        [[ -f "$CONFIG" && ! -L "$CONFIG" && -O "$CONFIG" ]] || {
+            echo "Power Guard configuration is missing or not a root-owned regular file." >&2
+            exit 1
+        }
+        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        (( (8#$config_mode & 022) == 0 )) || {
+            echo "Power Guard configuration must not be group- or world-writable." >&2
+            exit 1
+        }
+        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
+        trap '/usr/bin/rm -f -- "$tmp"' EXIT
+        /usr/bin/awk -v power_source="$power_source_enabled" -v lid="$lid_enabled" '
+            BEGIN { power_found = 0; lid_found = 0 }
+            /^POWER_GUARD_POWER_SOURCE_ENABLED=/ {
+                print "POWER_GUARD_POWER_SOURCE_ENABLED=" power_source
+                power_found = 1
+                next
+            }
+            /^POWER_GUARD_LID_ENABLED=/ {
+                print "POWER_GUARD_LID_ENABLED=" lid
+                lid_found = 1
+                next
+            }
+            { print }
+            END {
+                if (!power_found)
+                    print "POWER_GUARD_POWER_SOURCE_ENABLED=" power_source
+                if (!lid_found)
+                    print "POWER_GUARD_LID_ENABLED=" lid
+            }
+        ' "$CONFIG" > "$tmp"
+        /usr/bin/chown root:root "$tmp"
+        /usr/bin/chmod 0644 "$tmp"
+        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        trap - EXIT
+        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
+            exec /usr/bin/systemctl restart "$SERVICE"
+        fi
+        ;;
     set-power-source)
         [[ $# -eq 2 ]] || { echo "Expected one power-supply path." >&2; exit 2; }
         path="$2"
