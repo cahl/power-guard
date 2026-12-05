@@ -53,10 +53,7 @@ jobs:
           dpkg-deb --contents "$deb" | grep -q 'usr/libexec/power-guard/systemctl-helper'
           dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
           dpkg-deb --contents "$deb" | grep -q 'usr/share/polkit-1/actions/org.powerguard.policy'
-          if dpkg-deb --contents "$deb" | grep -q '\.desktop'; then
-            echo "Package must not install a desktop launcher by default." >&2
-            exit 1
-          fi
+          dpkg-deb --contents "$deb" | grep -q 'usr/share/applications/power-guard.desktop'
           control_dir="$(mktemp -d)"
           dpkg-deb --control "$deb" "$control_dir"
           echo "Generated Debian maintainer scripts:"
