@@ -3,26 +3,212 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Power Guard APT Repository</title>
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Power Guard is a Linux laptop power and lid protection tool. Automatically shut down when your selected external power source disconnects or your laptop lid closes.">
+  <title>Power Guard — Stay protected</title>
   <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-    body { max-width: 760px; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.6; }
-    code, pre { font-family: ui-monospace, monospace; }
-    pre { overflow-x: auto; padding: 1rem; border-radius: .5rem; background: color-mix(in srgb, CanvasText 8%, Canvas); }
-    a { color: LinkText; }
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220;
+      --surface: #111c2d;
+      --surface-2: #172438;
+      --text: #edf3fb;
+      --muted: #a9b8cb;
+      --line: rgba(190, 210, 235, .14);
+      --green: #5ce0a0;
+      --green-dark: #143b32;
+      --blue: #83b9ff;
+      --code: #09111d;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      scroll-behavior: smooth;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 75% -10%, rgba(68, 130, 205, .2), transparent 42rem),
+        radial-gradient(ellipse at 0% 25%, rgba(49, 174, 124, .10), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    a { color: var(--blue); text-decoration: none; }
+    a:hover { color: #b7d5ff; text-decoration: underline; }
+    code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    code { color: #b9d8ff; }
+    .wrap { width: min(1080px, calc(100% - 40px)); margin: 0 auto; }
+    header {
+      border-bottom: 1px solid var(--line);
+      background: rgba(11, 18, 32, .78);
+      backdrop-filter: blur(14px);
+      position: sticky; top: 0; z-index: 5;
+    }
+    .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-weight: 750; letter-spacing: -.03em; font-size: 1.12rem; }
+    .brand:hover { text-decoration: none; }
+    .shield {
+      width: 31px; height: 35px; display: grid; place-items: center;
+      color: #07150f; font-size: 17px; font-weight: 900;
+      background: linear-gradient(145deg, #83f0b9, #38bd83);
+      clip-path: polygon(50% 0, 94% 16%, 89% 68%, 50% 100%, 11% 68%, 6% 16%);
+    }
+    .navlinks { display: flex; align-items: center; gap: 22px; font-size: .9rem; }
+    .navlinks a { color: var(--muted); }
+    .navlinks a:hover { color: var(--text); text-decoration: none; }
+    .button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      padding: 11px 17px; border-radius: 9px; font-weight: 700;
+      color: #07170f; background: var(--green); border: 1px solid transparent;
+      box-shadow: 0 8px 26px rgba(58, 205, 137, .13);
+    }
+    .button:hover { color: #07170f; background: #83efb8; text-decoration: none; }
+    .button.secondary { color: var(--text); background: rgba(255,255,255,.04); border-color: var(--line); box-shadow: none; }
+    .hero { padding: 88px 0 76px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; letter-spacing: .16em; font-size: .76rem; font-weight: 800; }
+    h1 { max-width: 760px; margin: 16px 0 20px; font-size: clamp(2.7rem, 7vw, 5.2rem); line-height: 1.04; letter-spacing: -.065em; }
+    h1 span { color: var(--green); }
+    .lead { max-width: 690px; color: var(--muted); font-size: clamp(1.08rem, 2vw, 1.25rem); }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+    .release-note { color: var(--muted); font-size: .88rem; margin-top: 22px; }
+    .release-note strong { color: var(--text); }
+    .status-card {
+      margin-top: 46px; padding: 22px; border: 1px solid var(--line);
+      border-radius: 16px; background: linear-gradient(145deg, rgba(23,36,56,.94), rgba(15,26,42,.92));
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+    }
+    .status-item { display: flex; align-items: flex-start; gap: 12px; }
+    .dot { width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; flex: 0 0 auto; background: var(--green); box-shadow: 0 0 16px rgba(92,224,160,.45); }
+    .status-item strong { display: block; font-size: .94rem; }
+    .status-item small { color: var(--muted); display: block; line-height: 1.45; margin-top: 3px; }
+    section { padding: 68px 0; border-top: 1px solid var(--line); }
+    .section-head { max-width: 700px; margin-bottom: 30px; }
+    h2 { font-size: clamp(1.8rem, 4vw, 2.6rem); letter-spacing: -.045em; line-height: 1.15; margin: 0 0 12px; }
+    h3 { margin: 0 0 8px; font-size: 1.08rem; }
+    .section-head p, .muted { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { padding: 22px; border: 1px solid var(--line); border-radius: 13px; background: rgba(17,28,45,.76); }
+    .card p { color: var(--muted); margin: 0; font-size: .94rem; }
+    .icon {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 10px;
+      color: var(--green); background: rgba(92,224,160,.1); margin-bottom: 16px; font-size: 1.15rem; font-weight: 800;
+    }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: steps; }
+    .step { counter-increment: steps; padding: 22px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+    .step:before { content: "0" counter(steps); display: block; color: var(--green); font-size: .8rem; font-weight: 800; letter-spacing: .12em; margin-bottom: 13px; }
+    .step p { margin: 0; color: var(--muted); font-size: .94rem; }
+    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    .terminal { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: var(--code); }
+    .terminal-top { padding: 11px 15px; color: var(--muted); font-size: .78rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
+    pre { margin: 0; padding: 18px; overflow-x: auto; color: #d7e5f7; font-size: .82rem; line-height: 1.65; white-space: pre; }
+    .note { padding: 15px 17px; border-left: 3px solid var(--green); background: rgba(92,224,160,.07); border-radius: 0 8px 8px 0; color: var(--muted); font-size: .9rem; margin-top: 18px; }
+    .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .platform { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .platform p { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
+    .platform code { display: inline-block; margin-top: 12px; font-size: .8rem; }
+    .usage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .status-list { list-style: none; padding: 0; margin: 12px 0 0; }
+    .status-list li { padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
+    .status-list li:last-child { border: 0; }
+    .pill { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+    .green { background: #5ce0a0; } .red { background: #ff7777; } .gray { background: #929eae; }
+    .cta { padding: 34px; border: 1px solid rgba(92,224,160,.25); border-radius: 16px; background: linear-gradient(120deg, rgba(24,65,53,.65), rgba(17,28,45,.9)); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+    .cta p { margin: 7px 0 0; color: var(--muted); }
+    footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--muted); font-size: .86rem; }
+    .footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    @media (max-width: 760px) {
+      .navlinks { gap: 12px; } .navlinks a:not(.button) { display: none; }
+      .hero { padding: 64px 0 54px; }
+      .status-card, .grid, .steps, .platforms, .install, .usage { grid-template-columns: 1fr; }
+      section { padding: 52px 0; }
+      .cta { align-items: flex-start; flex-direction: column; padding: 25px; }
+    }
   </style>
 </head>
 <body>
-  <h1>Power Guard APT Repository</h1>
-  <p>This is the official signed APT repository for <a href="https://github.com/cahl/power-guard">Power Guard</a>, a Linux AC-disconnect and laptop-lid shutdown protection application.</p>
-  <h2>Supported systems</h2>
-  <p>Ubuntu 24.04 LTS and newer. Ensure the Ubuntu <code>universe</code> component is enabled.</p>
-  <h2>Install</h2>
-  <pre><code>sudo install -d -m 0755 /usr/share/keyrings
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#" aria-label="Power Guard home"><span class="shield">P</span> Power Guard</a>
+      <nav class="navlinks" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#install">Install</a>
+        <a href="#using">Using Power Guard</a>
+        <a class="button" href="https://github.com/cahl/power-guard/releases">Get Power Guard ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div class="eyebrow">Linux laptop protection</div>
+      <h1>A little peace of mind.<br><span>Built into your shutdown.</span></h1>
+      <p class="lead">Power Guard watches your laptop's power connection and lid. If the power source you choose disconnects, or the lid closes, it can automatically shut the machine down — helping protect a laptop that shouldn't be left running unattended.</p>
+      <div class="hero-actions">
+        <a class="button" href="#install">Install Power Guard ↓</a>
+        <a class="button secondary" href="https://github.com/cahl/power-guard">Explore the source ↗</a>
+      </div>
+      <p class="release-note">Current release: <strong>v0.1.2</strong> · Open source · Linux</p>
+      <div class="status-card" aria-label="Key capabilities">
+        <div class="status-item"><span class="dot"></span><div><strong>Power disconnect monitoring</strong><small>Choose the power-supply interface to watch.</small></div></div>
+        <div class="status-item"><span class="dot"></span><div><strong>Configurable grace period</strong><small>Allow time to reconnect before shutdown.</small></div></div>
+        <div class="status-item"><span class="dot"></span><div><strong>Independent lid protection</strong><small>React to a later open-to-closed lid transition.</small></div></div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">What it does</div>
+          <h2>Simple protection. Sensible control.</h2>
+          <p>Power Guard combines a lightweight desktop tray application with an independent system service. Configure it once, then let the monitor do its job in the background.</p>
+        </div>
+        <div class="grid">
+          <article class="card"><div class="icon">↯</div><h3>Watch the power source</h3><p>Monitor the generic AC interface or select an individual power-supply endpoint, such as a particular USB-C port.</p></article>
+          <article class="card"><div class="icon">◷</div><h3>Choose your grace period</h3><p>Set a delay from 0 to 3600 seconds. If the monitored source reconnects before the timer expires, the countdown is cancelled.</p></article>
+          <article class="card"><div class="icon">⌑</div><h3>Respond to lid closure</h3><p>A lid open-to-closed transition can trigger shutdown immediately, independently of the power countdown.</p></article>
+          <article class="card"><div class="icon">▣</div><h3>Stay in control</h3><p>Use the system tray to start or stop protection, configure settings, inspect logs, and choose whether it starts at boot.</p></article>
+          <article class="card"><div class="icon">⌘</div><h3>Use the command line</h3><p>Status, service control, logs, and diagnostics are also available through the <code>power-guard</code> command.</p></article>
+          <article class="card"><div class="icon">◈</div><h3>Separate monitor and GUI</h3><p>The systemd monitor runs independently. Closing the tray application does not stop protection.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="how-it-works">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Under the hood</div>
+          <h2>Predictable behaviour, by design.</h2>
+          <p>Power Guard avoids treating every boot on battery as an emergency. The power trigger is armed only after the selected source has been detected as connected.</p>
+        </div>
+        <div class="steps">
+          <article class="step"><h3>Arm when connected</h3><p>If the selected power source is connected at boot, monitoring is armed. If the laptop boots on battery, the power trigger stays disarmed until that source is connected.</p></article>
+          <article class="step"><h3>Wait for the grace period</h3><p>When an armed source disconnects, the countdown begins. Reconnecting the same monitored source cancels it.</p></article>
+          <article class="step"><h3>Shut down if it stays disconnected</h3><p>If the countdown expires, Power Guard requests a system shutdown. The lid trigger is monitored separately.</p></article>
+        </div>
+        <div class="note"><strong>Important:</strong> The selected power interface matters. The generic AC interface may report power from any connected input. Selecting an individual port monitors that port, not the physical identity of a particular charger or power bank. Check which interface behaves as intended on your hardware before enabling protection.</div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Get started</div>
+          <h2>Install Power Guard.</h2>
+          <p>The recommended installation route for Ubuntu is the signed APT repository. Packages for other distributions are available from GitHub Releases.</p>
+        </div>
+        <div class="install">
+          <div>
+            <h3>Ubuntu 24.04 LTS and newer</h3>
+            <p class="muted">First, make sure Ubuntu's <code>universe</code> component is enabled. Then add the repository signing key and source:</p>
+            <div class="note">These commands install the repository key in a dedicated keyring. APT uses it to verify packages from this repository.</div>
+          </div>
+          <div class="terminal">
+            <div class="terminal-top"><span>Terminal</span><span>APT setup</span></div>
+            <pre><code>sudo install -d -m 0755 /usr/share/keyrings
 curl -fsSL https://cahl.github.io/power-guard/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
-sudo tee /etc/apt/sources.list.d/power-guard.sources &gt;/dev/null &lt;&lt;'EOF'
+sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null &lt;&lt;'EOF'
 Types: deb
 URIs: https://cahl.github.io/power-guard/
 Suites: stable
@@ -32,6 +218,73 @@ EOF
 
 sudo apt update
 sudo apt install power-guard</code></pre>
-  <p><a href="public.key">Repository signing key</a> · <a href="dists/stable/InRelease">Signed repository metadata</a> · <a href="https://github.com/cahl/power-guard/releases">Releases</a> · <a href="https://github.com/cahl/power-guard/blob/main/docs/apt-repository.md">Repository documentation</a></p>
+          </div>
+        </div>
+        <div class="platforms" style="margin-top:22px">
+          <article class="platform"><h3>Ubuntu / Debian</h3><p>Use the signed APT repository on supported Ubuntu releases, or download the Debian package directly.</p><code>sudo apt install ./power-guard_*.deb</code></article>
+          <article class="platform"><h3>Fedora</h3><p>Download the noarch RPM package from the latest GitHub Release.</p><code>sudo dnf install ./power-guard-*.noarch.rpm</code></article>
+          <article class="platform"><h3>Arch Linux</h3><p>Download the package archive from the latest GitHub Release.</p><code>sudo pacman -U ./power-guard-*.pkg.tar.zst</code></article>
+        </div>
+        <div class="note"><strong>First-install safety:</strong> Installing the package does not automatically start or enable protection. You decide when to activate it.</div>
+      </div>
+    </section>
+
+    <section id="using">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Everyday use</div>
+          <h2>Protection, your way.</h2>
+          <p>Launch Power Guard from your application menu, or run <code>power-guard-gui</code>. Configure the monitored source and grace period before starting protection.</p>
+        </div>
+        <div class="usage">
+          <article class="card">
+            <h3>System tray status</h3>
+            <p>The tray icon gives a quick indication of the monitor state:</p>
+            <ul class="status-list">
+              <li><span class="pill green"></span><strong>Green</strong> — protection is actively monitoring.</li>
+              <li><span class="pill red"></span><strong>Red</strong> — protection is stopped or disabled.</li>
+              <li><span class="pill gray"></span><strong>Grey</strong> — status is unknown or unavailable.</li>
+            </ul>
+            <p style="margin-top:14px">Open the tray menu to start or stop protection, change boot enablement, open Settings, or inspect logs.</p>
+          </article>
+          <article class="card">
+            <h3>Command-line controls</h3>
+            <p>Prefer a terminal? The CLI provides the same core service controls:</p>
+            <div class="terminal" style="margin-top:14px">
+              <pre><code>power-guard status
+power-guard enable
+power-guard disable
+power-guard start
+power-guard stop
+power-guard restart
+power-guard logs
+power-guard doctor</code></pre>
+            </div>
+            <p style="margin-top:12px">Enabling controls whether protection starts at boot. Starting controls the service immediately. They are separate actions.</p>
+          </article>
+        </div>
+        <div class="note">The tray GUI and system service are independent. You can quit the GUI while the monitor continues running. Stopping protection releases the lid-switch inhibitor so your desktop's normal lid behaviour resumes.</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta">
+          <div><div class="eyebrow">Open source · Linux</div><h2 style="margin-top:8px">Ready to take a closer look?</h2><p>Read the documentation, inspect the code, report an issue, or grab the latest release.</p></div>
+          <div class="hero-actions" style="margin:0">
+            <a class="button" href="https://github.com/cahl/power-guard/releases">Download v0.1.2 ↗</a>
+            <a class="button secondary" href="https://github.com/cahl/power-guard">GitHub repository ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© Power Guard · Open-source Linux laptop protection</span>
+      <span><a href="https://github.com/cahl/power-guard">Source code</a> · <a href="https://github.com/cahl/power-guard/blob/main/README.md">Documentation</a> · <a href="https://github.com/cahl/power-guard/issues">Issues</a></span>
+    </div>
+  </footer>
 </body>
 </html>
