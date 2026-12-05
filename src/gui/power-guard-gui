@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPainterPath, QPixmap
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
@@ -95,7 +95,7 @@ def systemctl(*args: str) -> str | None:
 
 
 def make_status_icon(state: str) -> QIcon:
-    """Create a theme-independent tray icon for the current protection state."""
+    """Create the Power Guard shield in the colour matching protection state."""
     colors = {
         "active": QColor("#2eaa5b"),
         "stopped": QColor("#d64545"),
@@ -107,37 +107,47 @@ def make_status_icon(state: str) -> QIcon:
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        scale = size / 32.0
-        painter.setPen(QPen(QColor("#ffffff"), max(1.0, 1.8 * scale)))
-        painter.setBrush(colors[state])
-        margin = 3.0 * scale
-        painter.drawEllipse(
-            int(margin), int(margin),
-            int(size - 2 * margin), int(size - 2 * margin),
-        )
 
-        # A check means active; an exclamation means stopped; three dots
-        # indicate that the service state could not be determined.
-        if state == "active":
-            painter.drawLine(int(8 * scale), int(16 * scale),
-                             int(13 * scale), int(21 * scale))
-            painter.drawLine(int(13 * scale), int(21 * scale),
-                             int(24 * scale), int(10 * scale))
-        elif state == "stopped":
-            painter.drawLine(int(16 * scale), int(9 * scale),
-                             int(16 * scale), int(19 * scale))
-            dot = max(1, int(1.4 * scale))
-            painter.drawEllipse(int(16 * scale) - dot, int(23 * scale) - dot,
-                                dot * 2, dot * 2)
-        else:
-            dot = max(1, int(1.5 * scale))
-            for x in (11, 16, 21):
-                painter.drawEllipse(int(x * scale) - dot,
-                                    int(16 * scale) - dot, dot * 2, dot * 2)
+        # Match the shield silhouette in packaging/power-guard.svg (64 x 72).
+        scale = (size - 2.0) / 72.0
+        x_offset = (size - 64.0 * scale) / 2.0
+        y_offset = 1.0
+        shield = QPainterPath()
+        shield.moveTo(x_offset + 32.0 * scale, y_offset + 2.0 * scale)
+        shield.lineTo(x_offset + 59.0 * scale, y_offset + 12.0 * scale)
+        shield.lineTo(x_offset + 59.0 * scale, y_offset + 34.0 * scale)
+        shield.cubicTo(
+            x_offset + 59.0 * scale, y_offset + 51.0 * scale,
+            x_offset + 49.0 * scale, y_offset + 63.0 * scale,
+            x_offset + 32.0 * scale, y_offset + 70.0 * scale,
+        )
+        shield.cubicTo(
+            x_offset + 15.0 * scale, y_offset + 63.0 * scale,
+            x_offset + 5.0 * scale, y_offset + 51.0 * scale,
+            x_offset + 5.0 * scale, y_offset + 34.0 * scale,
+        )
+        shield.lineTo(x_offset + 5.0 * scale, y_offset + 12.0 * scale)
+        shield.closeSubpath()
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(colors[state])
+        painter.drawPath(shield)
+
+        # Keep the P dark and bold so it remains recognisable at tray sizes.
+        font = painter.font()
+        font.setFamily("DejaVu Sans")
+        font.setBold(True)
+        font.setPixelSize(max(8, int(39.0 * scale)))
+        painter.setFont(font)
+        painter.setPen(QColor("#07150f"))
+        painter.drawText(
+            pixmap.rect(),
+            Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
+            "P",
+        )
         painter.end()
         icon.addPixmap(pixmap)
     return icon
-
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
     try:
