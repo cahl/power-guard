@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPainterPath, QPixmap
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
@@ -108,41 +108,36 @@ def make_status_icon(state: str) -> QIcon:
         painter = QPainter(pixmap)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        # Keep the shield silhouette consistent with packaging/power-guard.svg.
-        # A small inset prevents the pointed edges from being clipped at tray size.
-        scale = size / 64.0
-        left = 2.0 * scale
-        top = 2.0 * scale
-        width = 60.0 * scale
-        height = 68.0 * scale
-
-        from PyQt6.QtGui import QPainterPath
+        # Match the shield silhouette in packaging/power-guard.svg (64 x 72).
+        scale = (size - 2.0) / 72.0
+        x_offset = (size - 64.0 * scale) / 2.0
+        y_offset = 1.0
         shield = QPainterPath()
-        shield.moveTo(left + width / 2.0, top)
-        shield.lineTo(left + width, top + 10.0 * scale)
-        shield.lineTo(left + width, top + 30.0 * scale)
+        shield.moveTo(x_offset + 32.0 * scale, y_offset + 2.0 * scale)
+        shield.lineTo(x_offset + 59.0 * scale, y_offset + 12.0 * scale)
+        shield.lineTo(x_offset + 59.0 * scale, y_offset + 34.0 * scale)
         shield.cubicTo(
-            left + width, top + 47.0 * scale,
-            left + 49.0 * scale, top + 59.0 * scale,
-            left + width / 2.0, top + height,
+            x_offset + 59.0 * scale, y_offset + 51.0 * scale,
+            x_offset + 49.0 * scale, y_offset + 63.0 * scale,
+            x_offset + 32.0 * scale, y_offset + 70.0 * scale,
         )
         shield.cubicTo(
-            left + 13.0 * scale, top + 59.0 * scale,
-            left, top + 47.0 * scale,
-            left, top + 30.0 * scale,
+            x_offset + 15.0 * scale, y_offset + 63.0 * scale,
+            x_offset + 5.0 * scale, y_offset + 51.0 * scale,
+            x_offset + 5.0 * scale, y_offset + 34.0 * scale,
         )
-        shield.lineTo(left, top + 10.0 * scale)
+        shield.lineTo(x_offset + 5.0 * scale, y_offset + 12.0 * scale)
         shield.closeSubpath()
 
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(colors[state])
         painter.drawPath(shield)
 
-        # A dark, bold P remains legible against all three status colours.
+        # Keep the P dark and bold so it remains recognisable at tray sizes.
         font = painter.font()
         font.setFamily("DejaVu Sans")
         font.setBold(True)
-        font.setPixelSize(max(9, int(size * 0.68)))
+        font.setPixelSize(max(8, int(39.0 * scale)))
         painter.setFont(font)
         painter.setPen(QColor("#07150f"))
         painter.drawText(
@@ -153,7 +148,6 @@ def make_status_icon(state: str) -> QIcon:
         painter.end()
         icon.addPixmap(pixmap)
     return icon
-
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
     try:
