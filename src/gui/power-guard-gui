@@ -27,6 +27,31 @@ POWER_ROOT = Path("/sys/class/power_supply")
 SOURCE_RE = re.compile(r"^/sys/class/power_supply/[A-Za-z0-9_.:-]+/online$")
 
 
+def log_trigger_setting_changes(
+    old_power_enabled: bool,
+    old_lid_enabled: bool,
+    new_power_enabled: bool,
+    new_lid_enabled: bool,
+) -> None:
+    """Record each power-source or lid protection setting change."""
+    messages = []
+    if old_power_enabled != new_power_enabled:
+        state = "enabled" if new_power_enabled else "disabled"
+        messages.append(f"Power-source protection {state}")
+    if old_lid_enabled != new_lid_enabled:
+        state = "enabled" if new_lid_enabled else "disabled"
+        messages.append(f"Lid-close protection {state}")
+
+    for message in messages:
+        try:
+            subprocess.run(
+                ["/usr/bin/logger", "-t", "power-guard", "--", message],
+                check=False, capture_output=True, timeout=3,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
 def configured_grace_period() -> int:
     try:
         text = CONFIG.read_text(encoding="utf-8")
@@ -437,6 +462,10 @@ class SettingsDialog(QDialog):
                     message or "The privileged operation was cancelled or failed.",
                 )
                 return
+            log_trigger_setting_changes(
+                old_power_enabled, old_lid_enabled,
+                new_power_enabled, new_lid_enabled,
+            )
 
         self.settings.setValue("show_tray", self.show_tray.isChecked())
         self.settings.setValue("launch_login", self.launch_login.isChecked())
