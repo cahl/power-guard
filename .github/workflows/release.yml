@@ -28,6 +28,7 @@ jobs:
           fetch-depth: 0
 
       - name: Configure GitHub Pages
+        if: ${{ vars.APT_REPOSITORY_ENABLED == 'true' }}
         uses: actions/configure-pages@v5
 
       - name: Validate release and package versions
@@ -133,9 +134,9 @@ jobs:
 
           export GNUPGHOME="$RUNNER_TEMP/power-guard-gnupg"
           install -d -m 0700 "$GNUPGHOME"
-          printf '%s\\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
 
-          fingerprint="$(gpg --batch --with-colons --list-secret-keys \\
+          fingerprint="$(gpg --batch --with-colons --list-secret-keys \
             | awk -F: '$1 == "fpr" { print $10; exit }')"
           if [[ -z "$fingerprint" ]]; then
             echo "::error::Could not determine the APT signing-key fingerprint."
@@ -158,7 +159,7 @@ jobs:
           conf_dir="$RUNNER_TEMP/power-guard-apt-conf"
           db_dir="$RUNNER_TEMP/power-guard-apt-db"
           mkdir -p "$conf_dir" "$db_dir"
-          sed "s/@APT_SIGNING_KEY_FINGERPRINT@/$fingerprint/" \\
+          sed "s/@APT_SIGNING_KEY_FINGERPRINT@/$fingerprint/" \
             packaging/apt/conf/distributions > "$conf_dir/distributions"
 
           deb="$(find dist -maxdepth 1 -type f -name 'power-guard_*.deb' -print -quit)"
@@ -167,7 +168,7 @@ jobs:
             exit 1
           fi
 
-          reprepro --basedir "$repo_dir" --confdir "$conf_dir" --dbdir "$db_dir" \\
+          reprepro --basedir "$repo_dir" --confdir "$conf_dir" --dbdir "$db_dir" \
             includedeb stable "$deb"
 
           gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
