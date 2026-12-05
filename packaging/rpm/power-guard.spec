@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.4
+Version:        0.1.5
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.5-1
+- Add independent power-source and lid-close protection settings.
+- Log changes to either protection setting in the system journal.
+- Preserve enabled-by-default behaviour for upgrades.
+
 * Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.4-1
 - Use the branded shield as the status-coloured tray icon.
 - Install the shared branded application icon.
