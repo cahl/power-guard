@@ -4,4 +4,5 @@ src/privileged/systemctl-helper usr/libexec/power-guard/
 config/power-guard.conf etc/power-guard/
 systemd/power-guard.service usr/lib/systemd/system/
 src/gui/power-guard-gui usr/bin/
+packaging/power-guard.desktop usr/share/applications/
 polkit/org.powerguard.policy usr/share/polkit-1/actions/

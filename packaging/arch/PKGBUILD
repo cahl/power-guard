@@ -30,4 +30,6 @@ package() {
         "${pkgdir}/usr/lib/systemd/system/power-guard.service"
     install -Dm644 polkit/org.powerguard.policy \
         "${pkgdir}/usr/share/polkit-1/actions/org.powerguard.policy"
+    install -Dm644 packaging/power-guard.desktop \
+        "${pkgdir}/usr/share/applications/power-guard.desktop"
 }

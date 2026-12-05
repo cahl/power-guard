@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Power Guard
+Comment=AC and laptop lid shutdown protection
+Exec=/usr/bin/power-guard-gui
+Icon=battery
+Terminal=false
+Categories=System;Utility;
+StartupNotify=false
