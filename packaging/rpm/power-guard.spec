@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.2
+Version:        0.1.3
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -70,6 +70,10 @@ install -Dpm 0644 packaging/power-guard.desktop \
 %{_datadir}/applications/power-guard.desktop
 
 %changelog
+* Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.3-1
+- Install the application-menu launcher with the package.
+- Preserve the per-user setting for hiding or restoring the menu entry.
+
 * Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.2-1
 - Prepare the first signed Ubuntu APT repository release.
 
