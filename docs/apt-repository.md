@@ -79,7 +79,7 @@ The public key is installed into a dedicated keyring and scoped to this reposito
 
 ## Release automation
 
-When a version tag such as `v0.1.2` is pushed:
+When a version tag such as `v0.1.4` is pushed:
 
 1. The release workflow validates the Debian, RPM, and Arch package versions.
 2. The Debian package is built on Ubuntu 24.04 LTS.
