@@ -54,6 +54,7 @@ jobs:
           dpkg-deb --contents "$deb" | grep -q 'usr/lib/systemd/system/power-guard.service'
           dpkg-deb --contents "$deb" | grep -q 'usr/share/polkit-1/actions/org.powerguard.policy'
           dpkg-deb --contents "$deb" | grep -q 'usr/share/applications/power-guard.desktop'
+          dpkg-deb --contents "$deb" | grep -q 'usr/share/icons/hicolor/scalable/apps/power-guard.svg'
           control_dir="$(mktemp -d)"
           dpkg-deb --control "$deb" "$control_dir"
           echo "Generated Debian maintainer scripts:"
