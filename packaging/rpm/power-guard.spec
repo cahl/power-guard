@@ -46,7 +46,6 @@ install -Dpm 0644 systemd/power-guard.service \
     %{buildroot}%{_unitdir}/power-guard.service
 install -Dpm 0644 polkit/org.powerguard.policy \
     %{buildroot}%{_datadir}/polkit-1/actions/org.powerguard.policy
-%{_datadir}/applications/power-guard.desktop
 install -Dpm 0644 packaging/power-guard.desktop \
     %{buildroot}%{_datadir}/applications/power-guard.desktop
 
@@ -68,6 +67,7 @@ install -Dpm 0644 packaging/power-guard.desktop \
 %config(noreplace) %{_sysconfdir}/power-guard/power-guard.conf
 %{_unitdir}/power-guard.service
 %{_datadir}/polkit-1/actions/org.powerguard.policy
+%{_datadir}/applications/power-guard.desktop
 
 %changelog
 * Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.2-1
