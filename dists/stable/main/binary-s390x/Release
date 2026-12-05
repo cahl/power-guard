@@ -1,0 +1,6 @@
+Archive: stable
+Component: main
+Origin: Power Guard
+Label: Power Guard
+Architecture: s390x
+Description: Power Guard packages for Ubuntu 24.04 LTS and newer
