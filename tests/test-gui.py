@@ -3,6 +3,7 @@
 
 import importlib.util
 import tempfile
+from unittest.mock import patch
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from types import SimpleNamespace
@@ -28,6 +29,18 @@ assert not module.SOURCE_RE.fullmatch("/etc/passwd")
 assert not module.SOURCE_RE.fullmatch(
     "/sys/class/power_supply/AC/online;touch /tmp/pwned"
 )
+
+with patch.object(module.subprocess, "run") as logger:
+    module.log_trigger_setting_changes(False, True, True, False)
+    logged = [call.args[0][-1] for call in logger.call_args_list]
+    assert logged == [
+        "Power-source protection enabled",
+        "Lid-close protection disabled",
+    ]
+
+with patch.object(module.subprocess, "run") as logger:
+    module.log_trigger_setting_changes(True, False, True, False)
+    logger.assert_not_called()
 
 app = QApplication([])
 settings = QSettings("PowerGuardTests", "PowerGuardTests")

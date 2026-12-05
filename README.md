@@ -4,7 +4,7 @@
 
 Power Guard is a tray-first Linux application built around an independent systemd monitor. It can shut down a laptop when a selected external power input remains disconnected beyond a configurable grace period, or when the lid transitions from open to closed.
 
-Version **0.1.4** introduces the shared Power Guard shield artwork across the desktop application and system tray. The tray shield changes colour with the protection state: green while monitoring is active, red when protection is stopped, and grey when status is unavailable. The release also includes the branded application and application-menu icon. Review the configuration and test the selected power source on your hardware before enabling protection.
+Version **0.1.5** adds independent power-source and lid-close protection controls, with configuration changes recorded in the system journal. The tray uses the shared Power Guard shield artwork, changing colour with the protection state: green while monitoring is active, red when protection is stopped, and grey when status is unavailable. The release also includes the branded application and application-menu icon. Review the configuration and test the selected power source on your hardware before enabling protection.
 
 ## Features
 
@@ -18,6 +18,7 @@ Version **0.1.4** introduces the shared Power Guard shield artwork across the de
 - Tray menu shows service state, startup enablement, and each trigger state: Armed, Disarmed, Disabled, or Unavailable.
 - Settings for independent power-source/lid protection, tray visibility, launch at login, application-menu entry, monitored source, and grace period.
 - CLI commands for status, service control, logs, and diagnostics.
+- System-journal audit entries for manual protection start/stop actions and changes to either protection setting.
 - Privileged operations use a fixed-action helper and a dedicated PolicyKit action; the GUI and CLI run unprivileged.
 
 The original working standalone script is retained at [ac-disconnect-shutdown.sh](ac-disconnect-shutdown.sh) as a reference and compatibility fallback. Its pre-refactor installation guide remains in [docs/legacy-install-guide.md](docs/legacy-install-guide.md).
@@ -151,7 +152,7 @@ The repository maintains packaging for:
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.4` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
+Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.5` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
 
 The APT repository data is maintained on the `gh-pages` branch of this repository. Only the generated package repository and landing page are served by GitHub Pages; the source code remains on `main`.
 
