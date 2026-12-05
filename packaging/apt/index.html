@@ -188,6 +188,7 @@
           <article class="step"><h3>Shut down if it stays disconnected</h3><p>If the countdown expires, Power Guard requests a system shutdown. The lid trigger is monitored separately.</p></article>
         </div>
         <div class="note"><strong>Important:</strong> The selected power interface matters. The generic AC interface may report power from any connected input. Selecting an individual port monitors that port, not the physical identity of a particular charger or power bank. Check which interface behaves as intended on your hardware before enabling protection.</div>
+        <div class="note"><strong>Security prerequisite:</strong> Power Guard can shut down a laptop without disk encryption, but shutdown alone does not protect data stored on an unencrypted drive. To protect your data if the laptop is lost, stolen, or accessed while powered off, enable full-disk encryption — for example, LUKS2 with dm-crypt, or an equivalent solution. Make sure the encryption unlock credentials are not automatically accessible to someone who obtains the laptop. Power Guard does not enable or manage disk encryption.</div>
       </div>
     </section>
 
