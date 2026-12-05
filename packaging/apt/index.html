@@ -46,12 +46,7 @@
     .nav { min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
     .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--text); font-weight: 750; letter-spacing: -.03em; font-size: 1.12rem; }
     .brand:hover { text-decoration: none; }
-    .shield {
-      width: 31px; height: 35px; display: grid; place-items: center;
-      color: #07150f; font-size: 17px; font-weight: 900;
-      background: linear-gradient(145deg, #83f0b9, #38bd83);
-      clip-path: polygon(50% 0, 94% 16%, 89% 68%, 50% 100%, 11% 68%, 6% 16%);
-    }
+    .shield { width: 31px; height: 35px; display: block; flex: 0 0 auto; }
     .navlinks { display: flex; align-items: center; gap: 22px; font-size: .9rem; }
     .navlinks a { color: var(--muted); }
     .navlinks a:hover { color: var(--text); text-decoration: none; }
@@ -129,7 +124,7 @@
 <body>
   <header>
     <div class="wrap nav">
-      <a class="brand" href="#" aria-label="Power Guard home"><span class="shield">P</span> Power Guard</a>
+      <a class="brand" href="#" aria-label="Power Guard home"><img class="shield" src="/power-guard.svg" alt=""> Power Guard</a>
       <nav class="navlinks" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#how-it-works">How it works</a>
