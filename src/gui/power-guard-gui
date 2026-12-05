@@ -598,6 +598,7 @@ def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Power Guard")
     app.setOrganizationName("PowerGuard")
+    app.setWindowIcon(QIcon("/usr/share/icons/hicolor/scalable/apps/power-guard.svg"))
     app.setQuitOnLastWindowClosed(False)
 
     # Establish the single-instance endpoint before waiting for a tray host.
