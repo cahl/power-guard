@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.1
+Version:        0.1.2
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -67,6 +67,9 @@ install -Dpm 0644 polkit/org.powerguard.policy \
 %{_datadir}/polkit-1/actions/org.powerguard.policy
 
 %changelog
+* Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.2-1
+- Prepare the first signed Ubuntu APT repository release.
+
 * Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.1-1
 - Fix version propagation into the Arch release container.
 - Bump package metadata for the corrected first multi-distribution release.
