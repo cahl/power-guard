@@ -1,5 +1,5 @@
 pkgname=power-guard
-pkgver=0.1.1
+pkgver=0.1.2
 pkgrel=1
 pkgdesc='AC disconnect and laptop lid shutdown protection'
 arch=('any')
@@ -9,7 +9,7 @@ backup=('etc/power-guard/power-guard.conf')
 depends=('bash' 'systemd' 'polkit' 'util-linux' 'python' 'python-pyqt6')
 install=power-guard.install
 source=("power-guard-${pkgver}.tar.gz")
-# The source archive is published alongside the package in the private
+# The source archive is published alongside the package in the public
 # GitHub Release. Verify it against that release's SHA256SUMS before building.
 sha256sums=('SKIP')
 
