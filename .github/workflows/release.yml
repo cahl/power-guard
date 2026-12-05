@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    # Build the .deb on the oldest supported Ubuntu release so the package
+    # cannot accidentally acquire dependencies newer than Ubuntu 24.04.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
         with:
@@ -99,3 +101,71 @@ jobs:
             dist/*.pkg.tar.zst
             dist/*.tar.gz
             dist/SHA256SUMS
+
+      - name: Publish signed Ubuntu APT repository to GitHub Pages
+        if: ${{ vars.APT_REPOSITORY_ENABLED == 'true' }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APT_SIGNING_KEY: ${{ secrets.APT_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+
+          if [[ -z "$APT_SIGNING_KEY" ]]; then
+            echo "::error::APT_REPOSITORY_ENABLED is true, but APT_SIGNING_KEY is missing."
+            exit 1
+          fi
+
+          sudo apt-get update
+          sudo apt-get install -y reprepro gnupg
+
+          export GNUPGHOME="$RUNNER_TEMP/power-guard-gnupg"
+          install -d -m 0700 "$GNUPGHOME"
+          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+
+          fingerprint="$(gpg --batch --with-colons --list-secret-keys \
+            | awk -F: '$1 == "fpr" { print $10; exit }')"
+          if [[ -z "$fingerprint" ]]; then
+            echo "::error::Could not determine the APT signing-key fingerprint."
+            exit 1
+          fi
+
+          repo_dir="$RUNNER_TEMP/power-guard-pages"
+          mkdir -p "$repo_dir"
+          git -C "$repo_dir" init
+          git -C "$repo_dir" remote add origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          if git -C "$repo_dir" ls-remote --exit-code --heads origin gh-pages >/dev/null 2>&1; then
+            git -C "$repo_dir" fetch origin gh-pages
+            git -C "$repo_dir" checkout -B gh-pages FETCH_HEAD
+          else
+            git -C "$repo_dir" checkout --orphan gh-pages
+            git -C "$repo_dir" rm -rf . >/dev/null 2>&1 || true
+          fi
+
+          conf_dir="$RUNNER_TEMP/power-guard-apt-conf"
+          db_dir="$RUNNER_TEMP/power-guard-apt-db"
+          mkdir -p "$conf_dir" "$db_dir"
+          sed "s/@APT_SIGNING_KEY_FINGERPRINT@/$fingerprint/" \
+            packaging/apt/conf/distributions > "$conf_dir/distributions"
+
+          deb="$(find dist -maxdepth 1 -type f -name 'power-guard_*.deb' -print -quit)"
+          if [[ -z "$deb" ]]; then
+            echo "::error::The release workflow did not produce a Debian package."
+            exit 1
+          fi
+
+          reprepro --basedir "$repo_dir" --confdir "$conf_dir" --dbdir "$db_dir" \
+            includedeb stable "$deb"
+
+          gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
+          touch "$repo_dir/.nojekyll"
+
+          git -C "$repo_dir" config user.name "github-actions[bot]"
+          git -C "$repo_dir" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$repo_dir" add -A
+          if git -C "$repo_dir" diff --cached --quiet; then
+            echo "APT repository already contains this package; nothing to publish."
+          else
+            git -C "$repo_dir" commit -m "Publish Power Guard ${GITHUB_REF_NAME} APT repository"
+            git -C "$repo_dir" push origin gh-pages
+          fi

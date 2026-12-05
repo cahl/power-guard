@@ -1,0 +1,8 @@
+Origin: Power Guard
+Label: Power Guard
+Codename: stable
+Suite: stable
+Architectures: amd64 arm64 armhf ppc64el riscv64 s390x
+Components: main
+Description: Power Guard packages for Ubuntu 24.04 LTS and newer
+SignWith: @APT_SIGNING_KEY_FINGERPRINT@
