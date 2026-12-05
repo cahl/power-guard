@@ -32,4 +32,6 @@ package() {
         "${pkgdir}/usr/share/polkit-1/actions/org.powerguard.policy"
     install -Dm644 packaging/power-guard.desktop \
         "${pkgdir}/usr/share/applications/power-guard.desktop"
+    install -Dm644 packaging/power-guard.svg \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/power-guard.svg"
 }
