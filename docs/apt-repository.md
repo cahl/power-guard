@@ -12,14 +12,16 @@ The release workflow builds the Debian package on `ubuntu-24.04` so it does not 
 
 ## One-time GitHub Pages setup
 
-The APT repository can be hosted directly from the existing public source repository. No second repository, personal access token, or separate repository-hosting account is required.
+The APT repository is stored on the `gh-pages` branch of the existing public source repository and deployed using GitHub Actions. No second repository or personal access token is required.
 
 - Source repository: `cahl/power-guard`
 - GitHub Pages URL: `https://cahl.github.io/power-guard/`
-- Published branch: `gh-pages`
-- Published content: only the generated APT repository files on `gh-pages`; source remains on `main`.
+- Repository data branch: `gh-pages`
+- Published content: only the generated APT repository files and landing page; source remains on `main`.
 
-First, make `cahl/power-guard` public. Then open **Settings → Pages** and configure **Deploy from a branch**, selecting `gh-pages` and the root folder. The first successful tagged release with APT publishing enabled creates the `gh-pages` branch and populates it. If GitHub does not offer the branch before it exists, leave Pages unconfigured until after the first publication, then select `gh-pages` / root.
+First, make `cahl/power-guard` public. Then open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Do not select **Deploy from a branch**: the release workflow explicitly uploads and deploys the repository snapshot after updating `gh-pages`. The `gh-pages` branch remains the durable storage for the signed APT repository, while the Actions deployment publishes its contents.
+
+The first successful tagged release with APT publishing enabled creates and populates `gh-pages`, then deploys it. If the branch already exists, the workflow preserves its existing package pool and metadata when adding later releases.
 
 GitHub Pages is available for public repositories on GitHub Free. The published site and its files are public. Publishing the source repository publicly also makes all source code, issues, pull requests, releases and repository history public; review anything sensitive before changing visibility.
 
@@ -50,11 +52,11 @@ Then add this Actions repository variable under **Settings → Secrets and varia
 
 - `APT_REPOSITORY_ENABLED`: `true`.
 
-The workflow uses the repository's built-in `GITHUB_TOKEN` to update the `gh-pages` branch. No personal access token is needed. The workflow already declares `contents: write`; ensure the repository's Actions settings permit the `GITHUB_TOKEN` to have read and write permissions.
+The workflow uses the repository's built-in `GITHUB_TOKEN` to update the `gh-pages` branch. No personal access token is needed. The workflow declares `contents: write`, `pages: write`, and `id-token: write`; ensure the repository's Actions settings permit the `GITHUB_TOKEN` to have read and write permissions.
 
 ## Client installation
 
-Once the first package has been published and GitHub Pages has finished deploying, Ubuntu users can install Power Guard with:
+Once the first package has been published and the GitHub Pages deployment has completed, Ubuntu users can install Power Guard with:
 
 ```bash
 sudo install -d -m 0755 /usr/share/keyrings
@@ -82,8 +84,10 @@ When a version tag such as `v0.1.2` is pushed:
 1. The release workflow validates the Debian, RPM, and Arch package versions.
 2. The Debian package is built on Ubuntu 24.04 LTS.
 3. The normal GitHub Release is published with all distribution packages.
-4. If `APT_REPOSITORY_ENABLED=true`, the workflow imports the dedicated signing key, adds the Debian package to the `stable` repository using `reprepro`, regenerates and signs repository metadata, exports the public key, and pushes the updated repository to the `gh-pages` branch of this repository.
-5. GitHub Pages publishes the updated static repository.
+4. If `APT_REPOSITORY_ENABLED=true`, the workflow imports the dedicated signing key, adds the Debian package to the `stable` repository using `reprepro`, regenerates and signs repository metadata, exports the public key, and pushes the updated repository to the `gh-pages` branch.
+5. The same release job uploads that repository snapshot as a Pages artifact and deploys it using GitHub Pages. This explicit deployment is necessary because a push made with the built-in `GITHUB_TOKEN` does not itself start a new Pages deployment workflow.
+
+A separate **Deploy existing APT repository** workflow can be run manually from the Actions tab to deploy the current contents of `gh-pages`, for example after the initial Pages source setting is changed or to recover a deployment.
 
 The APT repository is additive: it does not replace GitHub Releases or the RPM and Arch distribution channels. If APT publishing is not configured, the normal multi-distribution release continues without attempting to publish to the APT repository.
 

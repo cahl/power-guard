@@ -7,16 +7,29 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   release:
     # Build the .deb on the oldest supported Ubuntu release so the package
     # cannot accidentally acquire dependencies newer than Ubuntu 24.04.
     runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Configure GitHub Pages
+        if: ${{ vars.APT_REPOSITORY_ENABLED == 'true' }}
+        uses: actions/configure-pages@v5
 
       - name: Validate release and package versions
         id: versions
@@ -102,7 +115,8 @@ jobs:
             dist/*.tar.gz
             dist/SHA256SUMS
 
-      - name: Publish signed Ubuntu APT repository to GitHub Pages
+      - name: Publish signed Ubuntu APT repository
+        id: apt_repository
         if: ${{ vars.APT_REPOSITORY_ENABLED == 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -158,6 +172,7 @@ jobs:
             includedeb stable "$deb"
 
           gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
+          cp packaging/apt/index.html "$repo_dir/index.html"
           touch "$repo_dir/.nojekyll"
 
           git -C "$repo_dir" config user.name "github-actions[bot]"
@@ -169,3 +184,19 @@ jobs:
             git -C "$repo_dir" commit -m "Publish Power Guard ${GITHUB_REF_NAME} APT repository"
             git -C "$repo_dir" push origin gh-pages
           fi
+
+          # GITHUB_TOKEN pushes do not trigger another workflow run. Deploy
+          # this exact repository snapshot from the current release job.
+          rm -rf "$repo_dir/.git"
+          echo "pages_dir=$repo_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APT repository for GitHub Pages
+        if: ${{ steps.apt_repository.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.apt_repository.outputs.pages_dir }}
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        if: ${{ steps.apt_repository.outcome == 'success' }}
+        uses: actions/deploy-pages@v4
