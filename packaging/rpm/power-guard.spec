@@ -48,7 +48,6 @@ install -Dpm 0644 polkit/org.powerguard.policy \
     %{buildroot}%{_datadir}/polkit-1/actions/org.powerguard.policy
 install -Dpm 0644 packaging/power-guard.desktop \
     %{buildroot}%{_datadir}/applications/power-guard.desktop
-%{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 install -Dpm 0644 packaging/power-guard.svg \
     %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
@@ -71,6 +70,7 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_unitdir}/power-guard.service
 %{_datadir}/polkit-1/actions/org.powerguard.policy
 %{_datadir}/applications/power-guard.desktop
+%{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
 * Sat Dec 05 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.3-1
