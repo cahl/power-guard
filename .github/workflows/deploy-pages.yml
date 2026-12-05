@@ -35,6 +35,7 @@ jobs:
       - name: Add the product homepage
         run: |
           install -m 0644 source/packaging/apt/index.html site/index.html
+          install -D -m 0644 source/packaging/power-guard.svg site/power-guard.svg
 
       - name: Remove Git metadata from the site artifact
         run: rm -rf site/.git
