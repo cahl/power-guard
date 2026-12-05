@@ -43,24 +43,53 @@ The selected source is validated by the GUI, the privileged helper, and the moni
 
 ## Installation
 
-Download the package for your distribution from the private [GitHub Releases page](https://github.com/cahl/power-guard/releases). The repository and its release assets are private, so you must have repository access.
+### Ubuntu 24.04 LTS and newer — APT repository
 
-### Ubuntu / Debian
+The signed APT repository is published at `https://cahl.github.io/power-guard-apt/`. It supports Ubuntu 24.04 LTS and later Ubuntu releases, including interim releases. The repository becomes available after the one-time setup described in [docs/apt-repository.md](docs/apt-repository.md) has been completed.
+
+Once the repository is live, install Power Guard with:
 
 ```bash
-sudo apt install ./power-guard_0.1.1-6_all.deb
+sudo install -d -m 0755 /usr/share/keyrings
+curl -fsSL https://cahl.github.io/power-guard-apt/public.key \
+  | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
+
+sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null <<'EOF'
+Types: deb
+URIs: https://cahl.github.io/power-guard-apt/
+Suites: stable
+Components: main
+Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
+EOF
+
+sudo apt update
+sudo apt install power-guard
 ```
+
+The package depends on `python3-pyqt6`, which Ubuntu provides in the `universe` component. Ensure `universe` is enabled. The repository's package is architecture-independent and is built on Ubuntu 24.04 to preserve compatibility with the minimum supported release.
+
+See [docs/apt-repository.md](docs/apt-repository.md) for repository setup, signing, release automation, and removal instructions.
+
+### Other Debian-based systems
+
+Download the `.deb` package from the [GitHub Releases page](https://github.com/cahl/power-guard/releases) and install it with:
+
+```bash
+sudo apt install ./power-guard_*.deb
+```
+
+The source repository and its release assets are private, so this download method requires GitHub repository access.
 
 ### Fedora
 
 ```bash
-sudo dnf install ./power-guard-0.1.1-6*.noarch.rpm
+sudo dnf install ./power-guard-*.noarch.rpm
 ```
 
 ### Arch Linux
 
 ```bash
-sudo pacman -U ./power-guard-0.1.1-6-any.pkg.tar.zst
+sudo pacman -U ./power-guard-*.pkg.tar.zst
 ```
 
 The exact asset filename is shown on the release page. Verify downloaded assets against the accompanying `SHA256SUMS` file before installing.
@@ -121,9 +150,9 @@ The repository maintains packaging for:
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.1` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release.
+Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.1` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package for Ubuntu users.
 
-The Arch PKGBUILD uses the source archive published with the release. Since this repository is private, release assets and source downloads require GitHub access.
+The Arch PKGBUILD uses the source archive published with the release. Since this repository is private, release assets and source downloads require GitHub access. The public APT repository is separate and contains only published Debian packages and repository metadata.
 
 ## Project structure
 
@@ -144,8 +173,12 @@ power-guard/
 │   └── rules
 ├── docs/
 │   ├── architecture.md
+│   ├── apt-repository.md
 │   └── legacy-install-guide.md
 ├── packaging/
+│   ├── apt/
+│   │   └── conf/
+│   │       └── distributions
 │   ├── arch/
 │   │   ├── PKGBUILD
 │   │   └── power-guard.install
