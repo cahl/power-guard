@@ -10,12 +10,13 @@ Version **0.1.4** introduces the shared Power Guard shield artwork across the de
 
 - Monitor the generic aggregated AC power interface or select an individual power-supply endpoint under `/sys/class/power_supply/`.
 - Configure an AC-disconnect grace period from 0 to 3600 seconds. Reconnecting the selected source cancels the countdown.
-- Shut down immediately on a subsequent lid open-to-closed transition.
+- Independently enable or disable power-source and lid-close protection in Settings.
+- Shut down immediately on a subsequent lid open-to-closed transition when lid protection is enabled.
 - Keep lid monitoring active while an AC countdown runs.
 - Release the systemd lid-switch inhibitor when protection stops, restoring the desktop's normal lid handling.
 - Qt 6 system-tray interface using the Power Guard shield, coloured green (active), red (stopped), or grey (unknown).
-- Tray menu shows service state, startup enablement, and the live armed state of the power-source and lid triggers.
-- Settings for tray visibility, launch at login, application-menu entry, monitored source, and grace period.
+- Tray menu shows service state, startup enablement, and each trigger state: Armed, Disarmed, Disabled, or Unavailable.
+- Settings for independent power-source/lid protection, tray visibility, launch at login, application-menu entry, monitored source, and grace period.
 - CLI commands for status, service control, logs, and diagnostics.
 - Privileged operations use a fixed-action helper and a dedicated PolicyKit action; the GUI and CLI run unprivileged.
 
@@ -39,7 +40,7 @@ POWER_GUARD_POWER_STATUS_FILE="/sys/class/power_supply/ucsi-source-psy-USBC000:0
 
 A power-supply endpoint identifies a port/interface, not the physical identity of the charger. A power bank connected to the monitored port also counts as connected power. The generic AC interface remains the default.
 
-The selected source is validated by the GUI, the privileged helper, and the monitor. Invalid or unreadable values are not silently interpreted as battery power. Changing the source or grace period restarts the monitor only if protection is currently running.
+The selected source is validated by the GUI, the privileged helper, and the monitor. Invalid or unreadable values are not silently interpreted as battery power. When power-source protection is disabled, the source is not required by the monitor. Changing the source, grace period, or either trigger setting restarts the monitor only if protection is currently running. Both triggers default to enabled for existing installations and upgrades.
 
 ## Installation
 
@@ -133,6 +134,8 @@ power-guard doctor
 - Disconnect an armed source: start the configured grace period.
 - Reconnect before expiry: cancel the countdown.
 - Keep the lid trigger independent of the AC countdown.
+- Disable either trigger independently in Settings; disabled triggers are reported as **Disabled**, while enabled-but-not-currently-armed triggers remain **Disarmed**.
+- The lid-switch inhibitor is acquired only while lid protection is enabled and a lid-state interface is available; disabling lid protection restores normal desktop lid handling even if power-source protection remains active.
 - Boot with the lid closed: leave the lid trigger disarmed. A later open-to-closed transition triggers shutdown.
 - If no ACPI lid state interface exists, lid monitoring is reported as unavailable while AC monitoring remains available.
 
