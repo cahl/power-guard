@@ -43,8 +43,8 @@
 # SECURITY:
 #   - Runs as a root-owned systemd service; the GUI and CLI are unprivileged.
 #   - Configuration ownership and write permissions are checked before use.
-#   - A missing/unreadable selected power interface is a fatal configuration
-#     error, not silently interpreted as battery operation.
+#   - When power-source protection is enabled, a missing/unreadable selected
+#     power interface is fatal, not silently interpreted as battery operation.
 #
 # The original ac-disconnect-shutdown.sh remains untouched as the known-working
 # standalone reference and compatibility fallback.
