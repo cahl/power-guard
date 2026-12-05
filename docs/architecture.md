@@ -10,7 +10,7 @@ Power Guard turns the existing AC-disconnect/lid-shutdown monitor into a maintai
 - **System service:** acquires a systemd lid-switch inhibitor while protection is running. Stopping the service releases the inhibitor so the desktop's normal lid policy resumes.
 - **CLI:** unprivileged user-facing command for status, logs, diagnostics, and service control.
 - **Privileged helper:** fixed allowlist of service actions, invoked through the dedicated `org.powerguard.manage` PolicyKit action. The policy requires administrator authentication and binds the action to the installed helper path. It must not accept arbitrary commands, paths, or unit names.
-- **Tray UI:** unprivileged Python/Qt 6 desktop process using `QSystemTrayIcon`, integrating with StatusNotifierItem-compatible panels and traditional system trays. Tray-first is the default: no desktop shortcut or application-menu launcher is installed or created automatically. Tray visibility and launch-at-login are configurable in the settings dialog; an application-menu launcher is optional and off by default, never a desktop shortcut.
+- **Tray UI:** unprivileged Python/Qt 6 desktop process using `QSystemTrayIcon`, integrating with StatusNotifierItem-compatible panels and traditional system trays. The tray uses the shared Power Guard shield silhouette and colours it green while protection is active, red when stopped, and grey when status is unavailable. The package also installs the branded application icon and a system-wide application-menu launcher. Users can hide or restore the menu entry and configure tray visibility and launch-at-login in Settings; no desktop shortcut is created.
 - **Configuration:** root-owned `/etc/power-guard/power-guard.conf` for system-wide monitor settings; per-user GUI preferences belong under `~/.config/power-guard/`.
 
 ## Power-source detection and selection
@@ -39,7 +39,7 @@ Changing the monitored source while protection is running needs explicit, predic
 
 ## Desktop integration
 
-A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display a tray icon; CLI access remains available. The GUI can create an optional per-user application-menu entry; no icon is placed directly on the desktop.
+A StatusNotifierItem/AppIndicator is the preferred cross-desktop tray protocol. KDE Plasma, XFCE, Cinnamon, MATE, and compatible panels can host tray items. GNOME may require an AppIndicator extension. Window managers and panels without a tray host cannot display a tray icon; CLI access remains available. The package installs a system-wide application-menu entry using the shared Power Guard SVG icon. The user can hide or restore the entry through Settings; no icon is placed directly on the desktop.
 
 The first packaged release should target Ubuntu/Debian. RPM and Arch packaging follow once installation, upgrade, removal, and service lifecycle behavior have been tested.
 
