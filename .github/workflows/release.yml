@@ -7,16 +7,28 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
   release:
     # Build the .deb on the oldest supported Ubuntu release so the package
     # cannot accidentally acquire dependencies newer than Ubuntu 24.04.
     runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
 
       - name: Validate release and package versions
         id: versions
@@ -102,7 +114,8 @@ jobs:
             dist/*.tar.gz
             dist/SHA256SUMS
 
-      - name: Publish signed Ubuntu APT repository to GitHub Pages
+      - name: Publish signed Ubuntu APT repository
+        id: apt_repository
         if: ${{ vars.APT_REPOSITORY_ENABLED == 'true' }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -120,9 +133,9 @@ jobs:
 
           export GNUPGHOME="$RUNNER_TEMP/power-guard-gnupg"
           install -d -m 0700 "$GNUPGHOME"
-          printf '%s\n' "$APT_SIGNING_KEY" | gpg --batch --import
+          printf '%s\\n' "$APT_SIGNING_KEY" | gpg --batch --import
 
-          fingerprint="$(gpg --batch --with-colons --list-secret-keys \
+          fingerprint="$(gpg --batch --with-colons --list-secret-keys \\
             | awk -F: '$1 == "fpr" { print $10; exit }')"
           if [[ -z "$fingerprint" ]]; then
             echo "::error::Could not determine the APT signing-key fingerprint."
@@ -145,7 +158,7 @@ jobs:
           conf_dir="$RUNNER_TEMP/power-guard-apt-conf"
           db_dir="$RUNNER_TEMP/power-guard-apt-db"
           mkdir -p "$conf_dir" "$db_dir"
-          sed "s/@APT_SIGNING_KEY_FINGERPRINT@/$fingerprint/" \
+          sed "s/@APT_SIGNING_KEY_FINGERPRINT@/$fingerprint/" \\
             packaging/apt/conf/distributions > "$conf_dir/distributions"
 
           deb="$(find dist -maxdepth 1 -type f -name 'power-guard_*.deb' -print -quit)"
@@ -154,10 +167,11 @@ jobs:
             exit 1
           fi
 
-          reprepro --basedir "$repo_dir" --confdir "$conf_dir" --dbdir "$db_dir" \
+          reprepro --basedir "$repo_dir" --confdir "$conf_dir" --dbdir "$db_dir" \\
             includedeb stable "$deb"
 
           gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
+          cp packaging/apt/index.html "$repo_dir/index.html"
           touch "$repo_dir/.nojekyll"
 
           git -C "$repo_dir" config user.name "github-actions[bot]"
@@ -169,3 +183,19 @@ jobs:
             git -C "$repo_dir" commit -m "Publish Power Guard ${GITHUB_REF_NAME} APT repository"
             git -C "$repo_dir" push origin gh-pages
           fi
+
+          # GITHUB_TOKEN pushes do not trigger another workflow run. Deploy
+          # this exact repository snapshot from the current release job.
+          rm -rf "$repo_dir/.git"
+          echo "pages_dir=$repo_dir" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APT repository for GitHub Pages
+        if: ${{ steps.apt_repository.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ steps.apt_repository.outputs.pages_dir }}
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        if: ${{ steps.apt_repository.outcome == 'success' }}
+        uses: actions/deploy-pages@v4
