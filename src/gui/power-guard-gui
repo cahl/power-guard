@@ -192,6 +192,33 @@ def set_desktop_file(path: Path, enabled: bool) -> None:
             pass
 
 
+def set_application_menu_entry(enabled: bool) -> None:
+    """Respect the menu preference when a package owns the system launcher.
+
+    A user-level Hidden=true entry masks the packaged launcher without
+    deleting a file owned by the package manager. Enabling the entry removes
+    that mask. For source/development installs without a system launcher,
+    retain the original per-user desktop-file behaviour.
+    """
+    path = app_menu_file()
+    system_entry = Path("/usr/share/applications/power-guard.desktop")
+    if system_entry.is_file():
+        if enabled:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(
+                "[Desktop Entry]\\nType=Application\\nName=Power Guard\\nHidden=true\\n",
+                encoding="utf-8",
+            )
+            path.chmod(0o644)
+    else:
+        set_desktop_file(path, enabled)
+
+
 class SettingsDialog(QDialog):
     def __init__(self, parent: "PowerGuardTray"):
         super().__init__(None)
@@ -352,7 +379,7 @@ class SettingsDialog(QDialog):
         self.settings.setValue("menu_entry", self.menu_entry.isChecked())
         self.settings.setValue("menu_entry_choice_made", True)
         set_desktop_file(autostart_file(), self.launch_login.isChecked())
-        set_desktop_file(app_menu_file(), self.menu_entry.isChecked())
+        set_application_menu_entry(self.menu_entry.isChecked())
         self.tray.set_tray_visible(self.show_tray.isChecked())
         self.tray.refresh()
         self.accept()
@@ -370,14 +397,14 @@ class PowerGuardTray:
             self.settings.setValue("menu_entry", True)
             self.settings.setValue("menu_entry_choice_made", True)
             set_desktop_file(autostart_file(), True)
-            set_desktop_file(app_menu_file(), True)
+            set_application_menu_entry(True)
         elif self.settings.value("menu_entry_choice_made") is None:
             # Upgrade existing users from the previous default (no menu entry).
             # Respect an explicit choice made in Settings, but migrate the old
             # implicit default to an enabled application-menu entry.
             self.settings.setValue("menu_entry", True)
             self.settings.setValue("menu_entry_choice_made", True)
-            set_desktop_file(app_menu_file(), True)
+            set_application_menu_entry(True)
         # Use our own status artwork rather than a theme icon, whose colour
         # and appearance vary between desktop environments.
         self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
