@@ -10,19 +10,20 @@ The package depends on `python3-pyqt6`, which is available from Ubuntu's `univer
 
 The release workflow builds the Debian package on `ubuntu-24.04` so it does not accidentally acquire dependencies newer than the minimum supported Ubuntu release.
 
-## One-time repository setup
+## One-time GitHub Pages setup
 
-The public repository is a separate repository so the private source repository can remain private:
+The APT repository can be hosted directly from the existing public source repository. No second repository, personal access token, or separate repository-hosting account is required.
 
-- Repository: `cahl/power-guard-apt`
-- GitHub Pages URL: `https://cahl.github.io/power-guard-apt/`
+- Source repository: `cahl/power-guard`
+- GitHub Pages URL: `https://cahl.github.io/power-guard/`
 - Published branch: `gh-pages`
+- Published content: only the generated APT repository files on `gh-pages`; source remains on `main`.
 
-Create an **empty public GitHub repository** named `power-guard-apt` under the `cahl` account. Do not add a README, license, or .gitignore; the release workflow initializes the `gh-pages` branch on its first publication.
+First, make `cahl/power-guard` public. Then open **Settings → Pages** and configure **Deploy from a branch**, selecting `gh-pages` and the root folder. The first successful tagged release with APT publishing enabled creates the `gh-pages` branch and populates it. If GitHub does not offer the branch before it exists, leave Pages unconfigured until after the first publication, then select `gh-pages` / root.
 
-In the new repository, open **Settings → Pages** and configure **Deploy from a branch**, selecting `gh-pages` and the root folder. GitHub Pages is available for public repositories on GitHub Free. The published site and its files are public.
+GitHub Pages is available for public repositories on GitHub Free. The published site and its files are public. Publishing the source repository publicly also makes all source code, issues, pull requests, releases and repository history public; review anything sensitive before changing visibility.
 
-### Create a dedicated APT signing key
+## Create a dedicated APT signing key
 
 Use a dedicated key for this repository, not a personal or source-signing key. The key must remain available for future releases; losing it means clients cannot verify updates without a key rotation.
 
@@ -39,18 +40,17 @@ gpg --armor --export-secret-keys "$FINGERPRINT" > power-guard-apt-signing-key.as
 gpg --armor --export "$FINGERPRINT" > power-guard-apt-public-key.asc
 ```
 
-Keep a secure offline backup of the secret key. Never commit the secret key to either GitHub repository.
+Keep a secure offline backup of the secret key. Never commit the secret key to GitHub. The public key is published automatically as `public.key` with the repository.
 
-In the **private `cahl/power-guard` source repository**, add these Actions secrets under **Settings → Secrets and variables → Actions → Secrets**:
+In **cahl/power-guard**, add this Actions secret under **Settings → Secrets and variables → Actions → Secrets**:
 
 - `APT_SIGNING_KEY`: the complete contents of `power-guard-apt-signing-key.asc`.
-- `APT_REPOSITORY_TOKEN`: a fine-grained personal access token with access limited to the public `cahl/power-guard-apt` repository and **Contents: Read and write** permission.
 
 Then add this Actions repository variable under **Settings → Secrets and variables → Actions → Variables**:
 
 - `APT_REPOSITORY_ENABLED`: `true`.
 
-The token is only used to push the generated repository to the separate public repository. It is not embedded in published files. The workflow uses a dedicated signing key to sign the APT Release metadata.
+The workflow uses the repository's built-in `GITHUB_TOKEN` to update the `gh-pages` branch. No personal access token is needed. The workflow already declares `contents: write`; ensure the repository's Actions settings permit the `GITHUB_TOKEN` to have read and write permissions.
 
 ## Client installation
 
@@ -58,12 +58,12 @@ Once the first package has been published and GitHub Pages has finished deployin
 
 ```bash
 sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard-apt/public.key \
+curl -fsSL https://cahl.github.io/power-guard/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard-apt/
+URIs: https://cahl.github.io/power-guard/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
@@ -79,10 +79,10 @@ The public key is installed into a dedicated keyring and scoped to this reposito
 
 When a version tag such as `v0.1.2` is pushed:
 
-1. The existing release workflow validates the Debian, RPM, and Arch package versions.
+1. The release workflow validates the Debian, RPM, and Arch package versions.
 2. The Debian package is built on Ubuntu 24.04 LTS.
 3. The normal GitHub Release is published with all distribution packages.
-4. If `APT_REPOSITORY_ENABLED=true`, the workflow imports the dedicated signing key, adds the Debian package to the `stable` repository using `reprepro`, regenerates and signs repository metadata, exports the public key, and pushes the updated repository to the `gh-pages` branch.
+4. If `APT_REPOSITORY_ENABLED=true`, the workflow imports the dedicated signing key, adds the Debian package to the `stable` repository using `reprepro`, regenerates and signs repository metadata, exports the public key, and pushes the updated repository to the `gh-pages` branch of this repository.
 5. GitHub Pages publishes the updated static repository.
 
 The APT repository is additive: it does not replace GitHub Releases or the RPM and Arch distribution channels. If APT publishing is not configured, the normal multi-distribution release continues without attempting to publish to the APT repository.
