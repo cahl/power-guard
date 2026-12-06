@@ -83,3 +83,29 @@ Prefer documented IOKit power-source APIs over private IORegistry properties. Te
 8. Apple Silicon and broader macOS compatibility.
 
 Deliver focused changes on the macOS feature branch. Linux remains independently releasable throughout.
+
+
+## First protection-engine implementation
+
+The initial C engine now exists at `src/agent/power_guard_agent.c`, with a
+native build script and a proposed root LaunchDaemon plist. It is intentionally
+not installed or enabled by default.
+
+Configuration is read from the system-wide Core Foundation preferences domain
+`cloud.eth0.powerguard`. Both protections default to disabled. The engine
+requires root, uses IOPowerSources notifications for AC transitions, cancels
+the grace timer on reconnection, and invokes orderly shutdown without a shell.
+Power-source protection remains disarmed when the service starts on battery
+until AC has first been observed.
+
+For lid protection, the engine requires both the observed closed clamshell
+boolean and the observed `Clamshell Sleep` reason. Missing or mismatched
+properties fail closed (no shutdown). It requests shutdown and delays sleep
+acknowledgement by ten seconds, based on the test Mac experiment. This remains
+dependent on undocumented properties and must be treated as compatibility
+sensitive.
+
+The first engine milestone still requires a successful native build and
+real-machine validation. It is not yet a production-ready service: configuration
+reload, lifecycle/termination hardening, secure privileged configuration
+changes, UI integration, packaging, and broader compatibility testing remain.
