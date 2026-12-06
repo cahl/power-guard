@@ -12,8 +12,8 @@ clang \
   -nostdinc \
   -isystem "$SDK/usr/include" \
   -isystem "$CLANG_RESOURCE" \
-  -F "$SDK/System/Library/Frameworks" \
-  -Wall -Wextra -Wpedantic -Werror -O2 \
+  -iframework "$SDK/System/Library/Frameworks" \
+  -Wall -Wextra -Wpedantic -Werror -Wno-nullability-extension -O2 \
   "$ROOT/macos/src/agent/power_guard_agent.c" \
   -framework IOKit -framework CoreFoundation \
   -o "$OUT/power_guard_agent"
