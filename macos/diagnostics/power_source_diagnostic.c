@@ -56,13 +56,12 @@ static void cancel_grace_period(MonitorState *state) {
         CFRunLoopTimerInvalidate(state->timer);
         CFRelease(state->timer);
         state->timer = NULL;
-        state->armed = 0;
         log_message("Grace period cancelled.");
     }
 }
 
 static void start_grace_period(MonitorState *state) {
-    if (state->armed) return;
+    if (state->timer != NULL || !state->armed) return;
     CFRunLoopTimerContext context = {0, state, NULL, NULL, NULL};
     state->timer = CFRunLoopTimerCreate(
         kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + state->grace_seconds,
