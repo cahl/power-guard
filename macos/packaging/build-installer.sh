@@ -53,12 +53,12 @@ SCRIPTS_STAGE="$WORK/scripts"
 
 # The payload contains only macOS-owned files. No Linux binaries, units,
 # package metadata, configuration, or helper scripts are included.
- /bin/mkdir -p \
+/bin/mkdir -p \
     "$ROOT_STAGE/Library/PrivilegedHelperTools" \
     "$ROOT_STAGE/Library/LaunchDaemons" \
     "$ROOT_STAGE/Library/Application Support/Power Guard"
 
- /usr/bin/install -m 0755 "$OUT/power_guard_agent" \
+/usr/bin/install -m 0755 "$OUT/power_guard_agent" \
     "$ROOT_STAGE/Library/PrivilegedHelperTools/cloud.eth0.powerguard.agent"
 /usr/bin/install -m 0644 "$PACKAGING/cloud.eth0.powerguard.agent.plist" \
     "$ROOT_STAGE/Library/LaunchDaemons/cloud.eth0.powerguard.agent.plist"
@@ -66,10 +66,11 @@ SCRIPTS_STAGE="$WORK/scripts"
     "$ROOT_STAGE/Library/Application Support/Power Guard/uninstall.sh"
 
 # Installer lifecycle scripts must be executable in the package archive.
- /bin/cp -R "$PACKAGING/scripts" "$SCRIPTS_STAGE"
+/bin/mkdir -p "$SCRIPTS_STAGE"
+/bin/cp -R "$PACKAGING/scripts/." "$SCRIPTS_STAGE/"
 /bin/chmod 0755 "$SCRIPTS_STAGE/preinstall" "$SCRIPTS_STAGE/postinstall"
 
- /usr/bin/pkgbuild \
+/usr/bin/pkgbuild \
     --root "$ROOT_STAGE" \
     --scripts "$SCRIPTS_STAGE" \
     --identifier "$PACKAGE_ID" \
