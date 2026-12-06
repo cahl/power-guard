@@ -30,8 +30,16 @@ Test AC connected, disconnect, reconnect before expiry, then disconnect and wait
 
 ## Sleep/lid diagnostic
 
+Run with immediate acknowledgement (the default):
+
     ./macos/build/diagnostics/power_guard_sleep_lid_diagnostic
 
-Try closing/reopening the lid and then Apple menu → Sleep. It reports IOKit notifications and reads the observed clamshell/sleep-reason properties in the sleep callback. It does not delay or prevent sleep and never shuts down the Mac.
+To test a delayed acknowledgement, pass a delay from 1 to 20 seconds:
+
+    ./macos/build/diagnostics/power_guard_sleep_lid_diagnostic 10
+
+Then close the lid and allow the Mac to sleep. The program logs the clamshell/sleep-reason properties, waits for the selected interval, and acknowledges the pending sleep transition. Reopen the lid and check that wake completes normally. Also test Apple menu → Sleep to compare ordinary sleep behaviour.
+
+The delay is intentionally capped at 20 seconds, below the 30-second acknowledgement timeout documented in the IOKit SDK header. Keep the delay short during testing. The diagnostic never vetoes sleep and never invokes shutdown. If the process fails to acknowledge, macOS may proceed with sleep at its timeout; do not use this as a way to keep the machine awake.
 
 AppleClamshellState and Last Sleep Reason are undocumented implementation details. Evidence from one Intel Mac and OS version is not a compatibility guarantee.
