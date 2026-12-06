@@ -26,4 +26,8 @@ clang "${COMMON_FLAGS[@]}" "$ROOT/diagnostics/sleep_lid_diagnostic.c" \
   -framework IOKit -framework CoreFoundation \
   -o "$OUT/power_guard_sleep_lid_diagnostic"
 
+clang "${COMMON_FLAGS[@]}" "$ROOT/diagnostics/shutdown_lid_diagnostic.c" \
+  -framework IOKit -framework CoreFoundation \
+  -o "$OUT/power_guard_shutdown_lid_diagnostic"
+
 printf 'Built diagnostic tools in %s\n' "$OUT"
