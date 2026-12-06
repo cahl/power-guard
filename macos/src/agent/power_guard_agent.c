@@ -9,7 +9,6 @@
 #include <IOKit/pwr_mgt/IOPMLib.h>
 #include <IOKit/ps/IOPowerSources.h>
 #include <errno.h>
-#include <signal.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -47,7 +46,7 @@ static void log_message(int priority, const char *message) {
 }
 
 static bool read_boolean(CFStringRef key, bool fallback) {
-    CFPropertyListRef value = CFPreferencesCopyAppValue(key, PREF_DOMAIN);
+    CFPropertyListRef value = CFPreferencesCopyValue(key, PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
     bool result = fallback;
     if (value != NULL && CFGetTypeID(value) == CFBooleanGetTypeID())
         result = CFBooleanGetValue((CFBooleanRef)value);
@@ -56,7 +55,7 @@ static bool read_boolean(CFStringRef key, bool fallback) {
 }
 
 static unsigned int read_grace_seconds(void) {
-    CFPropertyListRef value = CFPreferencesCopyAppValue(CFSTR("GracePeriodSeconds"), PREF_DOMAIN);
+    CFPropertyListRef value = CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"), PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
     long seconds = DEFAULT_GRACE_SECONDS;
     if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID())
         CFNumberGetValue((CFNumberRef)value, kCFNumberLongType, &seconds);
@@ -239,11 +238,6 @@ static void reload_configuration(void) {
            guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds);
 }
 
-static void handle_signal(int signal_number) {
-    (void)signal_number;
-    CFRunLoopStop(CFRunLoopGetMain());
-}
-
 int main(void) {
     openlog("PowerGuard", LOG_PID | LOG_NDELAY, LOG_DAEMON);
     if (geteuid() != 0) {
@@ -253,10 +247,6 @@ int main(void) {
 
     memset(&guard, 0, sizeof(guard));
     reload_configuration();
-
-    signal(SIGTERM, handle_signal);
-    signal(SIGINT, handle_signal);
-    signal(SIGHUP, SIG_IGN);
 
     CFRunLoopSourceRef source = IOPSNotificationCreateRunLoopSource(power_source_changed, NULL);
     if (source == NULL) {
