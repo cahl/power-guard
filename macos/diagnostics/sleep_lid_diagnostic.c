@@ -126,7 +126,7 @@ int main(int argc, char **argv) {
         char *end = NULL;
         errno = 0;
         long value = strtol(argv[1], &end, 10);
-        if (errno != 0 || end == argv[1] || *end != '\\0' ||
+        if (errno != 0 || end == argv[1] || *end != '\0' ||
             value < 0 || value > 20) {
             fprintf(stderr, "Delay must be an integer from 0 to 20 seconds.\n");
             return 2;
