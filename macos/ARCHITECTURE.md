@@ -1,118 +1,85 @@
 # macOS architecture and isolation plan
 
-## Primary project principle
+## Product priority
 
-Power Guard is a Linux-first project. Linux is the core product; macOS is an optional platform implementation. The macOS work must never become a prerequisite for developing, validating, packaging, or releasing Linux.
-
-The initial macOS implementation is deliberately separate rather than an immediate cross-platform rewrite.
+Power Guard is Linux-first. Linux is the core product; macOS is an optional implementation. macOS work must never become a prerequisite for developing, validating, packaging, or releasing Linux.
 
 ## Repository boundaries
 
-### Linux (existing implementation)
+Keep all existing Linux paths and implementation unchanged. Do not move or refactor Linux files to accommodate macOS.
 
-The existing Linux implementation remains in its current locations:
+All macOS-specific source, tests, resources, packaging, and documentation belong under macos/. Proposed layout:
 
-- `src/`
-- `systemd/`
-- `polkit/`
-- `debian/`
-- `packaging/arch/`
-- `packaging/rpm/`
-- Linux-specific tests and workflows
+    macos/
+      README.md
+      ARCHITECTURE.md
+      VERSION
+      diagnostics/
+      src/
+        app/
+        agent/
+        platform/
+      tests/
+      packaging/
+      resources/
+      docs/
 
-Do not move, rename, or refactor these paths as part of macOS work.
+Add directories when real code is ready; avoid empty scaffolding.
 
-### macOS (new implementation)
+The macOS backend will use native facilities such as IOKit/IOPowerSources and launchd. Linux systemd, sysfs, PolicyKit, and Linux filesystem assumptions must not leak into macOS code.
 
-All macOS-specific work belongs under `macos/`, with a proposed structure that can evolve as implementation decisions are validated:
+## Separate package and configuration
 
-```text
-macos/
-├── README.md
-├── ARCHITECTURE.md
-├── VERSION
-├── src/
-│   ├── app/
-│   ├── agent/
-│   └── platform/
-├── tests/
-├── packaging/
-├── resources/
-└── docs/
-```
+The eventual macOS package is a completely separate deliverable with its own bundle identifier, version, installer, signing/notarization, configuration, state, logs, service definitions, and uninstall logic. It must not contain or install Linux binaries, Linux config files, systemd units, PolicyKit rules, Debian/RPM/Arch metadata, or Linux-specific helpers.
 
-This is a target layout, not a requirement to create empty directories in advance. Add components when they have real code and tests.
-
-The macOS backend will use native macOS facilities where appropriate (IOKit / IOPowerSources for power state and notifications, launchd for lifecycle management, and macOS-native authorization and shutdown mechanisms). Linux systemd, sysfs, PolicyKit, and Linux shutdown assumptions must not leak into macOS code.
+Likewise, the Linux package must not contain macOS binaries, launchd plists, app bundles, or macOS configuration. Package manifests and release assets are platform-specific.
 
 ## GUI and shared code
 
-The current Linux GUI is a Python / PyQt6 tray application. Reuse of its visual design or platform-neutral UI logic may be evaluated later, but it is not a prerequisite for the macOS prototype.
+The current Linux GUI is Python/PyQt6. Reuse of visual design or platform-neutral UI logic may be evaluated later, but is not a prerequisite. Do not force a shared directory or abstraction prematurely.
 
-Do not force a shared directory or shared abstraction prematurely. First establish a working macOS backend and identify genuinely platform-neutral contracts. If code is later shared:
-
-1. Keep platform-specific operations behind explicit interfaces.
-2. Keep Linux and macOS dependency sets independently installable.
-3. Keep platform-specific packaging and service management separate.
-4. Add tests proving that changes to shared code do not break either platform.
-5. Avoid making a Linux release wait for macOS CI or vice versa.
+Any future shared code requires explicit interfaces, independently installable dependency sets, platform-specific packaging/service management, and tests proving both builds remain independent.
 
 ## Background process and privileges
 
-The eventual macOS design must distinguish the interactive menu-bar application from the protection process that remains active when the UI is closed or logged out.
+The eventual design must distinguish the interactive menu-bar application from the protection process that remains active when the UI is closed or logged out. Evaluate launchd lifecycle, least privilege, authorization, secure helper communication, config ownership, logging, and uninstall/upgrade behaviour.
 
-Evaluate launchd service types and lifecycle, least-privilege operation, authorization boundaries, secure helper communication, logging, configuration ownership, and uninstall/upgrade behaviour before implementing privileged actions.
+Do not run a permanently privileged process for convenience. Do not invoke shutdown from diagnostic prototypes.
 
-Do not run a permanently privileged process merely for convenience. Do not execute shutdown from the diagnostic prototypes. Any shutdown implementation requires explicit design review and controlled tests.
+## Lid-close evidence and limitations
 
-## Lid-close detection: evidence and limitations
+On the Intel MacBookPro15,1 test machine, IOKit SystemWillSleep callbacks read IOPMrootDomain properties:
+- Lid closure: AppleClamshellState = Yes; Last Sleep Reason = Clamshell Sleep.
+- Apple menu → Sleep: AppleClamshellState = No; Last Sleep Reason = Software Sleep.
 
-The Intel MacBook Pro feasibility test registered for IOKit system power notifications. In the `kIOMessageSystemWillSleep` callback, it read properties from `IOPMrootDomain`:
+A one-second delay before IOAllowPowerChange still allowed normal sleep. This is promising evidence, not an API guarantee. The properties are undocumented; the callback does not guarantee a full shutdown can finish before forced sleep; and forced clamshell sleep must not be treated as ordinary vetoable idle sleep. Apple Silicon and other macOS releases are untested.
 
-- Physical lid closure: `AppleClamshellState = Yes`, `Last Sleep Reason = Clamshell Sleep`.
-- Apple menu → Sleep: `AppleClamshellState = No`, `Last Sleep Reason = Software Sleep`.
+Do not advertise lid protection as reliable until timing and behaviour are proven on supported hardware/OS combinations. If reliable action before forced sleep is not possible, mark the feature unsupported.
 
-A one-second delay before calling `IOAllowPowerChange` still allowed the Mac to enter sleep normally.
+## Power-source evidence
 
-This is promising experimental evidence, but it is not a supported API contract:
+IOPS power-source notifications and IOPSGetProvidingPowerSourceType detected AC → Battery and Battery → AC transitions on the test Mac. A diagnostic grace period expired as expected; reconnection cancelled it across repeated cycles. Diagnostics only printed a simulated shutdown message.
 
-- `AppleClamshellState` and the observed registry properties are undocumented.
-- The sleep callback does not itself guarantee that a shutdown can complete before forced sleep.
-- Forced clamshell sleep cannot be treated as an ordinary idle-sleep request that an application may veto.
-- The result has only been observed on one Intel MacBook Pro and one macOS installation.
+Prefer documented IOKit power-source APIs over private IORegistry properties. Test initial state, notifications, sleep/wake, adapter changes, and reconnection races.
 
-Before enabling lid-close shutdown, investigate callback timing, process scheduling, shutdown initiation, race conditions, and behaviour across supported hardware and OS versions. If reliable pre-sleep shutdown cannot be demonstrated, lid-close protection must remain explicitly unsupported rather than being presented as reliable.
+## Independent CI and releases
 
-## Power-source detection
-
-The feasibility diagnostic used IOKit power-source notifications and `IOPSGetProvidingPowerSourceType()`. On the test Mac, it detected AC → Battery and Battery → AC transitions. A 15-second diagnostic grace period expired as expected, and reconnecting AC before expiry cancelled it. Repeated disconnect/reconnect cycles behaved consistently.
-
-The diagnostic deliberately printed a simulated shutdown message only. It did not invoke shutdown.
-
-Prefer documented IOKit power-source APIs over parsing private IORegistry properties for power-source state. Test initial state, notification delivery, sleep/wake interactions, adapter changes, and reconnection races.
-
-## Independent build, CI, and release lifecycle
-
-macOS automation must be separate from the existing Linux workflows.
-
-- Use a dedicated macOS validation workflow with path filters for `macos/**` and its own workflow file.
-- Do not add macOS runners to the Linux validation matrix.
-- Do not add macOS jobs as required dependencies of the Linux release.
+- macOS validation belongs in a dedicated workflow with macos/** path filters.
+- Do not add macOS runners to Linux validation matrices.
+- Do not make Linux releases depend on macOS CI.
 - Keep macOS packaging, signing, notarization, and release assets independent.
-- Use a macOS-only tag namespace such as `macos-vX.Y.Z`; ensure the existing Linux `v*` release workflow is not triggered by it.
-- Keep a macOS-specific version file under `macos/` so its development cadence does not force Linux version bumps.
-
-A macOS CI workflow should be introduced when there is buildable macOS source to validate. It should not create a false green check by merely checking documentation.
+- Use macOS-only tags such as macos-vX.Y.Z; ensure Linux v* release triggers do not match them.
+- Keep macOS versioning under macos/VERSION.
 
 ## Development sequence
 
-1. **Foundation and feasibility record** — document the boundary and the verified/unverified observations.
-2. **Native diagnostic harnesses** — retain reproducible, non-destructive tests for power-source and sleep/lid notifications.
-3. **Power-source backend** — implement and test state transitions, grace periods, reconnection cancellation, and sleep/wake handling. No shutdown action until separately reviewed.
-4. **Lid backend investigation** — prove whether a reliable pre-sleep action is possible; document hardware/OS limits.
-5. **Background lifecycle and authorization** — design launchd integration and least-privilege privileged operations.
-6. **Menu-bar UI** — evaluate Qt reuse versus a native macOS UI without compromising platform isolation.
-7. **Packaging and distribution** — separate app packaging, signing, notarization, upgrade/uninstall, and macOS release workflow.
-8. **Broader compatibility** — test Apple Silicon and additional supported macOS versions before claiming support.
+1. Platform boundary and feasibility record.
+2. Reproducible, non-destructive native diagnostic harnesses.
+3. Power-source backend without shutdown.
+4. Lid backend timing and compatibility investigation.
+5. launchd lifecycle and least-privilege authorization.
+6. Menu-bar UI.
+7. Independent packaging, signing, notarization, and release workflow.
+8. Apple Silicon and broader macOS compatibility.
 
-Each stage should be delivered as a focused PR. Linux remains independently releasable throughout.
+Deliver focused changes on the macOS feature branch. Linux remains independently releasable throughout.
