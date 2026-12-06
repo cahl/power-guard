@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://cahl.github.io/power-guard/sitemap.xml
+Sitemap: https://power-guard.eth0.cloud/sitemap.xml
