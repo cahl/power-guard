@@ -48,6 +48,7 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
     if (!state->armed || state->on_ac) return;
     state->timer = NULL;
     state->armed = 0;
+    CFRelease(timer);
     log_message("Grace period expired. WOULD SHUT DOWN (diagnostic only; no shutdown performed).");
 }
 
