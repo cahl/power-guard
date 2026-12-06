@@ -42,9 +42,11 @@ Any future shared code requires explicit interfaces, independently installable d
 
 ## Background process and privileges
 
-The eventual design must distinguish the interactive menu-bar application from the protection process that remains active when the UI is closed or logged out. Evaluate launchd lifecycle, least privilege, authorization, secure helper communication, config ownership, logging, and uninstall/upgrade behaviour.
+The macOS protection engine is a separate root LaunchDaemon; it must remain independent of the interactive menu-bar application and continue protecting the machine when the UI is closed or no user is logged in. The development package currently installs the engine into `/Library/PrivilegedHelperTools` and its launchd definition into `/Library/LaunchDaemons`.
 
-Do not run a permanently privileged process for convenience. Do not invoke shutdown from diagnostic prototypes.
+The installer seeds missing system preferences with both protections disabled, preserves existing settings on upgrade, applies root-only permissions to the preferences file, and bootstraps the service. The uninstaller stops the service and removes only Power Guard macOS-owned files; saved preferences are preserved unless the user explicitly requests their removal.
+
+This is an initial installer foundation, not a final privilege model. A supported GUI and secure privileged settings interface are still required. Do not expose a writable root-owned preferences domain to unprivileged processes.
 
 ## Lid-close evidence and limitations
 
@@ -84,28 +86,14 @@ Prefer documented IOKit power-source APIs over private IORegistry properties. Te
 
 Deliver focused changes on the macOS feature branch. Linux remains independently releasable throughout.
 
+## Current implementation milestone
 
-## First protection-engine implementation
+The native engine is implemented at `src/agent/power_guard_agent.c`. On the target Intel Mac, the diagnostic build has been exercised for AC/battery transitions, grace-period start/cancellation/reconfiguration, physical lid detection, independent power/lid preference toggles, signal-driven reload, and clean termination. A separately gated experiment also confirmed that a physical lid close can launch an orderly shutdown on that particular Mac. These results validate the current engine foundation, not broad macOS compatibility.
 
-The initial C engine now exists at `src/agent/power_guard_agent.c`, with a
-native build script and a proposed root LaunchDaemon plist. It is intentionally
-not installed or enabled by default.
+The engine reads the system-wide Core Foundation preferences domain `cloud.eth0.powerguard`. Both protections default to disabled. It requires root, uses IOPowerSources notifications for AC transitions, cancels the grace timer on reconnection, and invokes orderly shutdown without a shell. Power-source protection remains disarmed when the service starts on battery until AC has first been observed.
 
-Configuration is read from the system-wide Core Foundation preferences domain
-`cloud.eth0.powerguard`. Both protections default to disabled. The engine
-requires root, uses IOPowerSources notifications for AC transitions, cancels
-the grace timer on reconnection, and invokes orderly shutdown without a shell.
-Power-source protection remains disarmed when the service starts on battery
-until AC has first been observed.
+For lid protection, the engine requires both the observed closed clamshell boolean and the observed `Clamshell Sleep` reason. Missing or mismatched properties fail closed (no shutdown). It requests shutdown and delays sleep acknowledgement by ten seconds, based on the test Mac experiment. This remains dependent on undocumented properties and must be treated as compatibility sensitive.
 
-For lid protection, the engine requires both the observed closed clamshell
-boolean and the observed `Clamshell Sleep` reason. Missing or mismatched
-properties fail closed (no shutdown). It requests shutdown and delays sleep
-acknowledgement by ten seconds, based on the test Mac experiment. This remains
-dependent on undocumented properties and must be treated as compatibility
-sensitive.
+The first development installer now assembles an unsigned, architecture-native `.pkg` using `pkgbuild`, a root LaunchDaemon, install/upgrade scripts, and an uninstaller. Fresh installs leave both protections disabled. The installer and uninstaller have not yet been run on the target Mac; package permissions, launchd startup/restart behaviour, upgrade preservation, and removal must be validated before this can be considered an installable product.
 
-The first engine milestone still requires a successful native build and
-real-machine validation. It is not yet a production-ready service: configuration
-reload, lifecycle/termination hardening, secure privileged configuration
-changes, UI integration, packaging, and broader compatibility testing remain.
+Still outstanding: a secure GUI-to-privileged-settings interface, native menu-bar application, universal Intel/Apple Silicon build, signing/notarization, independent macOS CI/release automation, and broader compatibility testing. Linux remains independently buildable, testable, packageable, and releasable.
