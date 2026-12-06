@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-OUT="$ROOT/build"
+OUT="$ROOT/macos/build"
 SDK="$(xcrun --show-sdk-path)"
 CLANG_RESOURCE="$(clang -print-resource-dir)/include"
 
@@ -14,7 +14,7 @@ clang \
   -isystem "$CLANG_RESOURCE" \
   -F "$SDK/System/Library/Frameworks" \
   -Wall -Wextra -Wpedantic -Werror -O2 \
-  "$ROOT/src/agent/power_guard_agent.c" \
+  "$ROOT/macos/src/agent/power_guard_agent.c" \
   -framework IOKit -framework CoreFoundation \
   -o "$OUT/power_guard_agent"
 
