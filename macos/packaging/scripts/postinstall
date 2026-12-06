@@ -1,0 +1,53 @@
+#!/bin/bash
+set -euo pipefail
+
+LABEL="cloud.eth0.powerguard.agent"
+PLIST="/Library/LaunchDaemons/${LABEL}.plist"
+BINARY="/Library/PrivilegedHelperTools/${LABEL}"
+PREFS_DOMAIN="/Library/Preferences/cloud.eth0.powerguard"
+PREFS_FILE="${PREFS_DOMAIN}.plist"
+SUPPORT_DIR="/Library/Application Support/Power Guard"
+UNINSTALLER="${SUPPORT_DIR}/uninstall.sh"
+
+log() {
+    /usr/bin/logger -t PowerGuardInstaller "$1"
+}
+
+fail() {
+    log "ERROR: $1"
+    echo "Power Guard installer: $1" >&2
+    exit 1
+}
+
+[ -x "$BINARY" ] || fail "protection engine is missing or not executable"
+[ -f "$PLIST" ] || fail "LaunchDaemon property list is missing"
+[ -x "$UNINSTALLER" ] || fail "uninstaller is missing"
+
+# Establish safe ownership and permissions for privileged components.
+/usr/sbin/chown root:wheel "$BINARY" "$PLIST" "$UNINSTALLER"
+/bin/chmod 0755 "$BINARY" "$UNINSTALLER"
+/bin/chmod 0644 "$PLIST"
+/usr/sbin/chown root:wheel "$SUPPORT_DIR"
+/bin/chmod 0755 "$SUPPORT_DIR"
+
+# Seed defaults only when a key is absent. Upgrades must preserve the user's
+# existing protection choices and grace-period setting.
+/usr/bin/defaults read "$PREFS_DOMAIN" PowerProtectionEnabled >/dev/null 2>&1 ||
+    /usr/bin/defaults write "$PREFS_DOMAIN" PowerProtectionEnabled -bool false
+/usr/bin/defaults read "$PREFS_DOMAIN" LidProtectionEnabled >/dev/null 2>&1 ||
+    /usr/bin/defaults write "$PREFS_DOMAIN" LidProtectionEnabled -bool false
+/usr/bin/defaults read "$PREFS_DOMAIN" GracePeriodSeconds >/dev/null 2>&1 ||
+    /usr/bin/defaults write "$PREFS_DOMAIN" GracePeriodSeconds -int 15
+
+if [ -f "$PREFS_FILE" ]; then
+    /usr/sbin/chown root:wheel "$PREFS_FILE"
+    /bin/chmod 0600 "$PREFS_FILE"
+fi
+
+# Load the service only after its executable, preferences, and plist are in
+# place. The engine starts with both protections disabled on a fresh install.
+/bin/launchctl bootstrap system "$PLIST" ||
+    fail "could not bootstrap the Power Guard LaunchDaemon"
+
+log "Power Guard macOS LaunchDaemon installed and bootstrapped."
+exit 0
