@@ -20,9 +20,5 @@
     <string>Background</string>
     <key>ThrottleInterval</key>
     <integer>10</integer>
-    <key>StandardOutPath</key>
-    <string>/var/log/powerguard-agent.log</string>
-    <key>StandardErrorPath</key>
-    <string>/var/log/powerguard-agent.log</string>
 </dict>
 </plist>
