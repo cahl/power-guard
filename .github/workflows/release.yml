@@ -174,6 +174,8 @@ jobs:
           gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
           cp packaging/apt/index.html "$repo_dir/index.html"
           cp packaging/power-guard.svg "$repo_dir/power-guard.svg"
+          cp packaging/apt/sitemap.xml "$repo_dir/sitemap.xml"
+          cp packaging/apt/robots.txt "$repo_dir/robots.txt"
           touch "$repo_dir/.nojekyll"
 
           git -C "$repo_dir" config user.name "github-actions[bot]"
