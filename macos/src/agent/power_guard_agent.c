@@ -46,7 +46,7 @@ static void log_message(int priority, const char *message) {
 }
 
 static bool read_boolean(CFStringRef key, bool fallback) {
-    CFPropertyListRef value = CFPreferencesCopyValue(key, PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+    CFPropertyListRef value = CFPreferencesCopyValue(key, PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesAnyHost);
     bool result = fallback;
     if (value != NULL && CFGetTypeID(value) == CFBooleanGetTypeID())
         result = CFBooleanGetValue((CFBooleanRef)value);
@@ -55,7 +55,7 @@ static bool read_boolean(CFStringRef key, bool fallback) {
 }
 
 static unsigned int read_grace_seconds(void) {
-    CFPropertyListRef value = CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"), PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesCurrentHost);
+    CFPropertyListRef value = CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"), PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesAnyHost);
     long seconds = DEFAULT_GRACE_SECONDS;
     if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID())
         CFNumberGetValue((CFNumberRef)value, kCFNumberLongType, &seconds);
