@@ -17,6 +17,7 @@
 #include <spawn.h>
 #include <syslog.h>
 #include <unistd.h>
+#include <signal.h>
 
 extern char **environ;
 
@@ -30,7 +31,10 @@ typedef struct {
     CFRunLoopSourceRef power_source;
     CFRunLoopTimerRef grace_timer;
     CFRunLoopTimerRef sleep_ack_timer;
+    CFRunLoopTimerRef maintenance_timer;
     intptr_t sleep_notification_id;
+    bool sleep_ack_pending;
+    CFAbsoluteTime next_config_check;
     bool power_enabled;
     bool lid_enabled;
     bool armed;
@@ -41,6 +45,23 @@ typedef struct {
 } Guard;
 
 static Guard guard;
+static volatile sig_atomic_t reload_requested = 0;
+static volatile sig_atomic_t stop_requested = 0;
+
+static void signal_handler(int signal_number) {
+    if (signal_number == SIGHUP) reload_requested = 1;
+    else if (signal_number == SIGINT || signal_number == SIGTERM) stop_requested = 1;
+}
+
+static bool install_signal_handlers(void) {
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
+    action.sa_handler = signal_handler;
+    sigemptyset(&action.sa_mask);
+    return sigaction(SIGHUP, &action, NULL) == 0 &&
+           sigaction(SIGINT, &action, NULL) == 0 &&
+           sigaction(SIGTERM, &action, NULL) == 0;
+}
 
 static void log_message(int priority, const char *message) {
     syslog(priority, "%s", message);
@@ -154,10 +175,8 @@ static void start_grace_period(void) {
         kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + guard.grace_seconds,
         0, 0, 0, grace_period_expired, NULL);
     if (guard.grace_timer == NULL) {
-        if (guard.diagnostic_mode)
-            log_message(LOG_ERR, "DIAGNOSTIC ONLY: could not create grace timer; no action taken.");
-        else
-            request_orderly_shutdown("Could not create grace timer; failing safe with shutdown.");
+        /* A local resource failure must never cause an unsolicited shutdown. */
+        log_message(LOG_CRIT, "Could not create grace timer; protection is temporarily unable to enforce the configured grace period. No shutdown will be attempted.");
         return;
     }
     CFRunLoopAddTimer(CFRunLoopGetCurrent(), guard.grace_timer, kCFRunLoopDefaultMode);
@@ -167,7 +186,12 @@ static void power_source_changed(void *context) {
     (void)context;
     const char *source = power_source_name();
     bool now_ac = strcmp(source, "AC Power") == 0;
+    bool now_battery = strcmp(source, "Battery Power") == 0;
     syslog(LOG_NOTICE, "Power source changed: %s", source);
+    if (!now_ac && !now_battery) {
+        log_message(LOG_WARNING, "Power source is unknown or unsupported; ignoring transition rather than starting a shutdown countdown.");
+        return;
+    }
     if (now_ac) {
         guard.on_ac = true;
         guard.armed = true;
@@ -184,6 +208,7 @@ static void acknowledge_sleep(CFRunLoopTimerRef timer, void *context) {
     CFRunLoopTimerRef owned = guard.sleep_ack_timer;
     guard.sleep_ack_timer = NULL;
     IOReturn result = IOAllowPowerChange(guard.root_port, guard.sleep_notification_id);
+    guard.sleep_ack_pending = false;
     syslog(result == kIOReturnSuccess ? LOG_NOTICE : LOG_ERR,
            "Sleep acknowledgement returned 0x%x", result);
     if (owned != NULL) {
@@ -208,18 +233,22 @@ static void power_callback(void *refcon, io_service_t service,
             }
             request_orderly_shutdown("Physical lid closure detected; requesting orderly shutdown.");
             guard.sleep_notification_id = (intptr_t)message_argument;
-            if (guard.sleep_ack_timer == NULL) {
+            if (guard.sleep_ack_timer == NULL && !guard.sleep_ack_pending) {
                 CFRunLoopTimerContext context = {0, NULL, NULL, NULL, NULL};
                 guard.sleep_ack_timer = CFRunLoopTimerCreate(
                     kCFAllocatorDefault,
                     CFAbsoluteTimeGetCurrent() + SLEEP_ACK_DELAY_SECONDS,
                     0, 0, 0, acknowledge_sleep, &context);
-                if (guard.sleep_ack_timer != NULL)
+                if (guard.sleep_ack_timer != NULL) {
+                    guard.sleep_ack_pending = true;
                     CFRunLoopAddTimer(CFRunLoopGetCurrent(), guard.sleep_ack_timer,
                                       kCFRunLoopDefaultMode);
-                else
+                } else {
+                    log_message(LOG_ERR, "Could not create sleep acknowledgement timer; acknowledging immediately.");
                     IOAllowPowerChange(guard.root_port, guard.sleep_notification_id);
+                }
             } else {
+                log_message(LOG_WARNING, "A sleep acknowledgement is already pending; acknowledging this additional sleep notification immediately.");
                 IOAllowPowerChange(guard.root_port, (intptr_t)message_argument);
             }
         } else {
@@ -232,7 +261,10 @@ static void power_callback(void *refcon, io_service_t service,
 }
 
 static void reload_configuration(void) {
+    (void)CFPreferencesAppSynchronize(PREF_DOMAIN);
     bool was_power_enabled = guard.power_enabled;
+    unsigned int previous_grace = guard.grace_seconds;
+    bool previous_lid_enabled = guard.lid_enabled;
     guard.power_enabled = read_boolean(CFSTR("PowerProtectionEnabled"), false);
     guard.lid_enabled = read_boolean(CFSTR("LidProtectionEnabled"), false);
     guard.grace_seconds = read_grace_seconds();
@@ -252,9 +284,33 @@ static void reload_configuration(void) {
         guard.armed = guard.on_ac;
         syslog(LOG_NOTICE, "Power-source protection enabled; initial source: %s", source);
     }
-    syslog(LOG_NOTICE, "Configuration loaded: power=%s lid=%s grace=%us",
-           guard.power_enabled ? "enabled" : "disabled",
-           guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds);
+    if (guard.grace_timer != NULL && guard.power_enabled &&
+        previous_grace != guard.grace_seconds) {
+        cancel_grace_period("Grace-period setting changed; restarting countdown with updated duration.");
+        if (!guard.on_ac) start_grace_period();
+    }
+    if (was_power_enabled != guard.power_enabled ||
+        previous_lid_enabled != guard.lid_enabled ||
+        previous_grace != guard.grace_seconds) {
+        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us",
+               guard.power_enabled ? "enabled" : "disabled",
+               guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds);
+    }
+}
+
+static void maintenance_tick(CFRunLoopTimerRef timer, void *context) {
+    (void)timer; (void)context;
+    if (stop_requested) {
+        log_message(LOG_NOTICE, "Termination signal received; stopping protection engine.");
+        CFRunLoopStop(CFRunLoopGetMain());
+        return;
+    }
+    CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
+    if (reload_requested || now >= guard.next_config_check) {
+        reload_requested = 0;
+        guard.next_config_check = now + 2.0;
+        reload_configuration();
+    }
 }
 
 int main(int argc, char **argv) {
@@ -277,6 +333,11 @@ int main(int argc, char **argv) {
     if (diagnostic_mode)
         log_message(LOG_NOTICE, "DIAGNOSTIC ONLY mode requested; shutdown execution is disabled.");
     reload_configuration();
+    if (!install_signal_handlers()) {
+        syslog(LOG_ERR, "Could not install signal handlers: %s", strerror(errno));
+        closelog();
+        return EXIT_FAILURE;
+    }
 
     CFRunLoopSourceRef source = IOPSNotificationCreateRunLoopSource(power_source_changed, NULL);
     if (source == NULL) {
@@ -306,14 +367,41 @@ int main(int argc, char **argv) {
     }
     CFRunLoopAddSource(CFRunLoopGetMain(), sleep_source, kCFRunLoopDefaultMode);
 
+    guard.next_config_check = CFAbsoluteTimeGetCurrent() + 2.0;
+    CFRunLoopTimerContext maintenance_context = {0, NULL, NULL, NULL, NULL};
+    guard.maintenance_timer = CFRunLoopTimerCreate(
+        kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + 0.5, 0.5, 0, 0,
+        maintenance_tick, &maintenance_context);
+    if (guard.maintenance_timer == NULL) {
+        log_message(LOG_ERR, "Could not create maintenance timer; refusing to run without lifecycle/configuration monitoring.");
+        IODeregisterForSystemPower(&notifier);
+        IONotificationPortDestroy(guard.power_notification_port);
+        IOServiceClose(guard.root_port);
+        CFRelease(source);
+        closelog();
+        return EXIT_FAILURE;
+    }
+    CFRunLoopAddTimer(CFRunLoopGetMain(), guard.maintenance_timer, kCFRunLoopDefaultMode);
+
     syslog(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
            guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
     CFRunLoopRun();
 
+    if (guard.maintenance_timer != NULL) {
+        CFRunLoopTimerInvalidate(guard.maintenance_timer);
+        CFRelease(guard.maintenance_timer);
+        guard.maintenance_timer = NULL;
+    }
     cancel_grace_period("Protection engine stopping; grace period cancelled.");
     if (guard.sleep_ack_timer != NULL) {
         CFRunLoopTimerInvalidate(guard.sleep_ack_timer);
         CFRelease(guard.sleep_ack_timer);
+        guard.sleep_ack_timer = NULL;
+    }
+    if (guard.sleep_ack_pending) {
+        log_message(LOG_WARNING, "Engine stopping with a pending sleep acknowledgement; acknowledging before teardown.");
+        IOAllowPowerChange(guard.root_port, guard.sleep_notification_id);
+        guard.sleep_ack_pending = false;
     }
     IODeregisterForSystemPower(&notifier);
     IONotificationPortDestroy(guard.power_notification_port);
