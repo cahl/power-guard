@@ -6,18 +6,18 @@
   <meta name="theme-color" content="#101827">
   <meta name="google-site-verification" content="y_MOpywt4XtLYIYQaJzY3rm1kqs-2qT2uk99LA1-q0A">
   <link rel="icon" type="image/svg+xml" href="power-guard.svg">
-  <link rel="canonical" href="https://cahl.github.io/power-guard/">
+  <link rel="canonical" href="https://power-guard.eth0.cloud/">
   <meta name="description" content="Power Guard is open-source Linux laptop protection software that automatically shuts down your computer when its monitored power source disconnects or its lid closes. Includes a system tray GUI and packages for Ubuntu, Debian, Fedora and Arch Linux.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Power Guard">
   <meta property="og:title" content="Power Guard – Linux Laptop Power Protection">
   <meta property="og:description" content="Open-source Linux laptop protection with automatic shutdown on power disconnection or lid closure, configurable safeguards and a desktop system tray GUI.">
-  <meta property="og:url" content="https://cahl.github.io/power-guard/">
-  <meta property="og:image" content="https://cahl.github.io/power-guard/power-guard.svg">
+  <meta property="og:url" content="https://power-guard.eth0.cloud/">
+  <meta property="og:image" content="https://power-guard.eth0.cloud/power-guard.svg">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Power Guard – Linux Laptop Power Protection">
   <meta name="twitter:description" content="Open-source Linux laptop protection with automatic shutdown on power disconnection or lid closure.">
-  <meta name="twitter:image" content="https://cahl.github.io/power-guard/power-guard.svg">
+  <meta name="twitter:image" content="https://power-guard.eth0.cloud/power-guard.svg">
   <title>Power Guard – Linux Laptop Power Protection &amp; Automatic Shutdown</title>
   <script type="application/ld+json">
   {
@@ -27,7 +27,7 @@
     "applicationCategory": "UtilitiesApplication",
     "operatingSystem": "Linux",
     "description": "Open-source Linux laptop protection software that can automatically shut down a laptop when a selected power source disconnects or the lid closes.",
-    "url": "https://cahl.github.io/power-guard/",
+    "url": "https://power-guard.eth0.cloud/",
     "downloadUrl": "https://github.com/cahl/power-guard/releases",
     "codeRepository": "https://github.com/cahl/power-guard",
     "softwareVersion": "0.1.5",
@@ -238,12 +238,12 @@
           <div class="terminal">
             <div class="terminal-top"><span>Terminal</span><span>APT setup</span></div>
             <pre><code>sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard/public.key \
+curl -fsSL https://power-guard.eth0.cloud/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null &lt;&lt;'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard/
+URIs: https://power-guard.eth0.cloud/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
