@@ -30,12 +30,14 @@ static const char *read_power_source(void) {
     if (info == NULL) return "Unavailable";
     CFStringRef source = IOPSGetProvidingPowerSourceType(info);
     const char *result = "Unavailable";
-    if (source != NULL) {
-        if (CFStringCompare(source, kIOPMACPowerKey, 0) == kCFCompareEqualTo)
+    if (source != NULL && CFGetTypeID(source) == CFStringGetTypeID()) {
+        /* IOPM*PowerKey constants are C strings, not CFStringRefs.
+         * Wrap them with CFSTR before passing them to CFStringCompare. */
+        if (CFStringCompare(source, CFSTR(kIOPMACPowerKey), 0) == kCFCompareEqualTo)
             result = "AC Power";
-        else if (CFStringCompare(source, kIOPMBatteryPowerKey, 0) == kCFCompareEqualTo)
+        else if (CFStringCompare(source, CFSTR(kIOPMBatteryPowerKey), 0) == kCFCompareEqualTo)
             result = "Battery Power";
-        else if (CFStringCompare(source, kIOPMUPSPowerKey, 0) == kCFCompareEqualTo)
+        else if (CFStringCompare(source, CFSTR(kIOPMUPSPowerKey), 0) == kCFCompareEqualTo)
             result = "UPS Power";
     }
     CFRelease(info);
