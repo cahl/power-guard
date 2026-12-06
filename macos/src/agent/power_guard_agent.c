@@ -36,6 +36,7 @@ typedef struct {
     bool armed;
     bool on_ac;
     bool shutdown_started;
+    bool diagnostic_mode;
     unsigned int grace_seconds;
 } Guard;
 
@@ -109,6 +110,10 @@ static bool clamshell_closed_for_this_sleep(void) {
 }
 
 static void request_orderly_shutdown(const char *reason) {
+    if (guard.diagnostic_mode) {
+        syslog(LOG_NOTICE, "DIAGNOSTIC ONLY: shutdown request blocked: %s", reason);
+        return;
+    }
     if (guard.shutdown_started) return;
     guard.shutdown_started = true;
     log_message(LOG_WARNING, reason);
@@ -149,7 +154,10 @@ static void start_grace_period(void) {
         kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + guard.grace_seconds,
         0, 0, 0, grace_period_expired, NULL);
     if (guard.grace_timer == NULL) {
-        request_orderly_shutdown("Could not create grace timer; failing safe with shutdown.");
+        if (guard.diagnostic_mode)
+            log_message(LOG_ERR, "DIAGNOSTIC ONLY: could not create grace timer; no action taken.");
+        else
+            request_orderly_shutdown("Could not create grace timer; failing safe with shutdown.");
         return;
     }
     CFRunLoopAddTimer(CFRunLoopGetCurrent(), guard.grace_timer, kCFRunLoopDefaultMode);
@@ -193,6 +201,11 @@ static void power_callback(void *refcon, io_service_t service,
         break;
     case kIOMessageSystemWillSleep:
         if (guard.lid_enabled && clamshell_closed_for_this_sleep()) {
+            if (guard.diagnostic_mode) {
+                log_message(LOG_NOTICE, "DIAGNOSTIC ONLY: physical lid closure detected; shutdown blocked.");
+                IOAllowPowerChange(guard.root_port, (intptr_t)message_argument);
+                break;
+            }
             request_orderly_shutdown("Physical lid closure detected; requesting orderly shutdown.");
             guard.sleep_notification_id = (intptr_t)message_argument;
             if (guard.sleep_ack_timer == NULL) {
@@ -223,6 +236,12 @@ static void reload_configuration(void) {
     guard.power_enabled = read_boolean(CFSTR("PowerProtectionEnabled"), false);
     guard.lid_enabled = read_boolean(CFSTR("LidProtectionEnabled"), false);
     guard.grace_seconds = read_grace_seconds();
+    if (guard.diagnostic_mode) {
+        /* Observe both event streams regardless of stored preferences. */
+        guard.power_enabled = true;
+        guard.lid_enabled = true;
+        log_message(LOG_NOTICE, "DIAGNOSTIC ONLY: monitoring enabled; all shutdown actions are blocked.");
+    }
 
     if (!guard.power_enabled) {
         guard.armed = false;
@@ -238,7 +257,15 @@ static void reload_configuration(void) {
            guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds);
 }
 
-int main(void) {
+int main(int argc, char **argv) {
+    bool diagnostic_mode = false;
+    if (argc == 2 && strcmp(argv[1], "--diagnostic") == 0) {
+        diagnostic_mode = true;
+    } else if (argc != 1) {
+        fprintf(stderr, "Usage: %s [--diagnostic]\n", argv[0]);
+        return EXIT_FAILURE;
+    }
+
     openlog("PowerGuard", LOG_PID | LOG_NDELAY, LOG_DAEMON);
     if (geteuid() != 0) {
         log_message(LOG_ERR, "Protection engine must run as root; refusing to start.");
@@ -246,6 +273,9 @@ int main(void) {
     }
 
     memset(&guard, 0, sizeof(guard));
+    guard.diagnostic_mode = diagnostic_mode;
+    if (diagnostic_mode)
+        log_message(LOG_NOTICE, "DIAGNOSTIC ONLY mode requested; shutdown execution is disabled.");
     reload_configuration();
 
     CFRunLoopSourceRef source = IOPSNotificationCreateRunLoopSource(power_source_changed, NULL);
@@ -276,7 +306,8 @@ int main(void) {
     }
     CFRunLoopAddSource(CFRunLoopGetMain(), sleep_source, kCFRunLoopDefaultMode);
 
-    syslog(LOG_NOTICE, "Power Guard macOS protection engine started.");
+    syslog(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
+           guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
     CFRunLoopRun();
 
     cancel_grace_period("Protection engine stopping; grace period cancelled.");
