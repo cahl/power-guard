@@ -30,9 +30,31 @@ For development-only inspection, the preferences can be viewed with:
     sudo defaults read /Library/Preferences/cloud.eth0.powerguard
 
 Do not enable either protection through manual preference edits for routine
-testing yet. The engine is not packaged, has not been validated on the target
-Mac, and currently requires a service restart to pick up configuration
-changes. No GUI or supported installer exists at this stage.
+testing yet. The engine is not packaged, and no GUI or supported installer
+exists at this stage. Configuration changes currently require a service
+restart; live reload and the privileged configuration interface are future work.
+
+## Safe diagnostic mode
+
+The engine supports an explicit `--diagnostic` mode for foreground
+observation. It requires root, just like normal mode:
+
+    sudo macos/build/power_guard_agent --diagnostic
+
+In this mode, the engine monitors power-source and sleep notifications even
+when the stored protection preferences are disabled. It logs simulated grace
+period expiry and physical lid-close detection, but **all shutdown execution is
+blocked**. It also acknowledges a detected lid-close sleep transition
+immediately rather than delaying sleep. This mode is intended for initial
+runtime checks and controlled AC disconnect/reconnect observation.
+
+Stop it with Ctrl-C. Do not start it as a LaunchDaemon. Logs are written through
+the macOS system logging facility; in another Terminal, inspect them with:
+
+    log stream --style compact --predicate 'process == "power_guard_agent"'
+
+Normal mode has no diagnostic safety interlock and must not be run manually
+during this development stage.
 
 ## Safety and implementation notes
 
@@ -54,5 +76,6 @@ changes. No GUI or supported installer exists at this stage.
 - Events are written to the system log under the `PowerGuard` process name.
 
 This is an initial implementation milestone, not yet a production-ready
-release. It needs compilation and real-machine testing, live configuration
-reload, lifecycle hardening, authorization/UI integration, and packaging.
+release. The native engine has compiled successfully on the target Intel Mac.
+It still needs safe runtime validation, live configuration reload,
+lifecycle hardening, authorization/UI integration, and packaging.
