@@ -268,12 +268,6 @@ static void reload_configuration(void) {
     guard.power_enabled = read_boolean(CFSTR("PowerProtectionEnabled"), false);
     guard.lid_enabled = read_boolean(CFSTR("LidProtectionEnabled"), false);
     guard.grace_seconds = read_grace_seconds();
-    if (guard.diagnostic_mode) {
-        /* Observe both event streams regardless of stored preferences. */
-        guard.power_enabled = true;
-        guard.lid_enabled = true;
-     }
-
     if (!guard.power_enabled) {
         guard.armed = false;
         cancel_grace_period("Power-source protection disabled.");
