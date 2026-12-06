@@ -1,0 +1,10 @@
+#!/bin/bash
+set -euo pipefail
+
+LABEL="cloud.eth0.powerguard.agent"
+PLIST="/Library/LaunchDaemons/${LABEL}.plist"
+
+# Stop an existing instance before the package replaces its executable or
+# launchd definition. A missing/unloaded service is expected on first install.
+/bin/launchctl bootout system "$PLIST" >/dev/null 2>&1 || true
+exit 0
