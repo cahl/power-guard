@@ -15,7 +15,7 @@ The release workflow builds the Debian package on `ubuntu-24.04` so it does not 
 The APT repository is stored on the `gh-pages` branch of the existing public source repository and deployed using GitHub Actions. No second repository or personal access token is required.
 
 - Source repository: `cahl/power-guard`
-- GitHub Pages URL: `https://cahl.github.io/power-guard/`
+- GitHub Pages URL: `https://power-guard.eth0.cloud/`
 - Repository data branch: `gh-pages`
 - Published content: only the generated APT repository files and landing page; source remains on `main`.
 
@@ -60,12 +60,12 @@ Once the first package has been published and the GitHub Pages deployment has co
 
 ```bash
 sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard/public.key \
+curl -fsSL https://power-guard.eth0.cloud/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard/
+URIs: https://power-guard.eth0.cloud/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg

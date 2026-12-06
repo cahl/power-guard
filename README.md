@@ -47,18 +47,18 @@ The selected source is validated by the GUI, the privileged helper, and the moni
 
 ### Ubuntu 24.04 LTS and newer — APT repository
 
-The signed APT repository is published at `https://cahl.github.io/power-guard/`. It supports Ubuntu 24.04 LTS and later Ubuntu releases, including interim releases. The repository becomes available after the one-time setup described in [docs/apt-repository.md](docs/apt-repository.md) has been completed.
+The signed APT repository is published at `https://power-guard.eth0.cloud/`. It supports Ubuntu 24.04 LTS and later Ubuntu releases, including interim releases. The repository becomes available after the one-time setup described in [docs/apt-repository.md](docs/apt-repository.md) has been completed.
 
 Once the repository is live, install Power Guard with:
 
 ```bash
 sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard/public.key \
+curl -fsSL https://power-guard.eth0.cloud/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null <<'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard/
+URIs: https://power-guard.eth0.cloud/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
