@@ -261,7 +261,7 @@ static void power_callback(void *refcon, io_service_t service,
 }
 
 static void reload_configuration(void) {
-    (void)CFPreferencesAppSynchronize(PREF_DOMAIN);
+    (void)CFPreferencesSynchronize(PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesAnyHost);
     bool was_power_enabled = guard.power_enabled;
     unsigned int previous_grace = guard.grace_seconds;
     bool previous_lid_enabled = guard.lid_enabled;
