@@ -232,8 +232,8 @@ static void power_callback(void *refcon, io_service_t service,
                 break;
             }
             request_orderly_shutdown("Physical lid closure detected; requesting orderly shutdown.");
-            guard.sleep_notification_id = (intptr_t)message_argument;
             if (guard.sleep_ack_timer == NULL && !guard.sleep_ack_pending) {
+                guard.sleep_notification_id = (intptr_t)message_argument;
                 CFRunLoopTimerContext context = {0, NULL, NULL, NULL, NULL};
                 guard.sleep_ack_timer = CFRunLoopTimerCreate(
                     kCFAllocatorDefault,
