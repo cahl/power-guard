@@ -28,7 +28,7 @@ These observations are not a support guarantee. `AppleClamshellState` and `Last 
 
 Build the engine on macOS:
 
-    ./macos/src/build-agent.sh
+    bash macos/src/build-agent.sh
 
 This only compiles the binary into `macos/build/`; it does not install or run it. See [src/README.md](src/README.md) for configuration defaults, safety behaviour, and current limitations.
 
