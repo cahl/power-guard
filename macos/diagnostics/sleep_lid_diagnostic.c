@@ -92,10 +92,13 @@ static void power_callback(void *refcon, io_service_t service,
             printf("[Power Guard] Delaying acknowledgement by %u seconds (diagnostic only).\n",
                    state->delay_seconds);
             fflush(stdout);
+            CFRunLoopTimerContext timer_context = {
+                0, state, NULL, NULL, NULL
+            };
             state->acknowledgement_timer = CFRunLoopTimerCreate(
                 kCFAllocatorDefault,
                 CFAbsoluteTimeGetCurrent() + state->delay_seconds,
-                0, 0, 0, acknowledge_delayed_sleep, state);
+                0, 0, 0, acknowledge_delayed_sleep, &timer_context);
             if (state->acknowledgement_timer == NULL) {
                 log_message("Could not create delay timer; acknowledging immediately.");
                 IOAllowPowerChange(state->root_port, state->pending_notification_id);
