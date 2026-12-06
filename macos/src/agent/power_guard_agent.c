@@ -272,8 +272,7 @@ static void reload_configuration(void) {
         /* Observe both event streams regardless of stored preferences. */
         guard.power_enabled = true;
         guard.lid_enabled = true;
-        log_message(LOG_NOTICE, "DIAGNOSTIC ONLY: monitoring enabled; all shutdown actions are blocked.");
-    }
+     }
 
     if (!guard.power_enabled) {
         guard.armed = false;
