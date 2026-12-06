@@ -44,12 +44,14 @@ observation. It requires root, just like normal mode:
 
     sudo macos/build/power_guard_agent --diagnostic
 
-In this mode, the engine monitors power-source and sleep notifications even
-when the stored protection preferences are disabled. It logs simulated grace
-period expiry and physical lid-close detection, but **all shutdown execution is
+In this mode, the engine honours the stored protection preferences exactly as
+normal mode does, so enable/disable and live-reload behaviour can be tested.
+It logs simulated grace-period expiry and physical lid-close detection when
+the corresponding feature is enabled, but **all shutdown execution is
 blocked**. It also acknowledges a detected lid-close sleep transition
-immediately rather than delaying sleep. This mode is intended for initial
-runtime checks and controlled AC disconnect/reconnect observation.
+immediately rather than delaying sleep. This mode is intended for controlled
+runtime checks, including independent feature-toggle tests and AC
+disconnect/reconnect observation.
 
 Stop it with Ctrl-C. Do not start it as a LaunchDaemon. Logs are written through
 the macOS system logging facility; in another Terminal, inspect them with:
