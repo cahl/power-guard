@@ -31,8 +31,11 @@ For development-only inspection, the preferences can be viewed with:
 
 Do not enable either protection through manual preference edits for routine
 testing yet. The engine is not packaged, and no GUI or supported installer
-exists at this stage. Configuration changes currently require a service
-restart; live reload and the privileged configuration interface are future work.
+exists at this stage. The engine checks for changes every two seconds and also accepts `SIGHUP`
+for an immediate reload. It synchronizes the any-user/any-host preference
+domain before reading it. A grace-period change restarts an active countdown
+using the new duration. A future privileged configuration interface must
+write this domain atomically with root-only ownership and permissions.
 
 ## Safe diagnostic mode
 
@@ -53,6 +56,11 @@ the macOS system logging facility; in another Terminal, inspect them with:
 
     log stream --style compact --predicate 'process == "power_guard_agent"'
 
+The engine handles `SIGHUP` as a configuration reload and `SIGINT`/`SIGTERM`
+as requests for a clean stop. Signal handlers only set `sig_atomic_t` flags;
+the Core Foundation run loop performs the actual work. The maintenance timer
+checks those flags, polls configuration, and stops the run loop safely.
+
 Normal mode has no diagnostic safety interlock and must not be run manually
 during this development stage.
 
@@ -64,6 +72,15 @@ during this development stage.
   AC-disconnect event.
 - AC reconnection cancels a pending grace timer.
 - Grace expiry requests orderly shutdown using `posix_spawn`, without a shell.
+- Failure to allocate a grace timer is logged as a critical protection fault;
+it never triggers an immediate shutdown. This avoids an unexpected power-off
+caused by an internal resource failure, while clearly recording that the
+configured protection could not be enforced.
+- Unknown or unsupported power-source states are ignored rather than treated
+as battery power.
+- Sleep acknowledgement timers are tracked explicitly. If a timer cannot be
+created, or an additional sleep event arrives while one is pending, the engine
+acknowledges promptly rather than risking a stuck sleep transition.
 - Lid shutdown requires both `AppleClamshellState = true` and the observed
   `Last Sleep Reason = Clamshell Sleep`. Missing or unexpected values do not
   trigger shutdown.
@@ -77,5 +94,5 @@ during this development stage.
 
 This is an initial implementation milestone, not yet a production-ready
 release. The native engine has compiled successfully on the target Intel Mac.
-It still needs safe runtime validation, live configuration reload,
-lifecycle hardening, authorization/UI integration, and packaging.
+It still needs runtime validation of live reload and clean stop/restart,
+authorization/UI integration, and packaging.
