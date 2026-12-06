@@ -306,6 +306,8 @@ static void maintenance_tick(CFRunLoopTimerRef timer, void *context) {
     }
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if (reload_requested || now >= guard.next_config_check) {
+        if (reload_requested)
+            log_message(LOG_NOTICE, "Explicit configuration reload requested.");
         reload_requested = 0;
         guard.next_config_check = now + 2.0;
         reload_configuration();
