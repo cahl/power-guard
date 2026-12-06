@@ -3,8 +3,16 @@ set -euo pipefail
 
 LABEL="cloud.eth0.powerguard.agent"
 PLIST="/Library/LaunchDaemons/${LABEL}.plist"
+SERVICE="system/${LABEL}"
 
 # Stop an existing instance before the package replaces its executable or
 # launchd definition. A missing/unloaded service is expected on first install.
-/bin/launchctl bootout system "$PLIST" >/dev/null 2>&1 || true
+if /bin/launchctl print "$SERVICE" >/dev/null 2>&1; then
+    /bin/launchctl bootout system "$PLIST"
+    if /bin/launchctl print "$SERVICE" >/dev/null 2>&1; then
+        echo "Power Guard installer: existing LaunchDaemon is still loaded; refusing to replace its files." >&2
+        exit 1
+    fi
+fi
+
 exit 0
