@@ -6,7 +6,7 @@ The first native engine implementation lives in `agent/power_guard_agent.c`.
 
 From the repository root on macOS:
 
-    ./macos/src/build-agent.sh
+    bash macos/src/build-agent.sh
 
 This builds `macos/build/power_guard_agent`. It does not install or launch it.
 
