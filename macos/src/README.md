@@ -2,7 +2,8 @@
 
 ## Protection engine
 
-- agent/power_guard_agent.c: root protection engine, IOKit power/lid monitoring, grace timer, signal reload, and orderly shutdown.
+- agent/power_guard_agent.c: root protection engine, IOKit power/lid monitoring, dynamic USB-C controller polling, grace timer, signal reload, and orderly shutdown.
+- agent/power_guard_usb_ports.c/.h: discovers available USB-C power controllers from AppleSmartBattery and reads selected-controller power state.
 - agent/power_guard_xpc_server.c: narrow XPC status/settings endpoint, hosted inside the root LaunchDaemon.
 - agent/power_guard_control.c: unprivileged command-line XPC client used by the GUI.
 - app/PowerGuardApp.swift: native SwiftUI menu-bar-only interface.
