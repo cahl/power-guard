@@ -22,6 +22,7 @@ fail(){ /usr/bin/logger -t PowerGuardInstaller "ERROR: $1"; echo "Power Guard in
 /usr/bin/defaults read "$DOMAIN" PowerProtectionEnabled >/dev/null 2>&1 || /usr/bin/defaults write "$DOMAIN" PowerProtectionEnabled -bool false
 /usr/bin/defaults read "$DOMAIN" LidProtectionEnabled >/dev/null 2>&1 || /usr/bin/defaults write "$DOMAIN" LidProtectionEnabled -bool false
 /usr/bin/defaults read "$DOMAIN" GracePeriodSeconds >/dev/null 2>&1 || /usr/bin/defaults write "$DOMAIN" GracePeriodSeconds -int 15
+/usr/bin/defaults read "$DOMAIN" USBPortSelection >/dev/null 2>&1 || /usr/bin/defaults write "$DOMAIN" USBPortSelection -int 0
 if [ -f "$PREFS" ]; then /usr/sbin/chown root:wheel "$PREFS"; /bin/chmod 0600 "$PREFS"; fi
 /bin/launchctl bootstrap system "$PLIST" || fail "could not bootstrap LaunchDaemon"
 echo "Power Guard engine and menu-bar app installed."
