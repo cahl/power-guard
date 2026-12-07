@@ -184,7 +184,7 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
 static void start_grace_period(void) {
     if (!guard.power_enabled || !guard.armed || guard.on_ac || guard.grace_timer != NULL)
         return;
-    syslog(LOG_WARNING, "AC disconnected; starting %u-second grace period", guard.grace_seconds);
+    syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected USB-C port", guard.grace_seconds);
     guard.grace_timer = CFRunLoopTimerCreate(
         kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + guard.grace_seconds,
         0, 0, 0, grace_period_expired, NULL);
@@ -207,7 +207,8 @@ static void update_selected_port(void) {
     }
     if (state == guard.selected_port_state) return;
     guard.selected_port_state = state;
-    syslog(LOG_NOTICE, "Selected USB-C port %d is now %s.", guard.usb_port_selection,
+    syslog(LOG_NOTICE, "Selected USB-C port %s is now %s.",
+           guard.usb_port_selection == 1 ? "upper-left" : guard.usb_port_selection == 2 ? "lower-left" : guard.usb_port_selection == 3 ? "upper-right" : "lower-right",
            state ? "powered" : "not powered");
     if (state) {
         guard.on_ac = true;
@@ -313,6 +314,8 @@ static void reload_configuration(void) {
         guard.armed = false;
         cancel_grace_period("Power-source protection disabled.");
     } else if (!was_power_enabled || previous_port != guard.usb_port_selection) {
+        if (previous_port != guard.usb_port_selection)
+            cancel_grace_period("Power-input selection changed; previous countdown cancelled.");
         if (guard.usb_port_selection == 0) {
             const char *source = power_source_name();
             guard.on_ac = strcmp(source, "AC Power") == 0;
@@ -325,8 +328,9 @@ static void reload_configuration(void) {
             guard.selected_port_state = state;
             guard.on_ac = state == 1;
             guard.armed = state == 1;
-            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C port %d; initial port state: %s",
-                   guard.usb_port_selection, state < 0 ? "unknown" : (state ? "powered" : "not powered"));
+            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C port %s; initial port state: %s",
+                   guard.usb_port_selection == 1 ? "upper-left" : guard.usb_port_selection == 2 ? "lower-left" : guard.usb_port_selection == 3 ? "upper-right" : "lower-right",
+                   state < 0 ? "unknown" : (state ? "powered" : "not powered"));
         }
     }
     if (guard.grace_timer != NULL && guard.power_enabled &&
