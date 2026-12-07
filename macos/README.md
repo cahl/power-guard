@@ -14,7 +14,7 @@ Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason 
 
 ## Native menu-bar app and privileged settings
 
-The package now includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent AC-removal and lid-close protection toggles, a configurable grace period (1–3600 seconds), and current power-source/service status.
+The package now includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent AC-removal and lid-close protection toggles, a configurable grace period (1–3600 seconds), current power-source/service status, and a power-input selector for Any USB-C port or one of four physical ports. On the tested 2018 Intel MacBook Pro, the mapping is upper-left, lower-left, upper-right, lower-right. Per-port detection currently relies on the undocumented AppleSmartBattery PortControllerInfo property; other Mac models and macOS versions must be validated before relying on this option.
 
 The app never writes root-owned preferences or invokes sudo. It uses the unprivileged power_guardctl client and a dedicated XPC Mach service hosted by the root LaunchDaemon. The daemon accepts only status and typed settings requests, validates values, authorizes the active console user's effective UID, writes only the three known preferences, and asks the engine to reload. It exposes no arbitrary command, file-write, preference-key, or shutdown operation. Other processes running as the same active console user can make the same constrained requests; signed-app identity enforcement remains future work.
 
