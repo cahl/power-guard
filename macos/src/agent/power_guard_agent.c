@@ -18,6 +18,7 @@
 #include <syslog.h>
 #include <unistd.h>
 #include <signal.h>
+#include "power_guard_usb_ports.h"
 
 extern char **environ;
 extern void power_guard_xpc_start(void);
@@ -42,6 +43,8 @@ typedef struct {
     bool on_ac;
     bool shutdown_started;
     bool diagnostic_mode;
+    int usb_port_selection; /* 0=any, 1..4=controller index + 1 */
+    int selected_port_state;
     unsigned int grace_seconds;
 } Guard;
 
@@ -75,6 +78,16 @@ static bool read_boolean(CFStringRef key, bool fallback) {
         result = CFBooleanGetValue((CFBooleanRef)value);
     if (value != NULL) CFRelease(value);
     return result;
+}
+
+static int read_usb_port_selection(void) {
+    CFPropertyListRef value = CFPreferencesCopyValue(CFSTR("USBPortSelection"), PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesAnyHost);
+    long selection = 0;
+    if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID())
+        CFNumberGetValue((CFNumberRef)value, kCFNumberLongType, &selection);
+    if (value != NULL) CFRelease(value);
+    if (selection < 0 || selection > 4) selection = 0;
+    return (int)selection;
 }
 
 static unsigned int read_grace_seconds(void) {
@@ -183,8 +196,33 @@ static void start_grace_period(void) {
     CFRunLoopAddTimer(CFRunLoopGetCurrent(), guard.grace_timer, kCFRunLoopDefaultMode);
 }
 
+static void update_selected_port(void) {
+    if (guard.usb_port_selection == 0) return;
+    int state = power_guard_usb_port_powered(guard.usb_port_selection);
+    if (state < 0) {
+        if (guard.selected_port_state != -1)
+            log_message(LOG_WARNING, "Selected USB-C port state is unavailable; ignoring this sample safely.");
+        guard.selected_port_state = -1;
+        return;
+    }
+    if (state == guard.selected_port_state) return;
+    guard.selected_port_state = state;
+    syslog(LOG_NOTICE, "Selected USB-C port %d is now %s.", guard.usb_port_selection,
+           state ? "powered" : "not powered");
+    if (state) {
+        guard.on_ac = true;
+        guard.armed = true;
+        cancel_grace_period("Selected USB-C port restored; grace period cancelled.");
+    } else {
+        guard.on_ac = false;
+        if (guard.armed) start_grace_period();
+        else log_message(LOG_NOTICE, "Selected USB-C port is not powered; protection remains disarmed until that port is detected powered.");
+    }
+}
+
 static void power_source_changed(void *context) {
     (void)context;
+    if (guard.usb_port_selection != 0) { update_selected_port(); return; }
     const char *source = power_source_name();
     bool now_ac = strcmp(source, "AC Power") == 0;
     bool now_battery = strcmp(source, "Battery Power") == 0;
@@ -265,18 +303,31 @@ static void reload_configuration(void) {
     (void)CFPreferencesSynchronize(PREF_DOMAIN, kCFPreferencesAnyUser, kCFPreferencesAnyHost);
     bool was_power_enabled = guard.power_enabled;
     unsigned int previous_grace = guard.grace_seconds;
+    int previous_port = guard.usb_port_selection;
     bool previous_lid_enabled = guard.lid_enabled;
     guard.power_enabled = read_boolean(CFSTR("PowerProtectionEnabled"), false);
     guard.lid_enabled = read_boolean(CFSTR("LidProtectionEnabled"), false);
     guard.grace_seconds = read_grace_seconds();
+    guard.usb_port_selection = read_usb_port_selection();
     if (!guard.power_enabled) {
         guard.armed = false;
         cancel_grace_period("Power-source protection disabled.");
-    } else if (!was_power_enabled) {
-        const char *source = power_source_name();
-        guard.on_ac = strcmp(source, "AC Power") == 0;
-        guard.armed = guard.on_ac;
-        syslog(LOG_NOTICE, "Power-source protection enabled; initial source: %s", source);
+    } else if (!was_power_enabled || previous_port != guard.usb_port_selection) {
+        if (guard.usb_port_selection == 0) {
+            const char *source = power_source_name();
+            guard.on_ac = strcmp(source, "AC Power") == 0;
+            guard.armed = guard.on_ac;
+            guard.selected_port_state = -1;
+            syslog(LOG_NOTICE, "Power-source protection enabled for any port; initial source: %s", source);
+        } else {
+            guard.selected_port_state = -1;
+            int state = power_guard_usb_port_powered(guard.usb_port_selection);
+            guard.selected_port_state = state;
+            guard.on_ac = state == 1;
+            guard.armed = state == 1;
+            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C port %d; initial port state: %s",
+                   guard.usb_port_selection, state < 0 ? "unknown" : (state ? "powered" : "not powered"));
+        }
     }
     if (guard.grace_timer != NULL && guard.power_enabled &&
         previous_grace != guard.grace_seconds) {
@@ -285,10 +336,10 @@ static void reload_configuration(void) {
     }
     if (was_power_enabled != guard.power_enabled ||
         previous_lid_enabled != guard.lid_enabled ||
-        previous_grace != guard.grace_seconds) {
-        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us",
+        previous_grace != guard.grace_seconds || previous_port != guard.usb_port_selection) {
+        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us usb_port=%d",
                guard.power_enabled ? "enabled" : "disabled",
-               guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds);
+               guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds, guard.usb_port_selection);
     }
 }
 
@@ -299,6 +350,7 @@ static void maintenance_tick(CFRunLoopTimerRef timer, void *context) {
         CFRunLoopStop(CFRunLoopGetMain());
         return;
     }
+    if (guard.power_enabled && guard.usb_port_selection != 0) update_selected_port();
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if (reload_requested || now >= guard.next_config_check) {
         if (reload_requested)
@@ -326,6 +378,7 @@ int main(int argc, char **argv) {
 
     memset(&guard, 0, sizeof(guard));
     guard.diagnostic_mode = diagnostic_mode;
+    guard.selected_port_state = -1;
     if (diagnostic_mode)
         log_message(LOG_NOTICE, "DIAGNOSTIC ONLY mode requested; shutdown execution is disabled.");
     reload_configuration();
