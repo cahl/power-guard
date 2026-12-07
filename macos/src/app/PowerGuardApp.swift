@@ -76,9 +76,17 @@ struct PowerGuardMenu:View {
     Divider()
     Toggle("AC power removal protection",isOn:$power)
     Toggle("Lid-close protection",isOn:$lid)
-    Stepper(value:$grace,in:1...3600,step:5){
-     HStack{Text("Grace period");Spacer();Text("\(grace) seconds").monospacedDigit().foregroundStyle(.secondary)}
-    }.disabled(!power)
+    HStack(spacing:8) {
+     Text("Grace period")
+     Spacer()
+     TextField("Seconds",value:$grace,format:.number)
+      .textFieldStyle(.roundedBorder)
+      .multilineTextAlignment(.trailing)
+      .frame(width:68)
+     Text("seconds").foregroundStyle(.secondary)
+     Stepper("",value:$grace,in:1...3600,step:5).labelsHidden()
+    }
+    .help("Choose a grace period from 1 to 3600 seconds. This setting can be changed while protection is off.")
     Button {
      applying=true
      model.apply(power:power,lid:lid,grace:grace){
