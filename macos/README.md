@@ -4,6 +4,10 @@ Experimental alpha edition. Linux remains the primary and established Power Guar
 
 The macOS implementation is independent from Linux application code, services, privileged helpers, configuration, package metadata, and releases.
 
+## Why Power Guard exists
+
+Power Guard addresses a practical operational compliance question: how does an organisation ensure laptops are shut down while being transported, rather than relying only on reminders or written policy? It is intended to provide a technical control that can support an organisation's wider control framework and audit evidence. It does not by itself establish or guarantee compliance with ISO 27001, HDS 2.0, or any other standard; organisations remain responsible for their policies, risk assessment, encryption, physical security, and validation.
+
 ## Tested foundation
 
 Runtime testing so far has been performed on one Mac: MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17.
