@@ -15,6 +15,11 @@ static bool read_bool(CFStringRef key) {
  bool b=false; if(v&&CFGetTypeID(v)==CFBooleanGetTypeID())b=CFBooleanGetValue((CFBooleanRef)v);
  if(v)CFRelease(v); return b;
 }
+static int64_t read_usb_port(void) {
+ CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("USBPortSelection"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ long n=0; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
+ if(v)CFRelease(v); if(n<0||n>4)n=0; return (int64_t)n;
+}
 static int64_t read_grace(void) {
  CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  long n=15; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
@@ -50,19 +55,25 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
   xpc_dictionary_set_bool(r,"power_enabled",read_bool(CFSTR("PowerProtectionEnabled")));
   xpc_dictionary_set_bool(r,"lid_enabled",read_bool(CFSTR("LidProtectionEnabled")));
   xpc_dictionary_set_int64(r,"grace_seconds",read_grace());
+  xpc_dictionary_set_int64(r,"usb_port_selection",read_usb_port());
   xpc_dictionary_set_string(r,"power_source",source_name());
   xpc_connection_send_message(peer,r);xpc_release(r);return;
  }
  if(strcmp(cmd,"set_config")!=0){error_reply(peer,req,"unknown_command");return;}
- xpc_object_t p=xpc_dictionary_get_value(req,"power_enabled"),l=xpc_dictionary_get_value(req,"lid_enabled"),g=xpc_dictionary_get_value(req,"grace_seconds");
- if(!p||xpc_get_type(p)!=XPC_TYPE_BOOL||!l||xpc_get_type(l)!=XPC_TYPE_BOOL||!g||xpc_get_type(g)!=XPC_TYPE_INT64){error_reply(peer,req,"invalid_settings");return;}
+ xpc_object_t p=xpc_dictionary_get_value(req,"power_enabled"),l=xpc_dictionary_get_value(req,"lid_enabled"),g=xpc_dictionary_get_value(req,"grace_seconds"),u=xpc_dictionary_get_value(req,"usb_port_selection");
+ if(!p||xpc_get_type(p)!=XPC_TYPE_BOOL||!l||xpc_get_type(l)!=XPC_TYPE_BOOL||!g||xpc_get_type(g)!=XPC_TYPE_INT64||!u||xpc_get_type(u)!=XPC_TYPE_INT64){error_reply(peer,req,"invalid_settings");return;}
  int64_t seconds=xpc_dictionary_get_int64(req,"grace_seconds");
+ int64_t port=xpc_dictionary_get_int64(req,"usb_port_selection");
+ if(port<0||port>4){error_reply(peer,req,"invalid_usb_port_selection");return;}
  if(seconds<1||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
  int n=(int)seconds; CFNumberRef number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&n);
  if(!number){error_reply(peer,req,"allocation_failed");return;}
  CFPreferencesSetValue(CFSTR("PowerProtectionEnabled"),xpc_dictionary_get_bool(req,"power_enabled")?kCFBooleanTrue:kCFBooleanFalse,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  CFPreferencesSetValue(CFSTR("LidProtectionEnabled"),xpc_dictionary_get_bool(req,"lid_enabled")?kCFBooleanTrue:kCFBooleanFalse,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  CFPreferencesSetValue(CFSTR("GracePeriodSeconds"),number,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);CFRelease(number);
+ int port_value=(int)port; CFNumberRef port_number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&port_value);
+ if(!port_number){error_reply(peer,req,"allocation_failed");return;}
+ CFPreferencesSetValue(CFSTR("USBPortSelection"),port_number,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);CFRelease(port_number);
  if(!CFPreferencesSynchronize(POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost)){error_reply(peer,req,"preferences_write_failed");return;}
  (void)kill(getpid(),SIGHUP);
  xpc_object_t r=xpc_dictionary_create_reply(req);if(r){xpc_dictionary_set_bool(r,"ok",true);xpc_connection_send_message(peer,r);xpc_release(r);}
