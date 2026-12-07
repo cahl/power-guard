@@ -1,4 +1,5 @@
 #include <CoreFoundation/CoreFoundation.h>
+#include "power_guard_usb_ports.h"
 #include <IOKit/ps/IOPowerSources.h>
 #include <SystemConfiguration/SystemConfiguration.h>
 #include <xpc/xpc.h>
@@ -18,7 +19,7 @@ static bool read_bool(CFStringRef key) {
 static int64_t read_usb_port(void) {
  CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("USBPortSelection"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  long n=0; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
- if(v)CFRelease(v); if(n<0||n>4)n=0; return (int64_t)n;
+ if(v)CFRelease(v); if(n<0||n>64)n=0; return (int64_t)n;
 }
 static int64_t read_grace(void) {
  CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
@@ -56,6 +57,7 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
   xpc_dictionary_set_bool(r,"lid_enabled",read_bool(CFSTR("LidProtectionEnabled")));
   xpc_dictionary_set_int64(r,"grace_seconds",read_grace());
   xpc_dictionary_set_int64(r,"usb_port_selection",read_usb_port());
+  xpc_dictionary_set_int64(r,"usb_port_count",power_guard_usb_port_count());
   xpc_dictionary_set_string(r,"power_source",source_name());
   xpc_connection_send_message(peer,r);xpc_release(r);return;
  }
@@ -64,7 +66,8 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  if(!p||xpc_get_type(p)!=XPC_TYPE_BOOL||!l||xpc_get_type(l)!=XPC_TYPE_BOOL||!g||xpc_get_type(g)!=XPC_TYPE_INT64||!u||xpc_get_type(u)!=XPC_TYPE_INT64){error_reply(peer,req,"invalid_settings");return;}
  int64_t seconds=xpc_dictionary_get_int64(req,"grace_seconds");
  int64_t port=xpc_dictionary_get_int64(req,"usb_port_selection");
- if(port<0||port>4){error_reply(peer,req,"invalid_usb_port_selection");return;}
+ int available_ports=power_guard_usb_port_count();
+ if(port<0||port>64||(port>0&&(available_ports<0||port>available_ports))){error_reply(peer,req,"invalid_usb_port_selection_or_unavailable_controller");return;}
  if(seconds<1||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
  int n=(int)seconds; CFNumberRef number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&n);
  if(!number){error_reply(peer,req,"allocation_failed");return;}
