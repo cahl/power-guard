@@ -10,6 +10,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var lidEnabled=false
  @Published var graceSeconds=15
  @Published var usbPortSelection=0
+ @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
@@ -23,6 +24,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
     self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0
+    self.usbPortCount=d["usb_port_count"] as? Int ?? -1
     self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
    case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
    }
@@ -81,12 +83,20 @@ struct PowerGuardMenu:View {
     Toggle("Lid-close protection",isOn:$lid)
     HStack { Text("Power input"); Spacer(); Picker("Power input",selection:$usbPort) {
      Text("Any USB-C port").tag(0)
-     Text("Upper left").tag(1)
-     Text("Lower left").tag(2)
-     Text("Upper right").tag(3)
-     Text("Lower right").tag(4)
-    }.labelsHidden().frame(width:170) }
-    .help("Choose which USB-C port must provide power. Port mapping was verified on the MacBook Pro 15-inch 2018.")
+     if model.usbPortCount > 0 {
+      ForEach(1...model.usbPortCount, id: \.self) { port in
+       Text("USB-C port \(port)").tag(port)
+      }
+     }
+    }.labelsHidden().frame(width:170).disabled(model.usbPortCount < 1) }
+    .help("Any USB-C port uses macOS-wide AC/battery detection. Individual ports are listed only when macOS exposes usable controller information.")
+    if model.usbPortCount < 1 {
+     Text("Individual USB-C port detection is unavailable on this Mac; Any USB-C port remains available.")
+      .font(.caption).foregroundStyle(.secondary)
+    } else if usbPort > model.usbPortCount {
+     Text("The previously selected USB-C controller is not present on this Mac. Choose Any USB-C port or an available port.")
+      .font(.caption).foregroundStyle(.orange)
+    }
     HStack(spacing:8) {
      Text("Grace period")
      Spacer()
@@ -104,7 +114,7 @@ struct PowerGuardMenu:View {
       applying=false;power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection
      }
     } label:{if applying{ProgressView().controlSize(.small)}else{Text("Apply settings")}}
-     .buttonStyle(.borderedProminent).disabled(applying || !loaded)
+     .buttonStyle(.borderedProminent).disabled(applying || !loaded || (usbPort != 0 && (model.usbPortCount < 1 || usbPort > model.usbPortCount)))
    }else{
     Text(model.errorMessage ?? "The privileged service could not be reached.")
      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
