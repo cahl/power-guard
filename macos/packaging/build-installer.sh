@@ -27,5 +27,18 @@ install -m 0644 "$PACKAGING/cloud.eth0.powerguard.agent.plist" "$R/Library/Launc
 install -m 0755 "$PACKAGING/uninstall.sh" "$R/Library/Application Support/Power Guard/uninstall.sh"
 ditto "$OUT/Power Guard.app" "$R/Applications/Power Guard.app"
 mkdir -p "$S"; cp -R "$PACKAGING/scripts/." "$S/"; chmod 0755 "$S/preinstall" "$S/postinstall"
-pkgbuild --root "$R" --scripts "$S" --identifier "$ID" --version "$PV" --install-location / --ownership recommended "$PKG"
+
+# Prevent Installer from relocating the app bundle to a previously registered
+# copy (for example, the build tree). Power Guard must live at /Applications.
+COMPONENTS="$WORK/components.plist"
+/usr/bin/pkgbuild --analyze --root "$R" "$COMPONENTS"
+/usr/libexec/PlistBuddy -c "Set :0:BundleIsRelocatable false" "$COMPONENTS"
+APP_BUNDLE_PATH="$(/usr/libexec/PlistBuddy -c "Print :0:RootRelativeBundlePath" "$COMPONENTS")"
+[ "$APP_BUNDLE_PATH" = "Applications/Power Guard.app" ] || {
+ echo "Unexpected app bundle path in component metadata: $APP_BUNDLE_PATH" >&2
+ exit 1
+}
+echo "App bundle installation path locked to /Applications (non-relocatable)."
+
+pkgbuild --root "$R" --component-plist "$COMPONENTS" --scripts "$S" --identifier "$ID" --version "$PV" --install-location / --ownership recommended "$PKG"
 echo "Built unsigned macOS installer: $PKG (version $PV)"
