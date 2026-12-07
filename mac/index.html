@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Power Guard for macOS is an experimental menu-bar utility for laptop power-disconnect and lid-close protection.">
+  <title>Power Guard for macOS — Experimental preview</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1220; --surface: #111c2d; --surface-2: #172438;
+      --text: #edf3fb; --muted: #a9b8cb; --line: rgba(190,210,235,.14);
+      --green: #5ce0a0; --blue: #83b9ff;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      scroll-behavior: smooth;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: radial-gradient(ellipse at 75% -10%,rgba(68,130,205,.2),transparent 42rem),radial-gradient(ellipse at 0% 25%,rgba(49,174,124,.10),transparent 34rem),var(--bg); color: var(--text); line-height: 1.65; }
+    a { color: var(--blue); text-decoration: none; } a:hover { color: #b7d5ff; text-decoration: underline; }
+    .wrap { width: min(1080px,calc(100% - 40px)); margin: 0 auto; }
+    header { border-bottom: 1px solid var(--line); background: rgba(11,18,32,.78); backdrop-filter: blur(14px); position: sticky; top: 0; z-index: 5; }
+    .nav { min-height: 68px; display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .brand { display:inline-flex; align-items:center; gap:11px; color:var(--text); font-weight:750; letter-spacing:-.03em; font-size:1.12rem; }
+    .brand:hover { text-decoration:none; } .shield { width:31px; height:35px; display:block; }
+    .navlinks { display:flex; align-items:center; gap:22px; font-size:.9rem; } .navlinks a { color:var(--muted); } .navlinks a:hover { color:var(--text); text-decoration:none; }
+    .button { display:inline-flex; align-items:center; justify-content:center; padding:11px 17px; border-radius:9px; font-weight:700; color:#07170f; background:var(--green); border:1px solid transparent; }
+    .button:hover { color:#07170f; background:#83efb8; text-decoration:none; }
+    .button.secondary { color:var(--text); background:rgba(255,255,255,.04); border-color:var(--line); }
+    .hero { padding:88px 0 76px; } .eyebrow { color:var(--green); text-transform:uppercase; letter-spacing:.16em; font-size:.76rem; font-weight:800; }
+    h1 { max-width:800px; margin:16px 0 20px; font-size:clamp(2.7rem,7vw,5.2rem); line-height:1.04; letter-spacing:-.065em; }
+    h1 span { color:var(--green); } .lead { max-width:740px; color:var(--muted); font-size:clamp(1.08rem,2vw,1.25rem); }
+    .hero-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:30px; }
+    .notice { margin-top:34px; padding:18px 20px; border:1px solid rgba(255,190,90,.28); border-left:3px solid #e8b35c; border-radius:0 12px 12px 0; background:rgba(232,179,92,.07); color:var(--muted); }
+    .notice strong { color:var(--text); }
+    .status-card { margin-top:34px; padding:22px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,rgba(23,36,56,.94),rgba(15,26,42,.92)); display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
+    .status-item { display:flex; align-items:flex-start; gap:12px; } .dot { width:10px; height:10px; margin-top:7px; border-radius:50%; flex:0 0 auto; background:var(--green); box-shadow:0 0 16px rgba(92,224,160,.45); }
+    .status-item strong { display:block; font-size:.94rem; } .status-item small { color:var(--muted); display:block; line-height:1.45; margin-top:3px; }
+    section { padding:68px 0; border-top:1px solid var(--line); } .section-head { max-width:720px; margin-bottom:30px; }
+    h2 { font-size:clamp(1.8rem,4vw,2.6rem); letter-spacing:-.045em; line-height:1.15; margin:0 0 12px; } h3 { margin:0 0 8px; font-size:1.08rem; }
+    .section-head p,.muted { color:var(--muted); }
+    .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+    .card { padding:22px; border:1px solid var(--line); border-radius:13px; background:rgba(17,28,45,.76); }
+    .card p { color:var(--muted); margin:0; font-size:.94rem; }
+    .icon { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:rgba(92,224,160,.1); margin-bottom:16px; font-size:1.15rem; font-weight:800; }
+    .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; counter-reset:steps; }
+    .step { counter-increment:steps; padding:22px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
+    .step:before { content:"0" counter(steps); display:block; color:var(--green); font-size:.8rem; font-weight:800; letter-spacing:.12em; margin-bottom:13px; }
+    .step p { margin:0; color:var(--muted); font-size:.94rem; }
+    .note { padding:15px 17px; border-left:3px solid var(--green); background:rgba(92,224,160,.07); border-radius:0 8px 8px 0; color:var(--muted); font-size:.9rem; margin-top:18px; }
+    .note strong { color:var(--text); }
+    .cta { padding:34px; border:1px solid rgba(92,224,160,.25); border-radius:16px; background:linear-gradient(120deg,rgba(24,65,53,.65),rgba(17,28,45,.9)); display:flex; align-items:center; justify-content:space-between; gap:24px; }
+    .cta p { margin:7px 0 0; color:var(--muted); }
+    footer { border-top:1px solid var(--line); padding:28px 0 42px; color:var(--muted); font-size:.86rem; }
+    .footer-inner { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+    @media(max-width:760px) {
+      .navlinks { gap:12px; } .navlinks a:not(.button) { display:none; }
+      .hero { padding:64px 0 54px; } .status-card,.grid,.steps { grid-template-columns:1fr; }
+      section { padding:52px 0; } .cta { align-items:flex-start; flex-direction:column; padding:25px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="/" aria-label="Power Guard home"><img class="shield" src="/power-guard.svg" alt=""> Power Guard</a>
+      <nav class="navlinks" aria-label="Main navigation">
+        <a href="/">Linux</a>
+        <a href="#features">Features</a>
+        <a href="#testing">Testing</a>
+        <a href="#status">Development status</a>
+        <a class="button" href="https://github.com/cahl/power-guard/pull/26">Development PR ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div class="eyebrow">macOS · Experimental development</div>
+      <h1>A little peace of mind.<br><span>Now exploring the Mac.</span></h1>
+      <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from the selected USB-C input and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
+      <div class="hero-actions">
+        <a class="button" href="#features">Explore the macOS work ↓</a>
+        <a class="button secondary" href="https://github.com/cahl/power-guard/tree/feature/macos-foundation/macos">Browse macOS source ↗</a>
+      </div>
+      <div class="notice"><strong>Development preview — not a release.</strong> The macOS implementation is being developed and tested separately. It is not currently offered as a supported download, and there is no public macOS installer or release. Linux remains the primary supported Power Guard platform.</div>
+      <div class="status-card" aria-label="macOS development highlights">
+        <div class="status-item"><span class="dot"></span><div><strong>Native menu-bar app</strong><small>SwiftUI interface, with no Dock icon.</small></div></div>
+        <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
+        <div class="status-item"><span class="dot"></span><div><strong>Independent protection engine</strong><small>Runs as a LaunchDaemon, separately from the UI.</small></div></div>
+      </div>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">What is being built</div>
+          <h2>Mac-native protection. Familiar control.</h2>
+          <p>The macOS work follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle.</p>
+        </div>
+        <div class="grid">
+          <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any USB-C power input or select an individually detected controller. Per-port selection avoids treating power on another port as power on the selected port.</p></article>
+          <article class="card"><div class="icon">◷</div><h3>Configurable grace period</h3><p>When the selected input disconnects, a countdown begins. Reconnecting that input cancels the countdown.</p></article>
+          <article class="card"><div class="icon">⌑</div><h3>Physical lid protection</h3><p>Detect physical lid closure separately from ordinary Apple menu Sleep on the tested Mac model.</p></article>
+          <article class="card"><div class="icon">▣</div><h3>Native menu-bar controls</h3><p>Enable power and lid protection independently, select a power input, and configure the grace period from a SwiftUI menu-bar app.</p></article>
+          <article class="card"><div class="icon">◈</div><h3>Background service</h3><p>The privileged engine runs as a LaunchDaemon. Quitting the menu-bar app does not stop the protection engine.</p></article>
+          <article class="card"><div class="icon">⌘</div><h3>Constrained privileged interface</h3><p>The app communicates through a dedicated XPC service and a fixed-purpose control client, rather than running arbitrary privileged commands.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section id="testing">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">Hardware validation</div>
+          <h2>Tested on real Mac hardware.</h2>
+          <p>Development and runtime validation so far has been performed on one specific Intel Mac. These results are useful evidence, not a claim of broad macOS compatibility.</p>
+        </div>
+        <div class="steps">
+          <article class="step"><h3>Power and grace period</h3><p>On a MacBook Pro 15-inch 2018, four USB-C controllers were discovered dynamically. Selecting port 1, disconnecting it, and reconnecting it correctly started and cancelled the 50-second grace period.</p></article>
+          <article class="step"><h3>Lid and sleep distinction</h3><p>Physical lid closure was distinguished from Apple menu Sleep. A separately gated test confirmed orderly shutdown on physical lid close; ordinary menu Sleep remained normal.</p></article>
+          <article class="step"><h3>Installer lifecycle</h3><p>Package build and verification, install, upgrade, preference preservation, uninstall, and reinstall have been exercised on the development Mac.</p></article>
+        </div>
+        <div class="note"><strong>Test system:</strong> MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3. Other Intel models, Apple Silicon Macs, and other macOS versions have not yet been validated.</div>
+      </div>
+    </section>
+
+    <section id="status">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">What remains</div>
+          <h2>Experimental today. More work ahead.</h2>
+          <p>The core behaviour is progressing, but several important compatibility, security, and distribution tasks remain before a public macOS release would be appropriate.</p>
+        </div>
+        <div class="grid">
+          <article class="card"><h3>Hardware compatibility</h3><p>Validate the undocumented Apple power-controller and clamshell properties across additional Mac models, Apple Silicon, and macOS versions.</p></article>
+          <article class="card"><h3>Signing and notarization</h3><p>The current development package is unsigned and not notarized. A Developer ID signing and notarization workflow is still required.</p></article>
+          <article class="card"><h3>Release engineering</h3><p>Universal builds, independent macOS CI, release automation, and stronger signed-app identity validation remain future work.</p></article>
+        </div>
+        <div class="note"><strong>Important implementation caveat:</strong> Per-port monitoring currently relies on the undocumented AppleSmartBattery PortControllerInfo property. Lid detection relies on undocumented clamshell-related properties. Apple may change these between hardware or OS releases, so support must be validated rather than assumed.</div>
+        <div class="note"><strong>Security prerequisite:</strong> As with the Linux version, automatic shutdown is not a substitute for full-disk encryption. Use FileVault or an equivalent full-disk encryption solution to protect data at rest. Power Guard does not enable or manage encryption.</div>
+      </div>
+    </section>
+
+    <section>
+      <div class="wrap">
+        <div class="cta">
+          <div><div class="eyebrow">Open source · In development</div><h2 style="margin-top:8px">Follow the macOS work.</h2><p>Review the implementation and development progress on GitHub. No macOS release is available yet.</p></div>
+          <div class="hero-actions" style="margin:0">
+            <a class="button" href="https://github.com/cahl/power-guard/pull/26">View development PR ↗</a>
+            <a class="button secondary" href="/">Linux version ↗</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <span>© Power Guard · macOS experimental preview</span>
+      <span><a href="https://github.com/cahl/power-guard">Source code</a> · <a href="https://github.com/cahl/power-guard/issues">Issues</a> · <a href="/">Linux site</a></span>
+    </div>
+  </footer>
+</body>
+</html>
