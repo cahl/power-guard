@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#101827">
   <link rel="icon" type="image/svg+xml" href="/power-guard.svg">
   <link rel="apple-touch-icon" href="/power-guard.svg">
-  <meta name="description" content="Power Guard for macOS is an experimental compliance-focused utility for laptop power-disconnect and lid-close protection.">
+  <meta name="description" content="Power Guard for macOS is an experimental utility for laptop power-disconnect and lid-close protection.">
   <title>Power Guard for macOS — Experimental preview</title>
   <style>
     :root {
@@ -98,7 +98,7 @@
         <div class="section-head">
           <div class="eyebrow">What is being built</div>
           <h2>Mac-native protection. Familiar control.</h2>
-          <p>The macOS work follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle. It is driven by a practical compliance need: organisations need a demonstrable way to ensure laptops are shut down while being transported, rather than relying solely on reminders or policy. The alpha is intended to gather real-world compatibility reports, including failures, from users with Macs we cannot test ourselves.</p>
+          <p>The macOS edition follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle. The alpha is intended to gather real-world compatibility reports, including failures, from users with Macs we cannot test ourselves.</p>
         </div>
         <div class="grid">
           <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any USB-C power input or select an individually detected controller. Per-port selection avoids treating power on another port as power on the selected port.</p></article>
@@ -107,7 +107,7 @@
           <article class="card"><div class="icon">▣</div><h3>Native menu-bar controls</h3><p>Enable power and lid protection independently, select a power input, and configure the grace period from a SwiftUI menu-bar app.</p></article>
           <article class="card"><div class="icon">◈</div><h3>Background service</h3><p>The privileged engine runs as a LaunchDaemon. Quitting the menu-bar app does not stop the protection engine.</p></article>
           <article class="card"><div class="icon">⌘</div><h3>Constrained privileged interface</h3><p>The app communicates through a dedicated XPC service and a fixed-purpose control client, rather than running arbitrary privileged commands.</p></article>
-          <article class="card"><div class="icon">✓</div><h3>Compliance-driven purpose</h3><p>Designed to address a practical audit question: how an organisation technically enforces laptop shutdown while devices are being moved. Power Guard can support an operational control, but is not a certification or guarantee of ISO 27001, HDS 2.0, or any other compliance framework.</p></article>
+          
         </div>
       </div>
     </section>
