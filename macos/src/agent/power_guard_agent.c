@@ -379,7 +379,7 @@ int main(int argc, char **argv) {
     }
     CFRunLoopAddTimer(CFRunLoopGetMain(), guard.maintenance_timer, kCFRunLoopDefaultMode);
 
-    power_guard_xpc_start();
+    if (!guard.diagnostic_mode) power_guard_xpc_start();
     syslog(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
            guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
     CFRunLoopRun();
