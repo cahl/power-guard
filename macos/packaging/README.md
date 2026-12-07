@@ -22,7 +22,7 @@ Fresh installs default both protections off and grace to 15 seconds. Upgrades pr
 
 ## XPC security boundary
 
-The unprivileged app invokes a fixed-purpose control client. The daemon exposes only status and typed settings operations, validates both booleans and grace range 1–3600, verifies the peer EUID against the active console user's UID, and writes only the supported keys. It has no shell, arbitrary file-write, arbitrary preferences, or shutdown operation. Any process running as the active console user can issue the same constrained requests; signed-app identity checks are deferred until Developer ID signing is available.
+The unprivileged app invokes a fixed-purpose control client. The daemon exposes only status and typed settings operations, validates both booleans, grace range 1–3600, and a USB-C controller selection against the controller count detected on the current Mac. The controller count is exposed to the UI dynamically; if per-port data is unavailable, Any USB-C port remains selectable. The endpoint verifies the peer EUID against the active console user's UID and writes only the supported keys. It has no shell, arbitrary file-write, arbitrary preferences, or shutdown operation. Any process running as the active console user can issue the same constrained requests; signed-app identity checks are deferred until Developer ID signing is available.
 
 ## Service and logs
 
@@ -45,4 +45,4 @@ The uninstaller unloads the daemon before removing the engine, XPC client, app b
 
 Keep both protections disabled during install/upgrade/uninstall tests. Test GUI status, independent toggles, grace updates, persistence after reopening, and that quitting the UI leaves the daemon running.
 
-The package/app are unsigned, not notarized, architecture-native, and for controlled development only. The app requires macOS 13+. The XPC interface is user-scoped to the active console UID, not signed-app identity. Lid detection relies on undocumented clamshell properties; broader compatibility is not established.
+The package/app are unsigned, not notarized, architecture-native, and for controlled development only. The app requires macOS 13+. The XPC interface is user-scoped to the active console UID, not signed-app identity. Lid detection relies on undocumented clamshell properties, and per-port USB-C monitoring relies on the undocumented AppleSmartBattery PortControllerInfo property. Broader compatibility is not established; validate per-port behaviour in diagnostic mode on each Mac family before enabling real protection.
