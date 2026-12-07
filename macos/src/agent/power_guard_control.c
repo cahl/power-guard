@@ -19,6 +19,11 @@ int main(int argc,char **argv){
  xpc_connection_t c=xpc_connection_create_mach_service(SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
  if(!c){fprintf(stderr,"Power Guard XPC service unavailable.\n");xpc_release(req);return 1;}
  xpc_connection_set_event_handler(c, ^(xpc_object_t event) {
+  if (event == XPC_ERROR_CONNECTION_INVALID) {
+   /* Expected: the synchronous request has completed and this client cancels
+      its one-shot connection before exiting. */
+   return;
+  }
   if (xpc_get_type(event) == XPC_TYPE_ERROR) {
    const char *description = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION);
    fprintf(stderr, "Power Guard XPC connection error: %s\\n",
