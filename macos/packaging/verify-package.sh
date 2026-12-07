@@ -22,7 +22,8 @@ for f in \
 done
 while IFS= read -r f; do
  case "$f" in
- .|./Library|./Library/PrivilegedHelperTools|./Library/LaunchDaemons|./Library/Application\\ Support|./Library/Application\\ Support/Power\\ Guard|./Applications|./Applications/Power\\ Guard.app|./Applications/Power\\ Guard.app/Contents|./Applications/Power\\ Guard.app/Contents/MacOS) ;;
+ .|./Library|./Library/PrivilegedHelperTools|./Library/LaunchDaemons|./Applications|./Applications/Power\\ Guard.app|./Applications/Power\\ Guard.app/Contents|./Applications/Power\\ Guard.app/Contents/MacOS) ;;
+ "./Library/Application Support"|"./Library/Application Support/Power Guard") ;;
  "./Library/PrivilegedHelperTools/cloud.eth0.powerguard.agent"|"./Library/LaunchDaemons/cloud.eth0.powerguard.agent.plist"|"./Library/Application Support/Power Guard/uninstall.sh"|"./Library/Application Support/Power Guard/power_guardctl"|"./Applications/Power Guard.app/Contents/Info.plist"|"./Applications/Power Guard.app/Contents/MacOS/PowerGuard") ;;
  *) echo "Unexpected payload entry: $f" >&2; exit 1 ;;
  esac
