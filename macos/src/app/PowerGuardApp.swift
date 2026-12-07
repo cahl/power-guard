@@ -88,7 +88,7 @@ struct PowerGuardMenu:View {
        Text("USB-C port \(port)").tag(port)
       }
      }
-    }.labelsHidden().frame(width:170).disabled(model.usbPortCount < 1) }
+    }.labelsHidden().frame(width:170) }
     .help("Any USB-C port uses macOS-wide AC/battery detection. Individual ports are listed only when macOS exposes usable controller information.")
     if model.usbPortCount < 1 {
      Text("Individual USB-C port detection is unavailable on this Mac; Any USB-C port remains available.")
