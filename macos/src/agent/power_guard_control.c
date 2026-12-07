@@ -20,8 +20,9 @@ int main(int argc,char **argv){
  if(!c){fprintf(stderr,"Power Guard XPC service unavailable.\n");xpc_release(req);return 1;}
  xpc_connection_set_event_handler(c, ^(xpc_object_t event) {
   if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+   const char *description = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION);
    fprintf(stderr, "Power Guard XPC connection error: %s\\n",
-           xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION) ?: "unknown");
+           description ? description : "unknown");
   }
  });
  xpc_connection_activate(c);
