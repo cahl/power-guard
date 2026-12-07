@@ -6,7 +6,9 @@ The macOS implementation is independent from Linux application code, services, p
 
 ## Why Power Guard exists
 
-Power Guard addresses a practical operational compliance question: how does an organisation ensure laptops are shut down while being transported, rather than relying only on reminders or written policy? It is intended to provide a technical control that can support an organisation's wider control framework and audit evidence. It does not by itself establish or guarantee compliance with ISO 27001, HDS 2.0, or any other standard; organisations remain responsible for their policies, risk assessment, encryption, physical security, and validation.
+Power Guard is designed for practical situations where a laptop could be left powered on after an unexpected loss of external power—for example, if someone pulls its charger and closes it in a public café—or when it needs to be shut down before being transported. Automatically shutting down after configured power-removal or lid-close events adds a useful safeguard alongside full-disk encryption, physical security, and organisational procedures.
+
+Power Guard can support an organisation's wider security and operational controls, but it does not by itself guarantee compliance or replace appropriate policies, risk assessment, encryption, physical security, and validation.
 
 ## Tested foundation
 
@@ -68,7 +70,7 @@ Preferences are preserved by default. To explicitly remove them, use --purge-pre
 - Lid and per-port detection use undocumented Apple properties and may not work consistently across Mac models or OS releases.
 - The package is unsigned and not notarized; users must explicitly approve installation through macOS security controls.
 - The XPC interface is restricted to the active console user but does not authenticate a signed app identity.
-- This is an experimental compliance aid, not a guarantee of compliance or a substitute for organisational policy, encryption, or physical security.
+- This is an experimental operational safeguard, not a guarantee of compliance or a substitute for organisational policy, encryption, or physical security.
 
 Please report the Mac model, chip, macOS version, what works, and what does not in GitHub Issues. Include relevant diagnostic logs with personal information removed.
 
