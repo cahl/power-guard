@@ -18,7 +18,14 @@ int main(int argc,char **argv){
  }else{usage(argv[0]);xpc_release(req);return 1;}
  xpc_connection_t c=xpc_connection_create_mach_service(SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
  if(!c){fprintf(stderr,"Power Guard XPC service unavailable.\n");xpc_release(req);return 1;}
- xpc_connection_resume(c);xpc_object_t r=xpc_connection_send_message_with_reply_sync(c,req);
+ xpc_connection_set_event_handler(c, ^(xpc_object_t event) {
+  if (xpc_get_type(event) == XPC_TYPE_ERROR) {
+   fprintf(stderr, "Power Guard XPC connection error: %s\\n",
+           xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION) ?: "unknown");
+  }
+ });
+ xpc_connection_activate(c);
+ xpc_object_t r=xpc_connection_send_message_with_reply_sync(c,req);
  xpc_connection_cancel(c);xpc_release(c);xpc_release(req);
  if(!r||xpc_get_type(r)==XPC_TYPE_ERROR){if(r)xpc_release(r);fprintf(stderr,"No response from Power Guard service.\n");return 1;}
  if(!xpc_dictionary_get_bool(r,"ok")){const char *e=xpc_dictionary_get_string(r,"error");fprintf(stderr,"Power Guard request rejected: %s\n",e?e:"unknown");xpc_release(r);return 1;}
