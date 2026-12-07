@@ -40,10 +40,17 @@ jobs:
       - name: Verify package and architecture slices
         run: |
           bash macos/packaging/verify-package.sh
-          lipo -archs "macos/build/power_guard_agent"
-          lipo -archs "macos/build/power_guardctl"
-          lipo -archs "macos/build/Power Guard.app/Contents/MacOS/PowerGuard"
-          pkgutil --check-signature macos/build/PowerGuard-macOS-*.pkg || true
+          for BIN in \
+            "macos/build/power_guard_agent" \
+            "macos/build/power_guardctl" \
+            "macos/build/Power Guard.app/Contents/MacOS/PowerGuard"; do
+            ARCHS="$(lipo -archs "$BIN")"
+            echo "$BIN: $ARCHS"
+            case "$ARCHS" in
+              *x86_64*arm64*|*arm64*x86_64*) ;;
+              *) echo "Missing universal architecture slices in $BIN: $ARCHS" >&2; exit 1 ;;
+            esac
+          done
 
       - name: Upload unsigned alpha package
         uses: actions/upload-artifact@v4
