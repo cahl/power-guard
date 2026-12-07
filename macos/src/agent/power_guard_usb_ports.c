@@ -2,40 +2,68 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
 
-/*
- * AppleSmartBattery's PortControllerInfo is an undocumented IOKit property.
- * Selection values: 1..4 correspond to controller indices 0..3.
- * Return -1 when the registry data is unavailable or malformed.
- */
-int power_guard_usb_port_powered(int selection) {
-    if (selection < 1 || selection > 4) return -1;
+#define MAX_USB_PORT_CONTROLLERS 64
+
+static CFArrayRef copy_port_controllers(void) {
     io_service_t battery = IOServiceGetMatchingService(
         kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"));
-    if (battery == IO_OBJECT_NULL) return -1;
+    if (battery == IO_OBJECT_NULL) return NULL;
 
     CFTypeRef value = IORegistryEntryCreateCFProperty(
         battery, CFSTR("PortControllerInfo"), kCFAllocatorDefault, 0);
     IOObjectRelease(battery);
     if (value == NULL || CFGetTypeID(value) != CFArrayGetTypeID()) {
         if (value != NULL) CFRelease(value);
-        return -1;
+        return NULL;
     }
 
     CFArrayRef controllers = (CFArrayRef)value;
-    CFIndex index = (CFIndex)(selection - 1);
-    int result = -1;
-    if (CFArrayGetCount(controllers) > index) {
-        CFTypeRef item = CFArrayGetValueAtIndex(controllers, index);
-        if (item != NULL && CFGetTypeID(item) == CFDictionaryGetTypeID()) {
-            CFTypeRef maximum = CFDictionaryGetValue(
-                (CFDictionaryRef)item, CFSTR("PortControllerMaxPower"));
-            if (maximum != NULL && CFGetTypeID(maximum) == CFNumberGetTypeID()) {
-                int milliwatts = 0;
-                if (CFNumberGetValue((CFNumberRef)maximum, kCFNumberIntType, &milliwatts))
-                    result = milliwatts > 0 ? 1 : 0;
-            }
+    CFIndex count = CFArrayGetCount(controllers);
+    if (count < 1 || count > MAX_USB_PORT_CONTROLLERS) {
+        CFRelease(controllers);
+        return NULL;
+    }
+
+    /* Reject malformed arrays as a whole; never guess at a partial mapping. */
+    for (CFIndex i = 0; i < count; ++i) {
+        CFTypeRef item = CFArrayGetValueAtIndex(controllers, i);
+        if (item == NULL || CFGetTypeID(item) != CFDictionaryGetTypeID()) {
+            CFRelease(controllers);
+            return NULL;
+        }
+        CFTypeRef maximum = CFDictionaryGetValue(
+            (CFDictionaryRef)item, CFSTR("PortControllerMaxPower"));
+        if (maximum == NULL || CFGetTypeID(maximum) != CFNumberGetTypeID()) {
+            CFRelease(controllers);
+            return NULL;
         }
     }
-    CFRelease(value);
+    return controllers;
+}
+
+int power_guard_usb_port_count(void) {
+    CFArrayRef controllers = copy_port_controllers();
+    if (controllers == NULL) return -1;
+    CFIndex count = CFArrayGetCount(controllers);
+    CFRelease(controllers);
+    return (int)count;
+}
+
+int power_guard_usb_port_powered(int selection) {
+    if (selection < 1) return -1;
+    CFArrayRef controllers = copy_port_controllers();
+    if (controllers == NULL) return -1;
+
+    CFIndex index = (CFIndex)(selection - 1);
+    int result = -1;
+    if (index < CFArrayGetCount(controllers)) {
+        CFTypeRef item = CFArrayGetValueAtIndex(controllers, index);
+        CFTypeRef maximum = CFDictionaryGetValue(
+            (CFDictionaryRef)item, CFSTR("PortControllerMaxPower"));
+        int milliwatts = 0;
+        if (CFNumberGetValue((CFNumberRef)maximum, kCFNumberIntType, &milliwatts))
+            result = milliwatts > 0 ? 1 : 0;
+    }
+    CFRelease(controllers);
     return result;
 }
