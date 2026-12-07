@@ -76,14 +76,14 @@
 
   <main>
     <div class="wrap hero">
-      <div class="eyebrow">macOS · Experimental development</div>
+      <div class="eyebrow">macOS · Experimental alpha</div>
       <h1>A little peace of mind.<br><span>Now exploring the Mac.</span></h1>
       <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from the selected USB-C input and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
       <div class="hero-actions">
         <a class="button" href="#features">Explore the macOS work ↓</a>
         <a class="button secondary" href="https://github.com/cahl/power-guard/tree/feature/macos-foundation/macos">Browse macOS source ↗</a>
       </div>
-      <div class="notice"><strong>Development preview — not a release.</strong> The macOS implementation is being developed and tested separately. It is not currently offered as a supported download, and there is no public macOS installer or release. Linux remains the primary supported Power Guard platform.</div>
+      <div class="notice"><strong>Experimental alpha.</strong> The macOS edition is being prepared for community testing. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs and Apple silicon remain untested. Linux remains the primary established Power Guard platform.</div>
       <div class="status-card" aria-label="macOS development highlights">
         <div class="status-item"><span class="dot"></span><div><strong>Native menu-bar app</strong><small>SwiftUI interface, with no Dock icon.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
@@ -96,7 +96,7 @@
         <div class="section-head">
           <div class="eyebrow">What is being built</div>
           <h2>Mac-native protection. Familiar control.</h2>
-          <p>The macOS work follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle.</p>
+          <p>The macOS work follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle. The alpha is intended to gather real-world compatibility reports, including failures, from users with Macs we cannot test ourselves.</p>
         </div>
         <div class="grid">
           <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any USB-C power input or select an individually detected controller. Per-port selection avoids treating power on another port as power on the selected port.</p></article>
@@ -129,15 +129,16 @@
       <div class="wrap">
         <div class="section-head">
           <div class="eyebrow">What remains</div>
-          <h2>Experimental today. More work ahead.</h2>
-          <p>The core behaviour is progressing, but several important compatibility, security, and distribution tasks remain before a public macOS release would be appropriate.</p>
+          <h2>Alpha testing starts with one known-good Mac.</h2>
+          <p>The core behaviour has been exercised on one Intel Mac. The next step is broader community validation; a universal build does not mean every Mac model has been tested.</p>
         </div>
         <div class="grid">
-          <article class="card"><h3>Hardware compatibility</h3><p>Validate the undocumented Apple power-controller and clamshell properties across additional Mac models, Apple Silicon, and macOS versions.</p></article>
-          <article class="card"><h3>Signing and notarization</h3><p>The current development package is unsigned and not notarized. A Developer ID signing and notarization workflow is still required.</p></article>
-          <article class="card"><h3>Release engineering</h3><p>Universal builds, independent macOS CI, release automation, and stronger signed-app identity validation remain future work.</p></article>
+          <article class="card"><h3>Community hardware testing</h3><p>Other Intel Macs, Apple silicon Macs, and other macOS releases have not yet been validated. Reports from users will establish where the alpha works and where it does not.</p></article>
+          <article class="card"><h3>Unsigned by design</h3><p>The app and installer will remain unsigned and not notarized. No paid Apple Developer account is required; users must explicitly approve the installer in macOS security settings.</p></article>
+          <article class="card"><h3>Universal builds and CI</h3><p>Builds include Intel x86_64 and Apple silicon arm64 slices. Independent macOS CI and a prerelease workflow are being added.</p></article>
         </div>
         <div class="note"><strong>Important implementation caveat:</strong> Per-port monitoring currently relies on the undocumented AppleSmartBattery PortControllerInfo property. Lid detection relies on undocumented clamshell-related properties. Apple may change these between hardware or OS releases, so support must be validated rather than assumed.</div>
+        <div class="note"><strong>Unsigned installation:</strong> The package is intentionally unsigned and not notarized. After attempting to open it, macOS may require approval under System Settings → Privacy &amp; Security → Open Anyway. Depending on macOS version, Control-clicking the package and choosing Open may also be offered. Do not disable Gatekeeper globally; only install a package from the official Power Guard release page that you have chosen to trust.</div>
         <div class="note"><strong>Security prerequisite:</strong> As with the Linux version, automatic shutdown is not a substitute for full-disk encryption. Use FileVault or an equivalent full-disk encryption solution to protect data at rest. Power Guard does not enable or manage encryption.</div>
       </div>
     </section>
@@ -145,7 +146,7 @@
     <section>
       <div class="wrap">
         <div class="cta">
-          <div><div class="eyebrow">Open source · In development</div><h2 style="margin-top:8px">Follow the macOS work.</h2><p>Review the implementation and development progress on GitHub. No macOS release is available yet.</p></div>
+          <div><div class="eyebrow">Open source · In development</div><h2 style="margin-top:8px">Follow the macOS work.</h2><p>Review the implementation and alpha preparation on GitHub. The alpha is intended for community testing; downloads will be linked here when the first prerelease is published.</p></div>
           <div class="hero-actions" style="margin:0">
             <a class="button" href="https://github.com/cahl/power-guard/pull/26">View development PR ↗</a>
             <a class="button secondary" href="/">Linux version ↗</a>
@@ -157,7 +158,7 @@
 
   <footer>
     <div class="wrap footer-inner">
-      <span>© Power Guard · macOS experimental preview</span>
+      <span>© Power Guard · macOS experimental alpha</span>
       <span><a href="https://github.com/cahl/power-guard">Source code</a> · <a href="https://github.com/cahl/power-guard/issues">Issues</a> · <a href="/">Linux site</a></span>
     </div>
   </footer>
