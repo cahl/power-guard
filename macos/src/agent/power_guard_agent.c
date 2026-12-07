@@ -20,6 +20,7 @@
 #include <signal.h>
 
 extern char **environ;
+extern void power_guard_xpc_start(void);
 
 #define PREF_DOMAIN CFSTR("cloud.eth0.powerguard")
 #define DEFAULT_GRACE_SECONDS 15
@@ -378,6 +379,7 @@ int main(int argc, char **argv) {
     }
     CFRunLoopAddTimer(CFRunLoopGetMain(), guard.maintenance_timer, kCFRunLoopDefaultMode);
 
+    power_guard_xpc_start();
     syslog(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
            guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
     CFRunLoopRun();

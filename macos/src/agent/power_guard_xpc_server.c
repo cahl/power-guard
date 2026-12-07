@@ -1,0 +1,81 @@
+#include <CoreFoundation/CoreFoundation.h>
+#include <IOKit/ps/IOPowerSources.h>
+#include <SystemConfiguration/SystemConfiguration.h>
+#include <xpc/xpc.h>
+#include <dispatch/dispatch.h>
+#include <signal.h>
+#include <stdint.h>
+#include <string.h>
+#include <syslog.h>
+#include <unistd.h>
+#define DOMAIN CFSTR("cloud.eth0.powerguard")
+#define SERVICE "cloud.eth0.powerguard.control"
+static bool read_bool(CFStringRef key) {
+ CFPropertyListRef v=CFPreferencesCopyValue(key,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ bool b=false; if(v&&CFGetTypeID(v)==CFBooleanGetTypeID())b=CFBooleanGetValue((CFBooleanRef)v);
+ if(v)CFRelease(v); return b;
+}
+static int64_t read_grace(void) {
+ CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ long n=15; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
+ if(v)CFRelease(v); if(n<1)n=1; if(n>3600)n=3600; return (int64_t)n;
+}
+static const char *source_name(void) {
+ CFTypeRef info=IOPSCopyPowerSourcesInfo(); if(!info)return "Unavailable";
+ CFStringRef s=IOPSGetProvidingPowerSourceType(info); const char *n="Unavailable";
+ if(s&&CFGetTypeID(s)==CFStringGetTypeID()){
+  if(CFStringCompare(s,CFSTR(kIOPMACPowerKey),0)==kCFCompareEqualTo)n="AC Power";
+  else if(CFStringCompare(s,CFSTR(kIOPMBatteryPowerKey),0)==kCFCompareEqualTo)n="Battery Power";
+  else if(CFStringCompare(s,CFSTR(kIOPMUPSPowerKey),0)==kCFCompareEqualTo)n="UPS Power";
+ }
+ CFRelease(info); return n;
+}
+static bool authorized(xpc_connection_t peer) {
+ uid_t uid=0; CFStringRef name=SCDynamicStoreCopyConsoleUser(NULL,&uid,NULL);
+ if(!name)return false; CFRelease(name);
+ return uid!=0&&xpc_connection_get_euid(peer)==uid;
+}
+static void error_reply(xpc_connection_t peer,xpc_object_t req,const char *error) {
+ xpc_object_t r=xpc_dictionary_create_reply(req); if(!r)return;
+ xpc_dictionary_set_bool(r,"ok",false); xpc_dictionary_set_string(r,"error",error);
+ xpc_connection_send_message(peer,r); xpc_release(r);
+}
+static void handle(xpc_connection_t peer,xpc_object_t req) {
+ if(!authorized(peer)){error_reply(peer,req,"not_authorized");syslog(LOG_WARNING,"Rejected control request from uid %u.",(unsigned)xpc_connection_get_euid(peer));return;}
+ const char *cmd=xpc_dictionary_get_string(req,"command");
+ if(!cmd){error_reply(peer,req,"missing_command");return;}
+ if(strcmp(cmd,"status")==0){
+  xpc_object_t r=xpc_dictionary_create_reply(req);if(!r)return;
+  xpc_dictionary_set_bool(r,"ok",true);
+  xpc_dictionary_set_bool(r,"power_enabled",read_bool(CFSTR("PowerProtectionEnabled")));
+  xpc_dictionary_set_bool(r,"lid_enabled",read_bool(CFSTR("LidProtectionEnabled")));
+  xpc_dictionary_set_int64(r,"grace_seconds",read_grace());
+  xpc_dictionary_set_string(r,"power_source",source_name());
+  xpc_connection_send_message(peer,r);xpc_release(r);return;
+ }
+ if(strcmp(cmd,"set_config")!=0){error_reply(peer,req,"unknown_command");return;}
+ xpc_object_t p=xpc_dictionary_get_value(req,"power_enabled"),l=xpc_dictionary_get_value(req,"lid_enabled"),g=xpc_dictionary_get_value(req,"grace_seconds");
+ if(!p||xpc_get_type(p)!=XPC_TYPE_BOOL||!l||xpc_get_type(l)!=XPC_TYPE_BOOL||!g||xpc_get_type(g)!=XPC_TYPE_INT64){error_reply(peer,req,"invalid_settings");return;}
+ int64_t seconds=xpc_dictionary_get_int64(req,"grace_seconds");
+ if(seconds<1||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
+ int n=(int)seconds; CFNumberRef number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&n);
+ if(!number){error_reply(peer,req,"allocation_failed");return;}
+ CFPreferencesSetValue(CFSTR("PowerProtectionEnabled"),xpc_dictionary_get_bool(req,"power_enabled")?kCFBooleanTrue:kCFBooleanFalse,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPreferencesSetValue(CFSTR("LidProtectionEnabled"),xpc_dictionary_get_bool(req,"lid_enabled")?kCFBooleanTrue:kCFBooleanFalse,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPreferencesSetValue(CFSTR("GracePeriodSeconds"),number,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);CFRelease(number);
+ if(!CFPreferencesSynchronize(DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost)){error_reply(peer,req,"preferences_write_failed");return;}
+ (void)kill(getpid(),SIGHUP);
+ xpc_object_t r=xpc_dictionary_create_reply(req);if(r){xpc_dictionary_set_bool(r,"ok",true);xpc_connection_send_message(peer,r);xpc_release(r);}
+ syslog(LOG_NOTICE,"Configuration updated through console-user XPC interface.");
+}
+void power_guard_xpc_start(void) {
+ xpc_connection_t listener=xpc_connection_create_mach_service(SERVICE,dispatch_get_main_queue(),XPC_CONNECTION_MACH_SERVICE_LISTENER);
+ if(!listener){syslog(LOG_ERR,"Could not create XPC control listener; GUI settings unavailable.");return;}
+ xpc_connection_set_event_handler(listener,^(xpc_object_t event){
+  if(xpc_get_type(event)!=XPC_TYPE_CONNECTION)return;
+  xpc_connection_t peer=(xpc_connection_t)event;
+  xpc_connection_set_event_handler(peer,^(xpc_object_t message){if(xpc_get_type(message)==XPC_TYPE_DICTIONARY)handle(peer,message);});
+  xpc_connection_resume(peer);
+ });
+ xpc_connection_resume(listener);syslog(LOG_NOTICE,"Authenticated Power Guard XPC settings service ready.");
+}

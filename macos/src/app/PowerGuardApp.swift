@@ -1,0 +1,109 @@
+import SwiftUI
+import AppKit
+import Foundation
+
+private let controlTool = "/Library/Application Support/Power Guard/power_guardctl"
+
+@MainActor final class PowerGuardModel: ObservableObject {
+ @Published var connected=false
+ @Published var powerEnabled=false
+ @Published var lidEnabled=false
+ @Published var graceSeconds=15
+ @Published var powerSource="Unknown"
+ @Published var errorMessage:String?
+ var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
+ func refresh(completion:(()->Void)?=nil) {
+  run(["status"]) { result in
+   switch result {
+   case .success(let data):
+    guard let d=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],d["ok"] as? Bool == true else {
+     self.connected=false;self.errorMessage="Invalid response from protection service.";completion?();return
+    }
+    self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
+    self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
+    self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
+   case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
+   }
+   completion?()
+  }
+ }
+ func apply(power:Bool,lid:Bool,grace:Int,completion:(()->Void)?=nil) {
+  run(["set",power ? "1":"0",lid ? "1":"0",String(grace)]) { result in
+   switch result {
+   case .success:DispatchQueue.main.asyncAfter(deadline:.now()+0.6){self.refresh(completion:completion)}
+   case .failure(let e):self.errorMessage=e.localizedDescription;completion?()
+   }
+  }
+ }
+ private func run(_ args:[String],completion:@escaping(Result<Data,Error>)->Void) {
+  DispatchQueue.global(qos:.userInitiated).async {
+   let p=Process();p.executableURL=URL(fileURLWithPath:controlTool);p.arguments=args
+   let out=Pipe(),err=Pipe();p.standardOutput=out;p.standardError=err
+   do {
+    try p.run();let data=out.fileHandleForReading.readDataToEndOfFile()
+    let errorData=err.fileHandleForReading.readDataToEndOfFile();p.waitUntilExit()
+    guard p.terminationStatus==0 else {
+     let msg=String(data:errorData,encoding:.utf8)?.trimmingCharacters(in:.whitespacesAndNewlines)
+     throw NSError(domain:"PowerGuardControl",code:Int(p.terminationStatus),
+      userInfo:[NSLocalizedDescriptionKey:msg?.isEmpty == false ? msg!:"Control request failed."])
+    }
+    DispatchQueue.main.async{completion(.success(data))}
+   }catch{DispatchQueue.main.async{completion(.failure(error))}}
+  }
+ }
+}
+struct PowerGuardMenu:View {
+ @ObservedObject var model:PowerGuardModel
+ @State private var power=false
+ @State private var lid=false
+ @State private var grace=15
+ @State private var loaded=false
+ @State private var applying=false
+ var body:some View {
+  VStack(alignment:.leading,spacing:13) {
+   HStack(spacing:9) {
+    Image(systemName:"shield.lefthalf.filled").font(.title2)
+    VStack(alignment:.leading,spacing:2) {
+     Text("Power Guard").font(.headline)
+     Text(model.connected ? "Protection engine connected":"Protection engine unavailable")
+      .font(.caption).foregroundStyle(model.connected ? .secondary:.red)
+    }
+    Spacer();Circle().fill(model.connected ? Color.green:Color.red).frame(width:8,height:8)
+   }
+   if model.connected {
+    Divider()
+    HStack{Text("Power source");Spacer();Text(model.powerSource).foregroundStyle(.secondary)}
+    Divider()
+    Toggle("AC power removal protection",isOn:$power)
+    Toggle("Lid-close protection",isOn:$lid)
+    Stepper(value:$grace,in:1...3600,step:5){
+     HStack{Text("Grace period");Spacer();Text("\(grace) seconds").monospacedDigit().foregroundStyle(.secondary)}
+    }.disabled(!power)
+    Button {
+     applying=true
+     model.apply(power:power,lid:lid,grace:grace){
+      applying=false;power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds
+     }
+    } label:{if applying{ProgressView().controlSize(.small)}else{Text("Apply settings")}}
+     .buttonStyle(.borderedProminent).disabled(applying || !loaded)
+   }else{
+    Text(model.errorMessage ?? "The privileged service could not be reached.")
+     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+   }
+   if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
+   Divider()
+   HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
+  }.padding(16).frame(width:330).onAppear{loadSettings()}
+ }
+ private func loadSettings(){
+  loaded=false
+  model.refresh{power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;loaded=model.connected}
+ }
+}
+@main struct PowerGuardApp:App{
+ @StateObject private var model=PowerGuardModel()
+ var body:some Scene{
+  MenuBarExtra{PowerGuardMenu(model:model)}label:{Image(systemName:model.menuSymbol).symbolRenderingMode(.hierarchical)}
+   .menuBarExtraStyle(.window)
+ }
+}
