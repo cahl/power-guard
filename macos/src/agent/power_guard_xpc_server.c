@@ -8,15 +8,15 @@
 #include <string.h>
 #include <syslog.h>
 #include <unistd.h>
-#define DOMAIN CFSTR("cloud.eth0.powerguard")
+#define POWER_GUARD_PREF_DOMAIN CFSTR("cloud.eth0.powerguard")
 #define SERVICE "cloud.eth0.powerguard.control"
 static bool read_bool(CFStringRef key) {
- CFPropertyListRef v=CFPreferencesCopyValue(key,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPropertyListRef v=CFPreferencesCopyValue(key,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  bool b=false; if(v&&CFGetTypeID(v)==CFBooleanGetTypeID())b=CFBooleanGetValue((CFBooleanRef)v);
  if(v)CFRelease(v); return b;
 }
 static int64_t read_grace(void) {
- CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  long n=15; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
  if(v)CFRelease(v); if(n<1)n=1; if(n>3600)n=3600; return (int64_t)n;
 }
@@ -60,10 +60,10 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  if(seconds<1||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
  int n=(int)seconds; CFNumberRef number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&n);
  if(!number){error_reply(peer,req,"allocation_failed");return;}
- CFPreferencesSetValue(CFSTR("PowerProtectionEnabled"),xpc_dictionary_get_bool(req,"power_enabled")?kCFBooleanTrue:kCFBooleanFalse,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
- CFPreferencesSetValue(CFSTR("LidProtectionEnabled"),xpc_dictionary_get_bool(req,"lid_enabled")?kCFBooleanTrue:kCFBooleanFalse,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
- CFPreferencesSetValue(CFSTR("GracePeriodSeconds"),number,DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);CFRelease(number);
- if(!CFPreferencesSynchronize(DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost)){error_reply(peer,req,"preferences_write_failed");return;}
+ CFPreferencesSetValue(CFSTR("PowerProtectionEnabled"),xpc_dictionary_get_bool(req,"power_enabled")?kCFBooleanTrue:kCFBooleanFalse,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPreferencesSetValue(CFSTR("LidProtectionEnabled"),xpc_dictionary_get_bool(req,"lid_enabled")?kCFBooleanTrue:kCFBooleanFalse,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
+ CFPreferencesSetValue(CFSTR("GracePeriodSeconds"),number,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);CFRelease(number);
+ if(!CFPreferencesSynchronize(POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost)){error_reply(peer,req,"preferences_write_failed");return;}
  (void)kill(getpid(),SIGHUP);
  xpc_object_t r=xpc_dictionary_create_reply(req);if(r){xpc_dictionary_set_bool(r,"ok",true);xpc_connection_send_message(peer,r);xpc_release(r);}
  syslog(LOG_NOTICE,"Configuration updated through console-user XPC interface.");
