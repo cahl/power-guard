@@ -1,0 +1,54 @@
+name: macOS CI
+
+on:
+  pull_request:
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-ci.yml"
+  push:
+    branches:
+      - "feature/macos-foundation"
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-universal:
+    name: Build and verify universal macOS package
+    runs-on: macos-14
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          sw_vers
+          xcodebuild -version
+          clang --version
+
+      - name: Build universal binaries and installer
+        run: bash macos/packaging/build-installer.sh
+
+      - name: Verify package and architecture slices
+        run: |
+          bash macos/packaging/verify-package.sh
+          lipo -archs "macos/build/power_guard_agent"
+          lipo -archs "macos/build/power_guardctl"
+          lipo -archs "macos/build/Power Guard.app/Contents/MacOS/PowerGuard"
+          pkgutil --check-signature macos/build/PowerGuard-macOS-*.pkg || true
+
+      - name: Upload unsigned alpha package
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerGuard-macOS-universal-unsigned
+          path: macos/build/PowerGuard-macOS-*.pkg
+          if-no-files-found: error
+          retention-days: 30
