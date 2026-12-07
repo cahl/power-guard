@@ -8,7 +8,7 @@ Power Guard is Linux-first. Linux is the core product; macOS is optional. All ma
 
 The protection engine runs as a root LaunchDaemon, independently of the UI. The native SwiftUI MenuBarExtra app is installed at /Applications/Power Guard.app; LSUIElement suppresses a Dock icon.
 
-The app invokes an unprivileged fixed-purpose control client. The client communicates with the daemon over cloud.eth0.powerguard.control, an XPC Mach service advertised in the LaunchDaemon plist. The daemon accepts only status and typed settings requests, validates booleans and grace range (1–3600), compares the peer EUID with the active console user's UID using SCDynamicStoreCopyConsoleUser and xpc_connection_get_euid, writes only the three supported system preferences, and requests a run-loop reload.
+The app invokes an unprivileged fixed-purpose control client. The client communicates with the daemon over cloud.eth0.powerguard.control, an XPC Mach service advertised in the LaunchDaemon plist. The daemon accepts only status and typed settings requests, validates booleans and grace range (1–3600), compares the peer EUID with the active console user's UID using SCDynamicStoreCopyConsoleUser and xpc_connection_get_euid, writes only the four supported system preferences, and requests a run-loop reload.
 
 No arbitrary command, path, preference key, or shutdown operation is exposed. This authenticates the active console user, not a particular app binary. Any process running as that user can invoke the same constrained interface. Stronger signed-app identity validation is deferred until a Developer ID signing identity is established.
 
