@@ -2,47 +2,46 @@
 
 Experimental development area. Linux remains the primary and supported Power Guard platform.
 
-The macOS implementation is independent from the Linux application, monitor, service, privileged helper, configuration, package metadata, and release process. See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform boundary and staged development plan.
+The macOS implementation is independent from Linux application code, services, privileged helpers, configuration, package metadata, and releases.
 
-## Development status
+## Tested foundation
 
-Feasibility tests were performed on a MacBook Pro (15-inch, 2018), model MacBookPro15,1, Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17.
+Feasibility/runtime tests were performed on a MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17.
 
-Demonstrated on the test Mac:
-- IOKit power-source state and change notifications.
-- Grace-period start, expiry simulation, and cancellation on AC reconnection.
-- IOKit sleep/wake notifications.
-- Lid close distinguished from Apple menu → Sleep using observed IOPMrootDomain properties.
-- A ten-second delayed sleep acknowledgement for both lid close and ordinary sleep.
-- Explicit shutdown experiment: physical lid close launched `/sbin/shutdown -h now` and powered off the Mac.
-- Ordinary Apple menu → Sleep was acknowledged without launching shutdown; the Mac slept and woke normally.
-- The integrated engine's diagnostic mode honours independent power/lid preferences, detects live preference changes, and blocks shutdown execution.
+The target Mac demonstrated IOKit AC/battery transitions, grace-period start/cancel/reconfiguration, physical lid detection, distinction between lid-close and Apple menu Sleep, orderly shutdown on physical lid close, and normal sleep/wake. Diagnostic mode exercised independent feature toggles while blocking shutdown. Package build, verification, install, upgrade, preference preservation, uninstall, and reinstall lifecycle have passed.
 
-These observations are not a support guarantee. `AppleClamshellState` and `Last Sleep Reason` are undocumented. Other Intel models, Apple Silicon, and other macOS versions remain untested.
+Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason properties. Other Intel models, Apple Silicon, and other macOS releases remain untested.
 
-## Current implementation
+## Native menu-bar app and privileged settings
 
-- `diagnostics/`: non-destructive power-source and sleep/lid diagnostics, plus a separately gated destructive shutdown experiment.
-- `src/agent/power_guard_agent.c`: native protection engine with live configuration polling, SIGHUP reload, clean signal-driven termination, and diagnostic interlock.
-- `src/build-agent.sh`: native engine build script.
-- `packaging/`: root LaunchDaemon, package lifecycle scripts, development installer builder, and uninstaller.
+The package now includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent AC-removal and lid-close protection toggles, a configurable grace period (1–3600 seconds), and current power-source/service status.
 
-Build the engine on macOS:
+The app never writes root-owned preferences or invokes sudo. It uses the unprivileged power_guardctl client and a dedicated XPC Mach service hosted by the root LaunchDaemon. The daemon accepts only status and typed settings requests, validates values, authorizes the active console user's effective UID, writes only the three known preferences, and asks the engine to reload. It exposes no arbitrary command, file-write, preference-key, or shutdown operation. Other processes running as the same active console user can make the same constrained requests; signed-app identity enforcement remains future work.
+
+## Build and install
+
+On macOS with Xcode command-line tools:
 
     bash macos/src/build-agent.sh
-
-Build an unsigned development installer package on macOS:
-
+    bash macos/src/build-control.sh
+    bash macos/src/build-app.sh
     bash macos/packaging/build-installer.sh
+    bash macos/packaging/verify-package.sh
+    sudo installer -pkg macos/build/PowerGuard-macOS-0.1.2.pkg -target /
 
-The package is written under `macos/build/`. See [packaging/README.md](packaging/README.md) for installation, service inspection, logs, upgrade behaviour, and uninstall instructions.
+Open Applications → Power Guard. The engine runs independently as a root LaunchDaemon and remains active when the UI is quit.
 
-The development installer seeds both protections as disabled on a fresh install, preserves existing preferences on upgrade, and bootstraps the root LaunchDaemon. It is not signed or notarized, and the package currently targets the architecture on which it is built. Installation and removal still require controlled runtime validation on the target Mac.
+Inspect and follow logs:
 
-## Independent releases
+    sudo launchctl print system/cloud.eth0.powerguard.agent
+    log stream --style compact --predicate 'process == "power_guard_agent"'
 
-The macOS version has its own VERSION file and must use its own release lifecycle (proposed tag format macos-vX.Y.Z). It must not trigger the Linux v* release workflow. Linux package versions, artifacts, APT repository, and GitHub Pages deployment remain independent.
+## Uninstall
 
-## Still outstanding
+    sudo "/Library/Application Support/Power Guard/uninstall.sh"
 
-The native menu-bar app, supported GUI settings, secure privileged configuration interface, universal Intel/Apple Silicon build, signing, notarization, upgrade/rollback testing, and independent macOS CI/release automation are not implemented. This remains experimental development software, not a public release.
+Preferences are preserved by default. To explicitly remove them, use --purge-preferences.
+
+## Limitations
+
+The package/app are unsigned and not notarized, architecture-native, and for controlled development only. The app requires macOS 13+. Broader Mac compatibility, universal Intel/Apple Silicon builds, signing/notarization, stronger signed-app identity validation, and independent macOS CI/release automation remain outstanding. The new GUI and XPC interface still require interactive runtime validation on the target Mac.
