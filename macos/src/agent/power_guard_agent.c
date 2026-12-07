@@ -205,8 +205,11 @@ static void update_selected_port(void) {
         ? -1 : power_guard_usb_port_powered(guard.usb_port_selection);
     if (state < 0) {
         if (guard.selected_port_state != -1)
-            log_message(LOG_WARNING, "Selected USB-C port state is unavailable; ignoring this sample safely.");
+            log_message(LOG_WARNING, "Selected USB-C port state is unavailable; cancelling any countdown and disarming until the selected port is observed powered again.");
         guard.selected_port_state = -1;
+        guard.armed = false;
+        guard.on_ac = false;
+        cancel_grace_period("Selected USB-C port information became unavailable; grace period cancelled.");
         return;
     }
     if (state == guard.selected_port_state) return;
