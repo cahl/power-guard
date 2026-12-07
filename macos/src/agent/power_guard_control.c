@@ -12,8 +12,11 @@ static void usage(const char *p){fprintf(stderr,"Usage: %s status | set <power:0
 int main(int argc,char **argv){
  if(argc<2){usage(argv[0]);return 1;} xpc_object_t req=xpc_dictionary_create(NULL,NULL,0);
  if(!strcmp(argv[1],"status")&&argc==2)xpc_dictionary_set_string(req,"command","status");
- else if(!strcmp(argv[1],"set")&&argc==6){bool p=false,l=false;int64_t g=0;char *e=NULL;errno=0;long port=strtol(argv[5],&e,10);
-  if(!parse_bool(argv[2],&p)||!parse_bool(argv[3],&l)||!parse_grace(argv[4],&g)||errno||e==argv[5]||*e||port<0||port>64){usage(argv[0]);xpc_release(req);return 1;}
+ else if(!strcmp(argv[1],"set")&&argc==6){bool p=false,l=false;int64_t g=0;
+  bool settings_valid=parse_bool(argv[2],&p)&&parse_bool(argv[3],&l)&&parse_grace(argv[4],&g);
+  char *e=NULL;errno=0;long port=strtol(argv[5],&e,10);
+  bool port_valid=!errno&&e!=argv[5]&&*e=='\\0'&&port>=0&&port<=64;
+  if(!settings_valid||!port_valid){usage(argv[0]);xpc_release(req);return 1;}
   xpc_dictionary_set_string(req,"command","set_config");xpc_dictionary_set_bool(req,"power_enabled",p);xpc_dictionary_set_bool(req,"lid_enabled",l);xpc_dictionary_set_int64(req,"grace_seconds",g);xpc_dictionary_set_int64(req,"usb_port_selection",port);
  }else{usage(argv[0]);xpc_release(req);return 1;}
  xpc_connection_t c=xpc_connection_create_mach_service(SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
