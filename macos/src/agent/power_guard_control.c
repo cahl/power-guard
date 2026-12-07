@@ -12,9 +12,9 @@ static void usage(const char *p){fprintf(stderr,"Usage: %s status | set <power:0
 int main(int argc,char **argv){
  if(argc<2){usage(argv[0]);return 1;} xpc_object_t req=xpc_dictionary_create(NULL,NULL,0);
  if(!strcmp(argv[1],"status")&&argc==2)xpc_dictionary_set_string(req,"command","status");
- else if(!strcmp(argv[1],"set")&&argc==5){bool p=false,l=false;int64_t g=0;
-  if(!parse_bool(argv[2],&p)||!parse_bool(argv[3],&l)||!parse_grace(argv[4],&g)){usage(argv[0]);xpc_release(req);return 1;}
-  xpc_dictionary_set_string(req,"command","set_config");xpc_dictionary_set_bool(req,"power_enabled",p);xpc_dictionary_set_bool(req,"lid_enabled",l);xpc_dictionary_set_int64(req,"grace_seconds",g);
+ else if(!strcmp(argv[1],"set")&&argc==6){bool p=false,l=false;int64_t g=0;char *e=NULL;errno=0;long port=strtol(argv[5],&e,10);
+  if(!parse_bool(argv[2],&p)||!parse_bool(argv[3],&l)||!parse_grace(argv[4],&g)||errno||e==argv[5]||*e||port<0||port>4){usage(argv[0]);xpc_release(req);return 1;}
+  xpc_dictionary_set_string(req,"command","set_config");xpc_dictionary_set_bool(req,"power_enabled",p);xpc_dictionary_set_bool(req,"lid_enabled",l);xpc_dictionary_set_int64(req,"grace_seconds",g);xpc_dictionary_set_int64(req,"usb_port_selection",port);
  }else{usage(argv[0]);xpc_release(req);return 1;}
  xpc_connection_t c=xpc_connection_create_mach_service(SERVICE,NULL,XPC_CONNECTION_MACH_SERVICE_PRIVILEGED);
  if(!c){fprintf(stderr,"Power Guard XPC service unavailable.\n");xpc_release(req);return 1;}
@@ -38,7 +38,7 @@ int main(int argc,char **argv){
  if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
   printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"grace_seconds\":%" PRId64 ",\"power_source\":\"%s\"}\n",
    xpc_dictionary_get_bool(r,"power_enabled")?"true":"false",xpc_dictionary_get_bool(r,"lid_enabled")?"true":"false",
-   xpc_dictionary_get_int64(r,"grace_seconds"),s?s:"Unavailable");
+   xpc_dictionary_get_int64(r,"grace_seconds"),xpc_dictionary_get_int64(r,"usb_port_selection"),s?s:"Unavailable");
  }else puts("{\"ok\":true}");
  xpc_release(r);return 0;
 }
