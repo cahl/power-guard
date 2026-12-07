@@ -26,7 +26,7 @@ int main(int argc,char **argv){
   }
   if (xpc_get_type(event) == XPC_TYPE_ERROR) {
    const char *description = xpc_dictionary_get_string(event, XPC_ERROR_KEY_DESCRIPTION);
-   fprintf(stderr, "Power Guard XPC connection error: %s\\n",
+   fprintf(stderr, "Power Guard XPC connection error: %s\n",
            description ? description : "unknown");
   }
  });
