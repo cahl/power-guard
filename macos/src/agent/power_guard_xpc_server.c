@@ -74,6 +74,7 @@ void power_guard_xpc_start(void) {
  xpc_connection_set_event_handler(listener,^(xpc_object_t event){
   if(xpc_get_type(event)!=XPC_TYPE_CONNECTION)return;
   xpc_connection_t peer=(xpc_connection_t)event;
+  xpc_connection_set_target_queue(peer,dispatch_get_main_queue());
   xpc_connection_set_event_handler(peer,^(xpc_object_t message){if(xpc_get_type(message)==XPC_TYPE_DICTIONARY)handle(peer,message);});
   xpc_connection_resume(peer);
  });
