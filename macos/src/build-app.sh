@@ -1,25 +1,21 @@
 #!/bin/bash
 set -euo pipefail
-ROOT="$(cd "$(dirname "$BASH_SOURCE")/../.." && pwd)"
+ROOT="$(cd "$(dirname "$BASH_SOURCE[0]")/../.." && pwd)"
 OUT="$ROOT/macos/build"
 VERSION="$(tr -d '[:space:]' < "$ROOT/macos/VERSION" | cut -d- -f1)"
 ARCH="$(uname -m)"
 SDK="$(xcrun --show-sdk-path)"
-RESOURCE="$(xcrun clang -print-resource-dir)/include"
 APP="$OUT/Power Guard.app"
 
 [ "$(uname -s)" = "Darwin" ] || { echo "Build the menu-bar app on macOS." >&2; exit 1; }
 mkdir -p "$APP/Contents/MacOS"
 
-# Swift's Clang importer otherwise sees Homebrew's /usr/local/include before
-# the SDK headers. Restrict C header lookup to the selected Apple SDK and the
-# matching Clang resource headers, as the native C targets do.
+# Keep Swift's normal Clang/system-header setup intact. Put the selected
+# Apple SDK headers ahead of third-party default include paths such as
+# /usr/local/include, and clear environment-provided include overrides.
 env -u CPATH -u C_INCLUDE_PATH -u CPLUS_INCLUDE_PATH -u OBJC_INCLUDE_PATH \
  xcrun --sdk macosx swiftc -sdk "$SDK" -O -swift-version 5 -target "$ARCH-apple-macos13.0" \
- -Xcc -nostdinc \
- -Xcc -isystem -Xcc "$SDK/usr/include" \
- -Xcc -isystem -Xcc "$RESOURCE" \
- -Xcc -iframework -Xcc "$SDK/System/Library/Frameworks" \
+ -Xcc -I -Xcc "$SDK/usr/include" \
  "$ROOT/macos/src/app/PowerGuardApp.swift" \
  -framework SwiftUI -framework AppKit -framework Foundation \
  -o "$APP/Contents/MacOS/PowerGuard"
