@@ -86,7 +86,7 @@ static int read_usb_port_selection(void) {
     if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID())
         CFNumberGetValue((CFNumberRef)value, kCFNumberLongType, &selection);
     if (value != NULL) CFRelease(value);
-    if (selection < 0 || selection > 4) selection = 0;
+    if (selection < 0 || selection > 64) selection = 0;
     return (int)selection;
 }
 
@@ -178,7 +178,9 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
     guard.grace_timer = NULL;
     if (owned != NULL) CFRelease(owned);
     if (guard.power_enabled && guard.armed && !guard.on_ac)
-        request_orderly_shutdown("AC power grace period expired; requesting shutdown.");
+        request_orderly_shutdown(guard.usb_port_selection == 0
+            ? "AC power grace period expired; requesting shutdown."
+            : "Selected USB-C port grace period expired; requesting shutdown.");
 }
 
 static void start_grace_period(void) {
@@ -198,7 +200,9 @@ static void start_grace_period(void) {
 
 static void update_selected_port(void) {
     if (guard.usb_port_selection == 0) return;
-    int state = power_guard_usb_port_powered(guard.usb_port_selection);
+    int count = power_guard_usb_port_count();
+    int state = (count < 0 || guard.usb_port_selection > count)
+        ? -1 : power_guard_usb_port_powered(guard.usb_port_selection);
     if (state < 0) {
         if (guard.selected_port_state != -1)
             log_message(LOG_WARNING, "Selected USB-C port state is unavailable; ignoring this sample safely.");
@@ -207,9 +211,8 @@ static void update_selected_port(void) {
     }
     if (state == guard.selected_port_state) return;
     guard.selected_port_state = state;
-    syslog(LOG_NOTICE, "Selected USB-C port %s is now %s.",
-           guard.usb_port_selection == 1 ? "upper-left" : guard.usb_port_selection == 2 ? "lower-left" : guard.usb_port_selection == 3 ? "upper-right" : "lower-right",
-           state ? "powered" : "not powered");
+    syslog(LOG_NOTICE, "Selected USB-C port %d is now %s.",
+           guard.usb_port_selection, state ? "powered" : "not powered");
     if (state) {
         guard.on_ac = true;
         guard.armed = true;
@@ -324,13 +327,15 @@ static void reload_configuration(void) {
             syslog(LOG_NOTICE, "Power-source protection enabled for any port; initial source: %s", source);
         } else {
             guard.selected_port_state = -1;
-            int state = power_guard_usb_port_powered(guard.usb_port_selection);
+            int count = power_guard_usb_port_count();
+            int state = (count < 0 || guard.usb_port_selection > count)
+                ? -1 : power_guard_usb_port_powered(guard.usb_port_selection);
             guard.selected_port_state = state;
             guard.on_ac = state == 1;
             guard.armed = state == 1;
-            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C port %s; initial port state: %s",
-                   guard.usb_port_selection == 1 ? "upper-left" : guard.usb_port_selection == 2 ? "lower-left" : guard.usb_port_selection == 3 ? "upper-right" : "lower-right",
-                   state < 0 ? "unknown" : (state ? "powered" : "not powered"));
+            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C controller %d; initial port state: %s (detected controllers: %d)",
+                   guard.usb_port_selection,
+                   state < 0 ? "unknown/unavailable" : (state ? "powered" : "not powered"), count);
         }
     }
     if (guard.grace_timer != NULL && guard.power_enabled &&
@@ -341,7 +346,7 @@ static void reload_configuration(void) {
     if (was_power_enabled != guard.power_enabled ||
         previous_lid_enabled != guard.lid_enabled ||
         previous_grace != guard.grace_seconds || previous_port != guard.usb_port_selection) {
-        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us usb_port=%d",
+        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us usb_port_selection=%d",
                guard.power_enabled ? "enabled" : "disabled",
                guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds, guard.usb_port_selection);
     }
