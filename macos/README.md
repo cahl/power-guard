@@ -1,0 +1,77 @@
+# Power Guard for macOS
+
+Experimental alpha edition. Linux remains the primary and established Power Guard platform. The macOS edition is being made available for community testing, with no claim of broad hardware compatibility yet.
+
+The macOS implementation is independent from Linux application code, services, privileged helpers, configuration, package metadata, and releases.
+
+## Why Power Guard exists
+
+Power Guard addresses a practical operational compliance question: how does an organisation ensure laptops are shut down while being transported, rather than relying only on reminders or written policy? It is intended to provide a technical control that can support an organisation's wider control framework and audit evidence. It does not by itself establish or guarantee compliance with ISO 27001, HDS 2.0, or any other standard; organisations remain responsible for their policies, risk assessment, encryption, physical security, and validation.
+
+## Tested foundation
+
+Runtime testing so far has been performed on one Mac: MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17.
+
+The target Mac demonstrated AC/battery transitions, grace-period start/cancel/reconfiguration, physical lid detection, distinction between lid-close and Apple menu Sleep, orderly shutdown on physical lid close, and normal sleep/wake. Diagnostic mode exercised independent feature toggles while blocking shutdown. Package build, verification, install, upgrade, preference preservation, uninstall, and reinstall lifecycle have passed.
+
+Per-port USB-C monitoring passed an integrated runtime test: four controllers were discovered dynamically; USB-C port 1 was detected as powered, its disconnection started the configured grace period, and reconnecting it was detected and cancelled the countdown.
+
+**No other Intel Mac, Apple silicon Mac, or other macOS release has yet been validated.** This alpha is being released to broaden hardware testing. Users are encouraged to report successful and unsuccessful results. Compatibility must not be assumed from the universal binary alone.
+
+Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason properties. Per-port USB-C detection depends on the undocumented AppleSmartBattery PortControllerInfo property. These details may change between hardware families or macOS releases.
+
+## Native menu-bar app and privileged settings
+
+The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent power-removal and lid-close protection toggles, a configurable grace period (1–3600 seconds), current power-source/service status, and a power-input selector for Any USB-C port or individually detected USB-C controllers.
+
+The app uses an unprivileged control client and a dedicated XPC Mach service hosted by the root LaunchDaemon. The daemon accepts only status and typed settings requests, validates values, authorizes the active console user's effective UID, writes only supported preferences, and asks the engine to reload. It exposes no arbitrary command, file-write, preference-key, or shutdown operation. Other processes running as the same active console user can make the same constrained requests; signed-app identity enforcement is not part of this unsigned alpha.
+
+## Install the unsigned alpha
+
+The macOS package and app are intentionally **unsigned and not notarized**. This project will not require an Apple Developer ID or paid Apple Developer Program membership.
+
+macOS Gatekeeper may block the installer until you explicitly approve it:
+
+1. Download the macOS package from the official alpha release.
+2. In Finder, Control-click (or right-click) the package and choose **Open**.
+3. If macOS blocks it, open **System Settings → Privacy & Security**, scroll to Security, and use **Open Anyway** for the blocked installer if that option is offered. Confirm the warning.
+4. Run the installer and follow its prompts.
+
+The exact wording and availability of these controls varies by macOS version. **Do not disable Gatekeeper globally.** Only install a package obtained from the official Power Guard release page and that you have chosen to trust. Review the source and verify the published SHA-256 checksum.
+
+The installer requires macOS 13 or later. It installs the app in /Applications and the protection engine as a system LaunchDaemon. Fresh installs leave both protections disabled; configure and verify the settings before relying on the protection.
+
+## Universal builds
+
+The engine, control client, and app are built with both x86_64 and arm64 slices. The package installer is architecture-independent. Universal binaries provide CPU architecture support, not proof that the hardware-specific protection behaviour works on every Mac.
+
+## Build
+
+On macOS with Xcode command-line tools:
+
+    bash macos/src/build-agent.sh
+    bash macos/src/build-control.sh
+    bash macos/src/build-app.sh
+    bash macos/packaging/build-installer.sh
+    bash macos/packaging/verify-package.sh
+
+## Uninstall
+
+    sudo "/Library/Application Support/Power Guard/uninstall.sh"
+
+Preferences are preserved by default. To explicitly remove them, use --purge-preferences.
+
+## Alpha limitations and reporting
+
+- Runtime behaviour has only been validated on one Intel MacBook Pro model.
+- Apple silicon and other Intel models are untested; universal binaries do not establish hardware compatibility.
+- Lid and per-port detection use undocumented Apple properties and may not work consistently across Mac models or OS releases.
+- The package is unsigned and not notarized; users must explicitly approve installation through macOS security controls.
+- The XPC interface is restricted to the active console user but does not authenticate a signed app identity.
+- This is an experimental compliance aid, not a guarantee of compliance or a substitute for organisational policy, encryption, or physical security.
+
+Please report the Mac model, chip, macOS version, what works, and what does not in GitHub Issues. Include relevant diagnostic logs with personal information removed.
+
+Full-disk encryption is strongly recommended (FileVault or equivalent). Power Guard does not enable or manage encryption.
+
+Linux remains the primary established product. macOS versioning, app bundle, LaunchDaemon, configuration, installer, CI, and alpha release lifecycle remain independent from Linux.

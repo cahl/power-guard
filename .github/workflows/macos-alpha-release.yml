@@ -1,0 +1,59 @@
+name: macOS alpha release
+
+on:
+  push:
+    tags:
+      - "macos-v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing macos-v* tag to build and publish as a prerelease
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    name: Build universal package and publish alpha
+    runs-on: macos-15-intel
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Validate alpha tag and version
+        env:
+          REQUESTED_TAG: ${{ github.event.inputs.tag }}
+        run: |
+          TAG="${REQUESTED_TAG:-${GITHUB_REF_NAME}}"
+          VERSION="$(tr -d '[:space:]' < macos/VERSION)"
+          PACKAGE_VERSION="${VERSION%%-*}"
+          if [ "$TAG" != "macos-v$PACKAGE_VERSION" ]; then
+            echo "Tag $TAG must match macos-v$PACKAGE_VERSION from macos/VERSION ($VERSION)." >&2
+            exit 1
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "PACKAGE_VERSION=$PACKAGE_VERSION" >> "$GITHUB_ENV"
+
+      - name: Build universal unsigned installer
+        run: |
+          bash macos/packaging/build-installer.sh
+          bash macos/packaging/verify-package.sh
+          lipo -archs "macos/build/power_guard_agent"
+          lipo -archs "macos/build/power_guardctl"
+          lipo -archs "macos/build/Power Guard.app/Contents/MacOS/PowerGuard"
+          shasum -a 256 macos/build/PowerGuard-macOS-*.pkg > macos/build/SHA256SUMS.txt
+
+      - name: Publish GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            macos/build/PowerGuard-macOS-*.pkg \
+            macos/build/SHA256SUMS.txt \
+            --title "Power Guard for macOS $PACKAGE_VERSION (alpha)" \
+            --prerelease \
+            --notes-file macos/ALPHA-RELEASE-NOTES.md

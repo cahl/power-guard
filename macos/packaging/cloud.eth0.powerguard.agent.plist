@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+<key>Label</key><string>cloud.eth0.powerguard.agent</string>
+<key>ProgramArguments</key><array><string>/Library/PrivilegedHelperTools/cloud.eth0.powerguard.agent</string></array>
+<key>UserName</key><string>root</string><key>GroupName</key><string>wheel</string>
+<key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+<key>ProcessType</key><string>Background</string><key>ThrottleInterval</key><integer>10</integer>
+<key>MachServices</key><dict><key>cloud.eth0.powerguard.control</key><true/></dict>
+</dict></plist>
