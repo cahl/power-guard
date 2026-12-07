@@ -8,7 +8,7 @@
 #define SERVICE "cloud.eth0.powerguard.control"
 static bool parse_bool(const char *s,bool *v){if(!strcmp(s,"0")){*v=false;return true;}if(!strcmp(s,"1")){*v=true;return true;}return false;}
 static bool parse_grace(const char *s,int64_t *v){char *e=NULL;errno=0;long long n=strtoll(s,&e,10);if(errno||e==s||*e||n<1||n>3600)return false;*v=(int64_t)n;return true;}
-static void usage(const char *p){fprintf(stderr,"Usage: %s status | set <power:0|1> <lid:0|1> <grace:1-3600>\n",p);}
+static void usage(const char *p){fprintf(stderr,"Usage: %s status | set <power:0|1> <lid:0|1> <grace:1-3600> <usb-port:0-4>\n",p);}
 int main(int argc,char **argv){
  if(argc<2){usage(argv[0]);return 1;} xpc_object_t req=xpc_dictionary_create(NULL,NULL,0);
  if(!strcmp(argv[1],"status")&&argc==2)xpc_dictionary_set_string(req,"command","status");
@@ -36,7 +36,7 @@ int main(int argc,char **argv){
  if(!r||xpc_get_type(r)==XPC_TYPE_ERROR){if(r)xpc_release(r);fprintf(stderr,"No response from Power Guard service.\n");return 1;}
  if(!xpc_dictionary_get_bool(r,"ok")){const char *e=xpc_dictionary_get_string(r,"error");fprintf(stderr,"Power Guard request rejected: %s\n",e?e:"unknown");xpc_release(r);return 1;}
  if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
-  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"grace_seconds\":%" PRId64 ",\"power_source\":\"%s\"}\n",
+  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"grace_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"power_source\":\"%s\"}\n",
    xpc_dictionary_get_bool(r,"power_enabled")?"true":"false",xpc_dictionary_get_bool(r,"lid_enabled")?"true":"false",
    xpc_dictionary_get_int64(r,"grace_seconds"),xpc_dictionary_get_int64(r,"usb_port_selection"),s?s:"Unavailable");
  }else puts("{\"ok\":true}");
