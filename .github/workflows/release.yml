@@ -173,6 +173,7 @@ jobs:
 
           gpg --batch --armor --export "$fingerprint" > "$repo_dir/public.key"
           cp packaging/apt/index.html "$repo_dir/index.html"
+          install -D -m 0644 packaging/apt/download/linux/index.html "$repo_dir/download/linux/index.html"
           cp packaging/power-guard.svg "$repo_dir/power-guard.svg"
           cp packaging/apt/sitemap.xml "$repo_dir/sitemap.xml"
           cp packaging/apt/robots.txt "$repo_dir/robots.txt"

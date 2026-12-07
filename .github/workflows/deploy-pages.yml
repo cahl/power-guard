@@ -38,6 +38,7 @@ jobs:
           install -D -m 0644 source/packaging/power-guard.svg site/power-guard.svg
           install -m 0644 source/packaging/apt/sitemap.xml site/sitemap.xml
           install -m 0644 source/packaging/apt/robots.txt site/robots.txt
+          install -D -m 0644 source/packaging/apt/download/linux/index.html site/download/linux/index.html
 
       - name: Remove Git metadata from the site artifact
         run: rm -rf site/.git
