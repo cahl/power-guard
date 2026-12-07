@@ -15,7 +15,7 @@ int main(int argc,char **argv){
  else if(!strcmp(argv[1],"set")&&argc==6){bool p=false,l=false;int64_t g=0;
   bool settings_valid=parse_bool(argv[2],&p)&&parse_bool(argv[3],&l)&&parse_grace(argv[4],&g);
   char *e=NULL;errno=0;long port=strtol(argv[5],&e,10);
-  bool port_valid=!errno&&e!=argv[5]&&*e=='\\0'&&port>=0&&port<=64;
+  bool port_valid=!errno&&e!=argv[5]&&*e=='\0'&&port>=0&&port<=64;
   if(!settings_valid||!port_valid){usage(argv[0]);xpc_release(req);return 1;}
   xpc_dictionary_set_string(req,"command","set_config");xpc_dictionary_set_bool(req,"power_enabled",p);xpc_dictionary_set_bool(req,"lid_enabled",l);xpc_dictionary_set_int64(req,"grace_seconds",g);xpc_dictionary_set_int64(req,"usb_port_selection",port);
  }else{usage(argv[0]);xpc_release(req);return 1;}
