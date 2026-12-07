@@ -20,7 +20,7 @@ The menu-bar app and control client are independent of the protection engine. Qu
 
 ## Power and lid behaviour
 
-IOPowerSources notifications detect AC/battery transitions; AC reconnection cancels a grace timer. Power protection remains disarmed if the daemon starts on battery until AC has first been observed. Unknown power-source states are ignored.
+IOPowerSources notifications detect AC/battery transitions in the default Any USB-C port mode; AC reconnection cancels a grace timer. An optional per-port mode reads AppleSmartBattery PortControllerInfo and polls the selected controller for power presence. On the tested MacBookPro15,1, controller indices map to upper-left, lower-left, upper-right, and lower-right ports. This property is undocumented and model-specific; unknown or malformed samples are ignored, never treated as a confirmed disconnection. Power protection remains disarmed at startup until the configured source has first been observed powered.
 
 On the test MacBookPro15,1, IOKit sleep callbacks observed AppleClamshellState=YES and Last Sleep Reason=Clamshell Sleep for physical lid close, versus NO and Software Sleep for Apple menu Sleep. The engine requires both observations to agree. A separately gated experiment confirmed orderly shutdown on that Mac on lid close.
 
