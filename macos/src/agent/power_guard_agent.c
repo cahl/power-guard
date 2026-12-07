@@ -43,7 +43,7 @@ typedef struct {
     bool on_ac;
     bool shutdown_started;
     bool diagnostic_mode;
-    int usb_port_selection; /* 0=any, 1..4=controller index + 1 */
+    int usb_port_selection; /* 0=any, 1..N=detected controller index + 1 */
     int selected_port_state;
     unsigned int grace_seconds;
 } Guard;
