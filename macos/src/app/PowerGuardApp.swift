@@ -21,7 +21,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
-    self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
+    self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0\n    self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
    case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
    }
    completion?()
