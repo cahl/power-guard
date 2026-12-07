@@ -66,7 +66,7 @@ struct PowerGuardMenu:View {
     VStack(alignment:.leading,spacing:2) {
      Text("Power Guard").font(.headline)
      Text(model.connected ? "Protection engine connected":"Protection engine unavailable")
-      .font(.caption).foregroundStyle(model.connected ? .secondary:.red)
+      .font(.caption).foregroundColor(model.connected ? Color.secondary : Color.red)
     }
     Spacer();Circle().fill(model.connected ? Color.green:Color.red).frame(width:8,height:8)
    }
@@ -103,7 +103,7 @@ struct PowerGuardMenu:View {
 @main struct PowerGuardApp:App{
  @StateObject private var model=PowerGuardModel()
  var body:some Scene{
-  MenuBarExtra{PowerGuardMenu(model:model)}label:{Image(systemName:model.menuSymbol).symbolRenderingMode(.hierarchical)}
+  MenuBarExtra { PowerGuardMenu(model: model) } label: { Image(systemName: model.menuSymbol).symbolRenderingMode(.hierarchical) }
    .menuBarExtraStyle(.window)
  }
 }
