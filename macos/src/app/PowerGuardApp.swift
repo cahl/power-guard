@@ -9,6 +9,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var powerEnabled=false
  @Published var lidEnabled=false
  @Published var graceSeconds=15
+ @Published var usbPortSelection=0
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
@@ -21,14 +22,15 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
-    self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0\n    self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
+    self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0
+    self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
    case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
    }
    completion?()
   }
  }
- func apply(power:Bool,lid:Bool,grace:Int,completion:(()->Void)?=nil) {
-  run(["set",power ? "1":"0",lid ? "1":"0",String(grace)]) { result in
+ func apply(power:Bool,lid:Bool,grace:Int,usbPort:Int,completion:(()->Void)?=nil) {
+  run(["set",power ? "1":"0",lid ? "1":"0",String(grace),String(usbPort)]) { result in
    switch result {
    case .success:DispatchQueue.main.asyncAfter(deadline:.now()+0.6){self.refresh(completion:completion)}
    case .failure(let e):self.errorMessage=e.localizedDescription;completion?()
@@ -57,6 +59,7 @@ struct PowerGuardMenu:View {
  @State private var power=false
  @State private var lid=false
  @State private var grace=15
+ @State private var usbPort=0
  @State private var loaded=false
  @State private var applying=false
  var body:some View {
@@ -76,6 +79,14 @@ struct PowerGuardMenu:View {
     Divider()
     Toggle("AC power removal protection",isOn:$power)
     Toggle("Lid-close protection",isOn:$lid)
+    HStack { Text("Power input"); Spacer(); Picker("Power input",selection:$usbPort) {
+     Text("Any USB-C port").tag(0)
+     Text("Upper left").tag(1)
+     Text("Lower left").tag(2)
+     Text("Upper right").tag(3)
+     Text("Lower right").tag(4)
+    }.labelsHidden().frame(width:170) }
+    .help("Choose which USB-C port must provide power. Port mapping was verified on the MacBook Pro 15-inch 2018.")
     HStack(spacing:8) {
      Text("Grace period")
      Spacer()
@@ -89,8 +100,8 @@ struct PowerGuardMenu:View {
     .help("Choose a grace period from 1 to 3600 seconds. This setting can be changed while protection is off.")
     Button {
      applying=true
-     model.apply(power:power,lid:lid,grace:grace){
-      applying=false;power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds
+     model.apply(power:power,lid:lid,grace:grace,usbPort:usbPort){
+      applying=false;power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection
      }
     } label:{if applying{ProgressView().controlSize(.small)}else{Text("Apply settings")}}
      .buttonStyle(.borderedProminent).disabled(applying || !loaded)
@@ -105,7 +116,7 @@ struct PowerGuardMenu:View {
  }
  private func loadSettings(){
   loaded=false
-  model.refresh{power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;loaded=model.connected}
+  model.refresh{power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection;loaded=model.connected}
  }
 }
 @main struct PowerGuardApp:App{
