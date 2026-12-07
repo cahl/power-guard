@@ -14,7 +14,7 @@ mkdir -p "$APP/Contents/MacOS"
 # Apple SDK headers ahead of third-party default include paths such as
 # /usr/local/include, and clear environment-provided include overrides.
 env -u CPATH -u C_INCLUDE_PATH -u CPLUS_INCLUDE_PATH -u OBJC_INCLUDE_PATH \
- xcrun --sdk macosx swiftc -sdk "$SDK" -O -swift-version 5 -target "$ARCH-apple-macos13.0" \
+ xcrun --sdk macosx swiftc -sdk "$SDK" -parse-as-library -O -swift-version 5 -target "$ARCH-apple-macos13.0" \
  -Xcc -I -Xcc "$SDK/usr/include" \
  "$ROOT/macos/src/app/PowerGuardApp.swift" \
  -framework SwiftUI -framework AppKit -framework Foundation \
