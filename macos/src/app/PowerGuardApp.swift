@@ -9,6 +9,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var powerEnabled=false
  @Published var lidEnabled=false
  @Published var graceSeconds=15
+ @Published var graceRemainingSeconds=0
  @Published var usbPortSelection=0
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
@@ -23,6 +24,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
+    self.graceRemainingSeconds=d["grace_remaining_seconds"] as? Int ?? 0
     self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0
     self.usbPortCount=d["usb_port_count"] as? Int ?? -1
     self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
@@ -64,6 +66,7 @@ struct PowerGuardMenu:View {
  @State private var usbPort=0
  @State private var loaded=false
  @State private var applying=false
+ @State private var countdownRefresh:Timer?
  var body:some View {
   VStack(alignment:.leading,spacing:13) {
    HStack(spacing:9) {
@@ -78,6 +81,17 @@ struct PowerGuardMenu:View {
    if model.connected {
     Divider()
     HStack{Text("Power source");Spacer();Text(model.powerSource).foregroundStyle(.secondary)}
+    if model.graceRemainingSeconds > 0 {
+     HStack(spacing:8) {
+      Image(systemName:"hourglass").foregroundStyle(.orange)
+      Text("Shutdown in \\(model.graceRemainingSeconds) seconds")
+       .font(.headline).foregroundStyle(.orange)
+      Spacer()
+     }
+     .padding(10).frame(maxWidth:.infinity,alignment:.leading)
+     .background(Color.orange.opacity(0.10),in:RoundedRectangle(cornerRadius:8))
+     .accessibilityLabel("Shutdown countdown: \\(model.graceRemainingSeconds) seconds remaining")
+    }
     Divider()
     Toggle("AC power removal protection",isOn:$power)
     Toggle("Lid-close protection",isOn:$lid)
@@ -122,7 +136,13 @@ struct PowerGuardMenu:View {
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
-  }.padding(16).frame(width:330).onAppear{loadSettings()}
+  }.padding(16).frame(width:330)
+   .onAppear {
+    loadSettings()
+    countdownRefresh?.invalidate()
+    countdownRefresh=Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in model.refresh()}
+   }
+   .onDisappear { countdownRefresh?.invalidate();countdownRefresh=nil }
  }
  private func loadSettings(){
   loaded=false
