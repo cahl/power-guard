@@ -274,6 +274,66 @@ def set_application_menu_entry(enabled: bool) -> None:
         set_desktop_file(path, enabled)
 
 
+class CountdownWindow(QDialog):
+    """Prominent, non-modal countdown shown while AC shutdown is pending."""
+
+    def __init__(self):
+        super().__init__(None)
+        self.dismissed = False
+        self.setWindowTitle("Power Guard — shutdown countdown")
+        self.setWindowFlags(
+            Qt.WindowType.Window | Qt.WindowType.WindowStaysOnTopHint
+        )
+        self.setMinimumSize(420, 230)
+        self.setWindowModality(Qt.WindowModality.NonModal)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(28, 24, 28, 24)
+        layout.setSpacing(12)
+
+        heading = QLabel("External power disconnected")
+        heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        heading.setStyleSheet("font-size: 17px; font-weight: 600;")
+        layout.addWidget(heading)
+
+        self.remaining_label = QLabel("00:05")
+        self.remaining_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.remaining_label.setStyleSheet(
+            "font-size: 64px; font-weight: 700; color: #d64545;"
+        )
+        layout.addWidget(self.remaining_label)
+
+        explanation = QLabel(
+            "Power Guard will shut down this laptop when the grace period ends. "
+            "Reconnect the monitored power source to cancel."
+        )
+        explanation.setWordWrap(True)
+        explanation.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(explanation)
+
+    def update_remaining(self, seconds: int) -> None:
+        minutes, remainder = divmod(max(0, seconds), 60)
+        self.remaining_label.setText(f"{minutes:02d}:{remainder:02d}")
+        if not self.isVisible() and not self.dismissed:
+            self.show()
+            screen = QApplication.primaryScreen()
+            if screen is not None:
+                frame = self.frameGeometry()
+                frame.moveCenter(screen.availableGeometry().center())
+                self.move(frame.topLeft())
+            self.raise_()
+            self.activateWindow()
+
+    def clear_countdown(self) -> None:
+        self.hide()
+        self.dismissed = False
+
+    def closeEvent(self, event) -> None:
+        # Closing the display never cancels the system shutdown countdown.
+        self.dismissed = True
+        super().closeEvent(event)
+
+
 class SettingsDialog(QDialog):
     def __init__(self, parent: "PowerGuardTray"):
         super().__init__(None)
@@ -339,6 +399,19 @@ class SettingsDialog(QDialog):
         )
         self.grace_period.setValue(configured_grace_period())
         form.addRow("AC disconnect grace period:", self.grace_period)
+
+        self.countdown_display = QComboBox()
+        self.countdown_display.addItem("Large on-screen window", "onscreen")
+        self.countdown_display.addItem("Tray tooltip only", "tooltip")
+        self.countdown_display.addItem("Off", "off")
+        saved_display = self.settings.value("countdown_display", "onscreen")
+        display_index = self.countdown_display.findData(saved_display)
+        self.countdown_display.setCurrentIndex(max(0, display_index))
+        self.countdown_display.setToolTip(
+            "Choose how the remaining AC-disconnect grace period is displayed. "
+            "The countdown and shutdown protection continue regardless of this setting."
+        )
+        form.addRow("Shutdown countdown display:", self.countdown_display)
 
         def update_source_state() -> None:
             selected = (
@@ -470,10 +543,12 @@ class SettingsDialog(QDialog):
         self.settings.setValue("show_tray", self.show_tray.isChecked())
         self.settings.setValue("launch_login", self.launch_login.isChecked())
         self.settings.setValue("menu_entry", self.menu_entry.isChecked())
+        self.settings.setValue("countdown_display", self.countdown_display.currentData())
         self.settings.setValue("menu_entry_choice_made", True)
         set_desktop_file(autostart_file(), self.launch_login.isChecked())
         set_application_menu_entry(self.menu_entry.isChecked())
         self.tray.set_tray_visible(self.show_tray.isChecked())
+        self.tray.set_countdown_display(self.countdown_display.currentData())
         self.tray.refresh()
         self.accept()
 
@@ -506,6 +581,9 @@ class PowerGuardTray:
         # Use our own status artwork rather than a theme icon, whose colour
         # and appearance vary between desktop environments.
         self.icon = QSystemTrayIcon(make_status_icon("unknown"), app)
+        self.service_active = False
+        self.base_tooltip = "Power Guard"
+        self.countdown_window = CountdownWindow()
         self.menu = QMenu()
         self.status_action = QAction("Checking status…", self.menu)
         self.status_action.setEnabled(False)
@@ -549,16 +627,59 @@ class PowerGuardTray:
         self.timer = QTimer()
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
+        self.countdown_timer = QTimer()
+        self.countdown_timer.timeout.connect(self.update_countdown_display)
+        self.countdown_timer.start(250)
         self.refresh()
         self.set_tray_visible(self.settings.value("show_tray", True, type=bool))
 
     def set_tray_visible(self, visible: bool) -> None:
         self.icon.setVisible(bool(visible))
 
+    def set_countdown_display(self, mode: str) -> None:
+        if mode not in {"onscreen", "tooltip", "off"}:
+            mode = "onscreen"
+        self.settings.setValue("countdown_display", mode)
+        self.update_countdown_display()
+
+    def update_countdown_display(self) -> None:
+        """Update the optional desktop presentation from the monitor's status file."""
+        if not self.service_active:
+            self.countdown_window.clear_countdown()
+            self.icon.setToolTip(self.base_tooltip)
+            return
+
+        values = self.read_runtime_values()
+        try:
+            remaining = max(0, min(3600, int(values.get("AC_COUNTDOWN_REMAINING", "0"))))
+        except (TypeError, ValueError):
+            remaining = 0
+
+        mode = self.settings.value("countdown_display", "onscreen")
+        if remaining <= 0:
+            self.countdown_window.clear_countdown()
+            self.icon.setToolTip(self.base_tooltip)
+            return
+
+        minutes, seconds = divmod(remaining, 60)
+        countdown_text = f"{minutes:02d}:{seconds:02d}"
+        if mode == "onscreen":
+            self.countdown_window.update_remaining(remaining)
+        else:
+            self.countdown_window.clear_countdown()
+
+        if mode == "off":
+            self.icon.setToolTip(self.base_tooltip)
+        else:
+            self.icon.setToolTip(
+                f"{self.base_tooltip}; shutdown in {countdown_text}"
+            )
+
     def refresh(self) -> None:
         active_state = systemctl("is-active", SERVICE)
         enabled_state = systemctl("is-enabled", SERVICE)
         active = active_state == "active"
+        self.service_active = active
         enabled = enabled_state == "enabled"
 
         if active:
@@ -602,27 +723,36 @@ class PowerGuardTray:
 
         self.status_action.setText(f"Protection: {state}; {boot}")
         self.icon.setIcon(make_status_icon(icon_state))
-        self.icon.setToolTip(
+        self.base_tooltip = (
             f"Power Guard — {protection}; {boot}; monitored source {power}; "
             f"power-source trigger {trigger_status['ac'].lower()}; "
             f"lid-close trigger {trigger_status['lid'].lower()}"
         )
+        self.update_countdown_display()
         self.start_action.setEnabled(not active)
         self.stop_action.setEnabled(active)
         self.enable_action.setEnabled(enabled_state != "enabled")
         self.disable_action.setEnabled(enabled_state == "enabled")
 
     @staticmethod
-    def read_trigger_status() -> dict[str, str]:
-        """Read the monitor's published runtime trigger states."""
-        result = {"ac": "Unknown", "lid": "Unknown"}
+    def read_runtime_values() -> dict[str, str]:
+        """Read the monitor's atomically published runtime status."""
+        values: dict[str, str] = {}
         try:
-            values = {}
             for line in RUNTIME_STATUS.read_text(encoding="ascii").splitlines():
                 if "=" in line:
                     key, value = line.split("=", 1)
                     values[key] = value
         except (OSError, UnicodeError):
+            return values
+        return values
+
+    @staticmethod
+    def read_trigger_status() -> dict[str, str]:
+        """Read the monitor's published runtime trigger states."""
+        result = {"ac": "Unknown", "lid": "Unknown"}
+        values = PowerGuardTray.read_runtime_values()
+        if not values:
             return result
         result["ac"] = {
             "ARMED": "Armed", "DISARMED": "Disarmed",
