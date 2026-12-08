@@ -20,7 +20,10 @@ lipo -create "$TMP/PowerGuard-x86_64" "$TMP/PowerGuard-arm64" -output "$APP/Cont
 chmod 0755 "$APP/Contents/MacOS/PowerGuard"
 
 # Generate the native Finder, Dock, and Launchpad icon from the Power Guard P-shield artwork.
-xcrun swift "$ROOT/macos/src/app/generate-app-icon.swift" "$APP/Contents/Resources"
+# Match the SDK header configuration used for the app compilation above.
+xcrun --sdk macosx swift -sdk "$SDK" \
+  -Xcc -I -Xcc "$SDK/usr/include" \
+  "$ROOT/macos/src/app/generate-app-icon.swift" "$APP/Contents/Resources"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
