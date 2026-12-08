@@ -2,6 +2,114 @@ import SwiftUI
 import AppKit
 import Foundation
 
+private struct PowerGuardShieldShape: Shape {
+ func path(in rect: CGRect) -> Path {
+  var path = Path()
+  path.move(to: CGPoint(x: rect.midX, y: rect.minY))
+  path.addLine(to: CGPoint(x: rect.maxX * 0.94, y: rect.height * 0.17))
+  path.addLine(to: CGPoint(x: rect.maxX * 0.94, y: rect.height * 0.49))
+  path.addCurve(to: CGPoint(x: rect.midX, y: rect.maxY),
+                control1: CGPoint(x: rect.maxX * 0.91, y: rect.height * 0.76),
+                control2: CGPoint(x: rect.maxX * 0.66, y: rect.height * 0.91))
+  path.addCurve(to: CGPoint(x: rect.minX * 1.06, y: rect.height * 0.49),
+                control1: CGPoint(x: rect.maxX * 0.34, y: rect.height * 0.91),
+                control2: CGPoint(x: rect.maxX * 0.09, y: rect.height * 0.76))
+  path.addLine(to: CGPoint(x: rect.maxX * 0.06, y: rect.height * 0.17))
+  path.closeSubpath()
+  return path
+ }
+}
+
+private struct PowerGuardMenuBarIcon: View {
+ @ObservedObject var model: PowerGuardModel
+ private var statusColor: Color {
+  guard model.connected else { return Color(red: 0.57, green: 0.62, blue: 0.68) }
+  return (model.powerEnabled || model.lidEnabled)
+   ? Color(red: 0.36, green: 0.88, blue: 0.63)
+   : Color(red: 1.0, green: 0.47, blue: 0.47)
+ }
+ var body: some View {
+  ZStack {
+   PowerGuardShieldShape().fill(statusColor)
+   Text("P").font(.system(size: 12, weight: .black, design: .rounded))
+    .foregroundStyle(Color.black.opacity(0.82))
+    .offset(y: 1)
+  }
+  .frame(width: 18, height: 20)
+  .accessibilityLabel("Power Guard")
+ }
+}
+
+private struct ShutdownCountdownPanel: View {
+ let remainingSeconds: Int
+ private var timeText: String {
+  String(format: "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+ }
+ var body: some View {
+  VStack(spacing: 13) {
+   Text("External power disconnected")
+    .font(.system(size: 17, weight: .semibold))
+   Text(timeText)
+    .font(.system(size: 68, weight: .bold, design: .rounded))
+    .monospacedDigit()
+    .foregroundStyle(Color(red: 0.84, green: 0.25, blue: 0.25))
+   Text("Power Guard will shut down this Mac when the grace period ends.\\nReconnect the monitored power source to cancel.")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .foregroundStyle(.secondary)
+  }
+  .padding(28)
+  .frame(width: 440, height: 230)
+ }
+}
+
+@MainActor private final class ShutdownCountdownWindow: NSObject, NSWindowDelegate {
+ private var window: NSWindow?
+ private var countdownActive = false
+ private var dismissed = false
+
+ func update(remainingSeconds: Int, enabled: Bool) {
+  guard remainingSeconds > 0 else {
+   countdownActive = false
+   dismissed = false
+   window?.orderOut(nil)
+   return
+  }
+  if !countdownActive {
+   countdownActive = true
+   dismissed = false
+  }
+  guard enabled, !dismissed else {
+   window?.orderOut(nil)
+   return
+  }
+  if window == nil {
+   let panel = NSWindow(
+    contentRect: NSRect(x: 0, y: 0, width: 440, height: 230),
+    styleMask: [.titled, .closable, .miniaturizable],
+    backing: .buffered,
+    defer: false
+   )
+   panel.title = "Power Guard — shutdown countdown"
+   panel.level = .floating
+   panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+   panel.isReleasedWhenClosed = false
+   panel.delegate = self
+   window = panel
+  }
+  window?.contentView = NSHostingView(rootView: ShutdownCountdownPanel(remainingSeconds: remainingSeconds))
+  if window?.isVisible != true {
+   window?.center()
+   window?.makeKeyAndOrderFront(nil)
+   NSApp.activate(ignoringOtherApps: true)
+  }
+ }
+
+ func windowWillClose(_ notification: Notification) {
+  dismissed = true
+ }
+}
+
 private let controlTool = "/Library/Application Support/Power Guard/power_guardctl"
 
 @MainActor final class PowerGuardModel: ObservableObject {
@@ -15,6 +123,19 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
+ func startPolling() {
+  guard statusTimer == nil else { return }
+  refresh()
+  statusTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+   Task { @MainActor in self?.refresh() }
+  }
+ }
+ private func updateCountdownWindow() {
+  countdownWindow.update(
+   remainingSeconds: connected ? graceRemainingSeconds : 0,
+   enabled: showCountdownWindow
+  )
+ }
  func refresh(completion:(()->Void)?=nil) {
   run(["status"]) { result in
    switch result {
@@ -137,14 +258,7 @@ struct PowerGuardMenu:View {
    Divider()
    HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
   }.padding(16).frame(width:330)
-   .onAppear {
-    loadSettings()
-    countdownRefresh?.invalidate()
-    countdownRefresh=Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in
-     Task { @MainActor in model.refresh() }
-    }
-   }
-   .onDisappear { countdownRefresh?.invalidate();countdownRefresh=nil }
+   .onAppear { loadSettings() }
  }
  private func loadSettings(){
   loaded=false
@@ -153,8 +267,13 @@ struct PowerGuardMenu:View {
 }
 @main struct PowerGuardApp:App{
  @StateObject private var model=PowerGuardModel()
+ init() {
+  let instance = PowerGuardModel()
+  _model = StateObject(wrappedValue: instance)
+  instance.startPolling()
+ }
  var body:some Scene{
-  MenuBarExtra { PowerGuardMenu(model: model) } label: { Image(systemName: model.menuSymbol).symbolRenderingMode(.hierarchical) }
+  MenuBarExtra { PowerGuardMenu(model: model) } label: { PowerGuardMenuBarIcon(model: model) }
    .menuBarExtraStyle(.window)
  }
 }
