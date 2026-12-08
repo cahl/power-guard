@@ -61,7 +61,7 @@ STATUS_DIR="/run/power-guard"
 STATUS_FILE="$STATUS_DIR/status"
 
 publish_status() {
-    local ac_state lid_state tmp
+    local ac_state lid_state countdown_remaining tmp
     if [[ "${POWER_GUARD_POWER_SOURCE_ENABLED:-true}" == false ]]; then
         ac_state="DISABLED"
     elif [[ "${ac_armed:-0}" -eq 1 ]]; then
@@ -78,10 +78,16 @@ publish_status() {
     else
         lid_state="DISARMED"
     fi
+    countdown_remaining=0
+    if [[ -n "${ac_shutdown_deadline:-}" ]]; then
+        countdown_remaining=$((ac_shutdown_deadline - SECONDS))
+        (( countdown_remaining < 0 )) && countdown_remaining=0
+    fi
     tmp="$STATUS_FILE.tmp.${BASHPID}"
     {
         printf 'AC_TRIGGER=%s\n' "$ac_state"
         printf 'LID_TRIGGER=%s\n' "$lid_state"
+        printf 'AC_COUNTDOWN_REMAINING=%s\n' "$countdown_remaining"
     } > "$tmp"
     /usr/bin/chmod 0644 "$tmp"
     /usr/bin/mv -f -- "$tmp" "$STATUS_FILE"
@@ -259,5 +265,8 @@ while true; do
       fi
     fi
 
+    # Publish the live remaining time for the unprivileged desktop UI. This
+    # status is informational only; the root monitor retains shutdown authority.
+    publish_status
     sleep "$POWER_GUARD_POLL_INTERVAL"
 done
