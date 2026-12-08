@@ -140,7 +140,9 @@ struct PowerGuardMenu:View {
    .onAppear {
     loadSettings()
     countdownRefresh?.invalidate()
-    countdownRefresh=Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in model.refresh()}
+    countdownRefresh=Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in
+     Task { @MainActor in model.refresh() }
+    }
    }
    .onDisappear { countdownRefresh?.invalidate();countdownRefresh=nil }
  }
