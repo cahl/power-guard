@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import Foundation
+import ServiceManagement
 
 private struct PowerGuardShieldShape: Shape {
  func path(in rect: CGRect) -> Path {
@@ -136,11 +137,18 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
    updateCountdownWindow()
   }
  }
+ @Published var launchAtLogin: Bool = UserDefaults.standard.object(forKey: "launchAtLogin") as? Bool ?? true {
+  didSet {
+   UserDefaults.standard.set(launchAtLogin, forKey: "launchAtLogin")
+   updateLaunchAtLogin()
+  }
+ }
  private let countdownWindow = ShutdownCountdownWindow()
  private var statusTimer: Timer?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
  func startPolling() {
   guard statusTimer == nil else { return }
+  updateLaunchAtLogin()
   refresh()
   let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
    Task { @MainActor in self?.refresh() }
@@ -153,6 +161,22 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
    remainingSeconds: connected ? graceRemainingSeconds : 0,
    enabled: showCountdownWindow
   )
+ }
+ private func updateLaunchAtLogin() {
+  do {
+   if launchAtLogin {
+    if SMAppService.mainApp.status != .enabled {
+     try SMAppService.mainApp.register()
+    }
+    if SMAppService.mainApp.status == .requiresApproval {
+     errorMessage = "Power Guard needs approval in System Settings → General → Login Items to start automatically."
+    }
+   } else {
+    try SMAppService.mainApp.unregister()
+   }
+  } catch {
+   errorMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+  }
  }
  func refresh(completion:(()->Void)?=nil) {
   run(["status"]) { result in
@@ -274,6 +298,8 @@ struct PowerGuardMenu:View {
    }
    Toggle("Show shutdown countdown window", isOn: $model.showCountdownWindow)
     .help("Show a prominent floating countdown when power is disconnected. Disabled by default; closing or hiding the window never cancels shutdown protection.")
+   Toggle("Start Power Guard at login", isOn: $model.launchAtLogin)
+    .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
