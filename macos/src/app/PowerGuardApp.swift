@@ -84,13 +84,13 @@ struct PowerGuardMenu:View {
     if model.graceRemainingSeconds > 0 {
      HStack(spacing:8) {
       Image(systemName:"hourglass").foregroundStyle(.orange)
-      Text("Shutdown in \\(model.graceRemainingSeconds) seconds")
+      Text("Shutdown in \(model.graceRemainingSeconds) seconds")
        .font(.headline).foregroundStyle(.orange)
       Spacer()
      }
      .padding(10).frame(maxWidth:.infinity,alignment:.leading)
      .background(Color.orange.opacity(0.10),in:RoundedRectangle(cornerRadius:8))
-     .accessibilityLabel("Shutdown countdown: \\(model.graceRemainingSeconds) seconds remaining")
+     .accessibilityLabel("Shutdown countdown: \(model.graceRemainingSeconds) seconds remaining")
     }
     Divider()
     Toggle("AC power removal protection",isOn:$power)
