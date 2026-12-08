@@ -61,6 +61,8 @@ with tempfile.TemporaryDirectory() as temp_dir:
     assert dialog.lid_enabled.isChecked() is True
     assert dialog.source.count() >= 1
     assert dialog.custom_path.text().startswith("/sys/class/power_supply/")
+    assert dialog.countdown_display.count() == 3
+    assert dialog.countdown_display.currentData() == "onscreen"
     dialog.close()
 
     config.write_text("", encoding="utf-8")
