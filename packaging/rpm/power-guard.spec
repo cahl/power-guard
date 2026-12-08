@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.6
+Version:        0.1.7
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 08 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.7-1
+- Make the AC-disconnect countdown an optional on-screen window.
+- Disable the countdown window by default; require explicit user opt-in.
+- Remove the unreliable tray-tooltip countdown mode.
+
 * Tue Dec 08 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.6-1
 - Add a configurable shutdown countdown for AC disconnect grace periods.
 - Support an on-screen window, tray tooltip, or disabled display.
