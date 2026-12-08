@@ -1,3 +1,11 @@
+power-guard (0.1.7-1) unstable; urgency=medium
+
+  * Make the AC-disconnect shutdown countdown an optional on-screen window.
+  * Disable the countdown window by default, requiring explicit user opt-in.
+  * Remove the unreliable tray-tooltip countdown display mode.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Tue, 08 Dec 2026 22:30:00 +0100
+
 power-guard (0.1.6-1) unstable; urgency=medium
 
   * Add a configurable shutdown countdown display for AC disconnect grace periods.
