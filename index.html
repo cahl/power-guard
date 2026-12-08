@@ -4,8 +4,40 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <meta name="description" content="Power Guard is a Linux laptop power and lid protection tool. Automatically shut down when your selected external power source disconnects or your laptop lid closes.">
-  <title>Power Guard — Stay protected</title>
+  <meta name="google-site-verification" content="y_MOpywt4XtLYIYQaJzY3rm1kqs-2qT2uk99LA1-q0A">
+  <link rel="icon" type="image/svg+xml" href="power-guard.svg">
+  <link rel="canonical" href="https://power-guard.eth0.cloud/">
+  <meta name="description" content="Power Guard is open-source Linux laptop protection software that automatically shuts down your computer when its monitored power source disconnects or its lid closes. Includes a system tray GUI and packages for Ubuntu, Debian, Fedora and Arch Linux.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Power Guard">
+  <meta property="og:title" content="Power Guard – Linux Laptop Power Protection">
+  <meta property="og:description" content="Open-source Linux laptop protection with automatic shutdown on power disconnection or lid closure, configurable safeguards and a desktop system tray GUI.">
+  <meta property="og:url" content="https://power-guard.eth0.cloud/">
+  <meta property="og:image" content="https://power-guard.eth0.cloud/power-guard.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Power Guard – Linux Laptop Power Protection">
+  <meta name="twitter:description" content="Open-source Linux laptop protection with automatic shutdown on power disconnection or lid closure.">
+  <meta name="twitter:image" content="https://power-guard.eth0.cloud/power-guard.svg">
+  <title>Power Guard – Linux Laptop Power Protection &amp; Automatic Shutdown</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Power Guard",
+    "applicationCategory": "UtilitiesApplication",
+    "operatingSystem": "Linux",
+    "description": "Open-source Linux laptop protection software that can automatically shut down a laptop when a selected power source disconnects or the lid closes.",
+    "url": "https://power-guard.eth0.cloud/",
+    "downloadUrl": "https://power-guard.eth0.cloud/download/linux/",
+    "codeRepository": "https://github.com/cahl/power-guard",
+    "softwareVersion": "0.1.5",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
   <style>
     :root {
       color-scheme: dark;
@@ -106,8 +138,11 @@
     .status-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .status-list li { padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
     .status-list li:last-child { border: 0; }
-    .pill { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
-    .green { background: #5ce0a0; } .red { background: #ff7777; } .gray { background: #929eae; }
+    .status-shield { width: 24px; height: 27px; flex: 0 0 auto; margin-top: 1px; }
+    .status-shield .shield-bg { fill: currentColor; }
+    .status-shield.green { color: #5ce0a0; }
+    .status-shield.red { color: #ff7777; }
+    .status-shield.gray { color: #929eae; }
     .cta { padding: 34px; border: 1px solid rgba(92,224,160,.25); border-radius: 16px; background: linear-gradient(120deg, rgba(24,65,53,.65), rgba(17,28,45,.9)); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
     .cta p { margin: 7px 0 0; color: var(--muted); }
     footer { border-top: 1px solid var(--line); padding: 28px 0 42px; color: var(--muted); font-size: .86rem; }
@@ -131,7 +166,7 @@
         <a href="#how-it-works">How it works</a>
         <a href="#install">Install</a>
         <a href="#using">Using Power Guard</a>
-        <a class="button" href="https://github.com/cahl/power-guard/releases">Get Power Guard ↗</a>
+        <a class="button" href="/download/linux/">Get Power Guard ↗</a>
       </nav>
     </div>
   </header>
@@ -140,7 +175,7 @@
     <div class="wrap hero">
       <div class="eyebrow">Linux laptop protection</div>
       <h1>A little peace of mind.<br><span>Built into your shutdown.</span></h1>
-      <p class="lead">Power Guard watches your laptop's power connection and lid. If the power source you choose disconnects, or the lid closes, it can automatically shut the machine down — helping protect a laptop that shouldn't be left running unattended.</p>
+      <p class="lead">Power Guard is open-source Linux laptop power protection software. It watches your selected power connection and lid, and can automatically shut down your computer if that power source disconnects or the lid closes — helping protect a laptop that shouldn't be left running unattended.</p>
       <div class="hero-actions">
         <a class="button" href="#install">Install Power Guard ↓</a>
         <a class="button secondary" href="https://github.com/cahl/power-guard">Explore the source ↗</a>
@@ -158,7 +193,7 @@
       <div class="wrap">
         <div class="section-head">
           <div class="eyebrow">What it does</div>
-          <h2>Simple protection. Sensible control.</h2>
+          <h2>Automatic shutdown protection for Linux laptops.</h2>
           <p>Power Guard combines a lightweight desktop tray application with an independent system service. Configure it once, then let the monitor do its job in the background.</p>
         </div>
         <div class="grid">
@@ -205,12 +240,12 @@
           <div class="terminal">
             <div class="terminal-top"><span>Terminal</span><span>APT setup</span></div>
             <pre><code>sudo install -d -m 0755 /usr/share/keyrings
-curl -fsSL https://cahl.github.io/power-guard/public.key \
+curl -fsSL https://power-guard.eth0.cloud/public.key \
   | sudo gpg --dearmor --yes -o /usr/share/keyrings/power-guard-archive-keyring.gpg
 
 sudo tee /etc/apt/sources.list.d/power-guard.sources >/dev/null &lt;&lt;'EOF'
 Types: deb
-URIs: https://cahl.github.io/power-guard/
+URIs: https://power-guard.eth0.cloud/
 Suites: stable
 Components: main
 Signed-By: /usr/share/keyrings/power-guard-archive-keyring.gpg
@@ -241,9 +276,9 @@ sudo apt install power-guard</code></pre>
             <h3>System tray status</h3>
             <p>The tray icon gives a quick indication of the monitor state:</p>
             <ul class="status-list">
-              <li><span class="pill green"></span><strong>Green</strong> — protection is actively monitoring.</li>
-              <li><span class="pill red"></span><strong>Red</strong> — protection is stopped or disabled.</li>
-              <li><span class="pill gray"></span><strong>Grey</strong> — status is unknown or unavailable.</li>
+              <li><svg class="status-shield green" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Green</strong> — protection is actively monitoring.</li>
+              <li><svg class="status-shield red" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Red</strong> — protection is stopped or disabled.</li>
+              <li><svg class="status-shield gray" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Grey</strong> — status is unknown or unavailable.</li>
             </ul>
             <p style="margin-top:14px">Open the tray menu to start or stop protection, change boot enablement, open Settings, or inspect logs.</p>
           </article>
@@ -272,7 +307,7 @@ power-guard doctor</code></pre>
         <div class="cta">
           <div><div class="eyebrow">Open source · Linux</div><h2 style="margin-top:8px">Ready to take a closer look?</h2><p>Read the documentation, inspect the code, report an issue, or grab the latest release.</p></div>
           <div class="hero-actions" style="margin:0">
-            <a class="button" href="https://github.com/cahl/power-guard/releases">Download v0.1.5 ↗</a>
+            <a class="button" href="/download/linux/">Download latest Linux release ↗</a>
             <a class="button secondary" href="https://github.com/cahl/power-guard">GitHub repository ↗</a>
           </div>
         </div>
