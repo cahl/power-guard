@@ -43,7 +43,12 @@ with patch.object(module.subprocess, "run") as logger:
     logger.assert_not_called()
 
 app = QApplication([])
+window = module.CountdownWindow()
+window.update_remaining(87)
+assert window.remaining_label.text() == "01:27"
+window.clear_countdown()
 settings = QSettings("PowerGuardTests", "PowerGuardTests")
+settings.remove("countdown_display")
 fake_tray = SimpleNamespace(settings=settings)
 
 with tempfile.TemporaryDirectory() as temp_dir:
