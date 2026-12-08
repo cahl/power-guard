@@ -32,6 +32,7 @@ typedef struct {
     IONotificationPortRef power_notification_port;
     CFRunLoopSourceRef power_source;
     CFRunLoopTimerRef grace_timer;
+    CFAbsoluteTime grace_deadline;
     CFRunLoopTimerRef sleep_ack_timer;
     CFRunLoopTimerRef maintenance_timer;
     intptr_t sleep_notification_id;
@@ -49,6 +50,14 @@ typedef struct {
 } Guard;
 
 static Guard guard;
+
+int64_t power_guard_grace_remaining(void) {
+    if (guard.grace_timer == NULL || guard.grace_deadline <= 0) return 0;
+    double remaining = guard.grace_deadline - CFAbsoluteTimeGetCurrent();
+    if (remaining <= 0) return 0;
+    int64_t seconds = (int64_t)remaining;
+    return (double)seconds < remaining ? seconds + 1 : seconds;
+}
 static volatile sig_atomic_t reload_requested = 0;
 static volatile sig_atomic_t stop_requested = 0;
 
@@ -165,6 +174,7 @@ static void request_orderly_shutdown(const char *reason) {
 }
 
 static void cancel_grace_period(const char *reason) {
+    guard.grace_deadline = 0;
     if (guard.grace_timer == NULL) return;
     CFRunLoopTimerInvalidate(guard.grace_timer);
     CFRelease(guard.grace_timer);
@@ -176,6 +186,7 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
     (void)timer; (void)context;
     CFRunLoopTimerRef owned = guard.grace_timer;
     guard.grace_timer = NULL;
+    guard.grace_deadline = 0;
     if (owned != NULL) CFRelease(owned);
     if (guard.power_enabled && guard.armed && !guard.on_ac)
         request_orderly_shutdown(guard.usb_port_selection == 0
@@ -187,11 +198,13 @@ static void start_grace_period(void) {
     if (!guard.power_enabled || !guard.armed || guard.on_ac || guard.grace_timer != NULL)
         return;
     syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected USB-C port", guard.grace_seconds);
+    guard.grace_deadline = CFAbsoluteTimeGetCurrent() + guard.grace_seconds;
     guard.grace_timer = CFRunLoopTimerCreate(
-        kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + guard.grace_seconds,
+        kCFAllocatorDefault, guard.grace_deadline,
         0, 0, 0, grace_period_expired, NULL);
     if (guard.grace_timer == NULL) {
         /* A local resource failure must never cause an unsolicited shutdown. */
+        guard.grace_deadline = 0;
         log_message(LOG_CRIT, "Could not create grace timer; protection is temporarily unable to enforce the configured grace period. No shutdown will be attempted.");
         return;
     }
