@@ -139,9 +139,11 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  func startPolling() {
   guard statusTimer == nil else { return }
   refresh()
-  statusTimer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+  let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
    Task { @MainActor in self?.refresh() }
   }
+  RunLoop.main.add(timer, forMode: .common)
+  statusTimer = timer
  }
  private func updateCountdownWindow() {
   countdownWindow.update(
