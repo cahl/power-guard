@@ -122,6 +122,14 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
+ @Published var showCountdownWindow: Bool = UserDefaults.standard.bool(forKey: "showCountdownWindow") {
+  didSet {
+   UserDefaults.standard.set(showCountdownWindow, forKey: "showCountdownWindow")
+   updateCountdownWindow()
+  }
+ }
+ private let countdownWindow = ShutdownCountdownWindow()
+ private var statusTimer: Timer?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
  func startPolling() {
   guard statusTimer == nil else { return }
@@ -141,7 +149,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
    switch result {
    case .success(let data):
     guard let d=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],d["ok"] as? Bool == true else {
-     self.connected=false;self.errorMessage="Invalid response from protection service.";completion?();return
+     self.connected=false;self.errorMessage="Invalid response from protection service.";self.updateCountdownWindow();completion?();return
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
@@ -151,6 +159,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
    case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
    }
+   self.updateCountdownWindow()
    completion?()
   }
  }
@@ -187,7 +196,6 @@ struct PowerGuardMenu:View {
  @State private var usbPort=0
  @State private var loaded=false
  @State private var applying=false
- @State private var countdownRefresh:Timer?
  var body:some View {
   VStack(alignment:.leading,spacing:13) {
    HStack(spacing:9) {
@@ -254,6 +262,8 @@ struct PowerGuardMenu:View {
     Text(model.errorMessage ?? "The privileged service could not be reached.")
      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
    }
+   Toggle("Show shutdown countdown window", isOn: $model.showCountdownWindow)
+    .help("Show a prominent floating countdown when power is disconnected. Disabled by default; closing or hiding the window never cancels shutdown protection.")
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
@@ -266,7 +276,7 @@ struct PowerGuardMenu:View {
  }
 }
 @main struct PowerGuardApp:App{
- @StateObject private var model=PowerGuardModel()
+ @StateObject private var model: PowerGuardModel
  init() {
   let instance = PowerGuardModel()
   _model = StateObject(wrappedValue: instance)
