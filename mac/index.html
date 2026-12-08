@@ -71,7 +71,7 @@
         <a href="#features">Features</a>
         <a href="#testing">Testing</a>
         <a href="#status">Development status</a>
-        <a class="button" href="https://github.com/cahl/power-guard/releases/download/macos-v0.1.2/PowerGuard-macOS-0.1.2.pkg">Download macOS Alpha</a>
+        <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
       </nav>
     </div>
   </header>
@@ -151,7 +151,7 @@
         <div class="cta">
           <div><div class="eyebrow">Open source · In development</div><h2 style="margin-top:8px">Follow the macOS work.</h2><p>Review the implementation and alpha preparation on GitHub. The macOS alpha is available as a universal installer for Intel and Apple silicon Macs.</p></div>
           <div class="hero-actions" style="margin:0">
-            <a class="button" href="https://github.com/cahl/power-guard/releases/download/macos-v0.1.2/PowerGuard-macOS-0.1.2.pkg">Download macOS Alpha</a>
+            <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
             <a class="button secondary" href="/">Linux version ↗</a>
           </div>
         </div>
@@ -165,5 +165,29 @@
       <span><a href="https://github.com/cahl/power-guard">Source code</a> · <a href="https://github.com/cahl/power-guard/issues">Issues</a> · <a href="/">Linux site</a></span>
     </div>
   </footer>
+
+<script>
+(async () => {
+  const links = document.querySelectorAll('a[href="https://github.com/cahl/power-guard/releases"]');
+  try {
+    const response = await fetch('https://api.github.com/repos/cahl/power-guard/releases?per_page=100', {
+      headers: { Accept: 'application/vnd.github+json' }
+    });
+    if (!response.ok) return;
+    const releases = await response.json();
+    const latestMacRelease = releases
+      .filter(release => release.tag_name.startsWith('macos-v') && release.assets?.some(asset => asset.name.endsWith('.pkg')))
+      .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))[0];
+    if (!latestMacRelease) return;
+    const installer = latestMacRelease.assets.find(asset => asset.name.endsWith('.pkg'));
+    for (const link of links) {
+      link.href = installer.browser_download_url;
+      link.textContent = 'Download latest macOS Alpha';
+    }
+  } catch (_) {
+    // Keep the GitHub releases page as a safe fallback when the API is unavailable.
+  }
+})();
+</script>
 </body>
 </html>
