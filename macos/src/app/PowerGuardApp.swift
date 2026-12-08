@@ -53,7 +53,7 @@ private struct ShutdownCountdownPanel: View {
     .font(.system(size: 68, weight: .bold, design: .rounded))
     .monospacedDigit()
     .foregroundStyle(Color(red: 0.84, green: 0.25, blue: 0.25))
-   Text("Power Guard will shut down this Mac when the grace period ends.\\nReconnect the monitored power source to cancel.")
+   Text("Power Guard will shut down this Mac when the grace period ends.\nReconnect the monitored power source to cancel.")
     .font(.system(size: 13))
     .multilineTextAlignment(.center)
     .foregroundStyle(.secondary)
