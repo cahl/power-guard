@@ -1,6 +1,123 @@
 import SwiftUI
 import AppKit
 import Foundation
+import ServiceManagement
+
+private struct PowerGuardShieldShape: Shape {
+ func path(in rect: CGRect) -> Path {
+  var path = Path()
+  let point: (CGFloat, CGFloat) -> CGPoint = { x, y in
+   CGPoint(x: rect.minX + rect.width * x / 64,
+           y: rect.minY + rect.height * y / 72)
+  }
+  path.move(to: point(32, 2))
+  path.addLine(to: point(59, 12))
+  path.addLine(to: point(59, 34))
+  path.addCurve(to: point(32, 70), control1: point(59, 51), control2: point(49, 63))
+  path.addCurve(to: point(5, 34), control1: point(15, 63), control2: point(5, 51))
+  path.addLine(to: point(5, 12))
+  path.closeSubpath()
+  return path
+ }
+}
+
+private struct PowerGuardMenuBarIcon: View {
+ @ObservedObject var model: PowerGuardModel
+ private var statusColor: Color {
+  guard model.connected else { return Color(red: 0.57, green: 0.62, blue: 0.68) }
+  return (model.powerEnabled || model.lidEnabled)
+   ? Color(red: 0.36, green: 0.88, blue: 0.63)
+   : Color(red: 1.0, green: 0.47, blue: 0.47)
+ }
+ var body: some View {
+  ZStack {
+   PowerGuardShieldShape().fill(statusColor)
+   Text("P").font(.system(size: 12, weight: .black, design: .rounded))
+    .foregroundStyle(Color.black.opacity(0.82))
+    .offset(y: 1)
+  }
+  .frame(width: 18, height: 20)
+  .accessibilityLabel("Power Guard")
+ }
+}
+
+private struct ShutdownCountdownPanel: View {
+ let remainingSeconds: Int
+ private var timeText: String {
+  String(format: "%02d:%02d", remainingSeconds / 60, remainingSeconds % 60)
+ }
+ var body: some View {
+  VStack(spacing: 13) {
+   Text("External power disconnected")
+    .font(.system(size: 17, weight: .semibold))
+   Text(timeText)
+    .font(.system(size: 68, weight: .bold, design: .rounded))
+    .monospacedDigit()
+    .foregroundStyle(Color(red: 0.84, green: 0.25, blue: 0.25))
+   Text("Power Guard will shut down this Mac when the grace period ends.\nReconnect the monitored power source to cancel.")
+    .font(.system(size: 13))
+    .multilineTextAlignment(.center)
+    .foregroundStyle(.secondary)
+  }
+  .padding(28)
+  .frame(width: 440, height: 230)
+ }
+}
+
+@MainActor private final class ShutdownCountdownWindow: NSObject, NSWindowDelegate {
+ private var window: NSWindow?
+ private var hostingView: NSHostingView<ShutdownCountdownPanel>?
+ private var countdownActive = false
+ private var dismissed = false
+
+ func update(remainingSeconds: Int, enabled: Bool) {
+  guard remainingSeconds > 0 else {
+   countdownActive = false
+   dismissed = false
+   window?.orderOut(nil)
+   return
+  }
+  if !countdownActive {
+   countdownActive = true
+   dismissed = false
+  }
+  guard enabled, !dismissed else {
+   window?.orderOut(nil)
+   return
+  }
+  if window == nil {
+   let panel = NSWindow(
+    contentRect: NSRect(x: 0, y: 0, width: 440, height: 230),
+    styleMask: [.titled, .closable, .miniaturizable],
+    backing: .buffered,
+    defer: false
+   )
+   panel.title = "Power Guard — shutdown countdown"
+   panel.level = .floating
+   panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+   panel.isReleasedWhenClosed = false
+   panel.delegate = self
+   window = panel
+  }
+  if hostingView == nil {
+   hostingView = NSHostingView(rootView: ShutdownCountdownPanel(remainingSeconds: remainingSeconds))
+   window?.contentView = hostingView
+  } else {
+   hostingView?.rootView = ShutdownCountdownPanel(remainingSeconds: remainingSeconds)
+  }
+  if window?.isVisible != true {
+   window?.center()
+   window?.makeKeyAndOrderFront(nil)
+   NSApp.activate(ignoringOtherApps: true)
+  }
+ }
+
+ func windowShouldClose(_ sender: NSWindow) -> Bool {
+  dismissed = true
+  sender.orderOut(nil)
+  return false
+ }
+}
 
 private let controlTool = "/Library/Application Support/Power Guard/power_guardctl"
 
@@ -14,13 +131,59 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
+ @Published var showCountdownWindow: Bool = UserDefaults.standard.bool(forKey: "showCountdownWindow") {
+  didSet {
+   UserDefaults.standard.set(showCountdownWindow, forKey: "showCountdownWindow")
+   updateCountdownWindow()
+  }
+ }
+ @Published var launchAtLogin: Bool = UserDefaults.standard.object(forKey: "launchAtLogin") as? Bool ?? true {
+  didSet {
+   UserDefaults.standard.set(launchAtLogin, forKey: "launchAtLogin")
+   updateLaunchAtLogin()
+  }
+ }
+ private let countdownWindow = ShutdownCountdownWindow()
+ private var statusTimer: Timer?
  var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
+ func startPolling() {
+  guard statusTimer == nil else { return }
+  updateLaunchAtLogin()
+  refresh()
+  let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+   Task { @MainActor in self?.refresh() }
+  }
+  RunLoop.main.add(timer, forMode: .common)
+  statusTimer = timer
+ }
+ private func updateCountdownWindow() {
+  countdownWindow.update(
+   remainingSeconds: connected ? graceRemainingSeconds : 0,
+   enabled: showCountdownWindow
+  )
+ }
+ private func updateLaunchAtLogin() {
+  do {
+   if launchAtLogin {
+    if SMAppService.mainApp.status != .enabled {
+     try SMAppService.mainApp.register()
+    }
+    if SMAppService.mainApp.status == .requiresApproval {
+     errorMessage = "Power Guard needs approval in System Settings → General → Login Items to start automatically."
+    }
+   } else {
+    try SMAppService.mainApp.unregister()
+   }
+  } catch {
+   errorMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+  }
+ }
  func refresh(completion:(()->Void)?=nil) {
   run(["status"]) { result in
    switch result {
    case .success(let data):
     guard let d=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any],d["ok"] as? Bool == true else {
-     self.connected=false;self.errorMessage="Invalid response from protection service.";completion?();return
+     self.connected=false;self.errorMessage="Invalid response from protection service.";self.updateCountdownWindow();completion?();return
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
     self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
@@ -30,6 +193,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
    case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
    }
+   self.updateCountdownWindow()
    completion?()
   }
  }
@@ -66,7 +230,6 @@ struct PowerGuardMenu:View {
  @State private var usbPort=0
  @State private var loaded=false
  @State private var applying=false
- @State private var countdownRefresh:Timer?
  var body:some View {
   VStack(alignment:.leading,spacing:13) {
    HStack(spacing:9) {
@@ -133,18 +296,15 @@ struct PowerGuardMenu:View {
     Text(model.errorMessage ?? "The privileged service could not be reached.")
      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
    }
+   Toggle("Show shutdown countdown window", isOn: $model.showCountdownWindow)
+    .help("Show a prominent floating countdown when power is disconnected. Disabled by default; closing or hiding the window never cancels shutdown protection.")
+   Toggle("Start Power Guard at login", isOn: $model.launchAtLogin)
+    .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
   }.padding(16).frame(width:330)
-   .onAppear {
-    loadSettings()
-    countdownRefresh?.invalidate()
-    countdownRefresh=Timer.scheduledTimer(withTimeInterval:1,repeats:true){_ in
-     Task { @MainActor in model.refresh() }
-    }
-   }
-   .onDisappear { countdownRefresh?.invalidate();countdownRefresh=nil }
+   .onAppear { loadSettings() }
  }
  private func loadSettings(){
   loaded=false
@@ -152,9 +312,14 @@ struct PowerGuardMenu:View {
  }
 }
 @main struct PowerGuardApp:App{
- @StateObject private var model=PowerGuardModel()
+ @StateObject private var model: PowerGuardModel
+ init() {
+  let instance = PowerGuardModel()
+  _model = StateObject(wrappedValue: instance)
+  instance.startPolling()
+ }
  var body:some Scene{
-  MenuBarExtra { PowerGuardMenu(model: model) } label: { Image(systemName: model.menuSymbol).symbolRenderingMode(.hierarchical) }
+  MenuBarExtra { PowerGuardMenu(model: model) } label: { PowerGuardMenuBarIcon(model: model) }
    .menuBarExtraStyle(.window)
  }
 }

@@ -17,13 +17,14 @@ for f in \
  "./Library/Application Support/Power Guard/uninstall.sh" \
  "./Library/Application Support/Power Guard/power_guardctl" \
  "./Applications/Power Guard.app/Contents/Info.plist" \
- "./Applications/Power Guard.app/Contents/MacOS/PowerGuard"; do
+ "./Applications/Power Guard.app/Contents/MacOS/PowerGuard" \
+ "./Applications/Power Guard.app/Contents/Resources/AppIcon.icns"; do
  /usr/bin/grep -Fqx "$f" "$W/payload" || { echo "Missing payload: $f" >&2; exit 1; }
 done
 while IFS= read -r f; do
  case "$f" in
- "."|"./Library"|"./Library/PrivilegedHelperTools"|"./Library/LaunchDaemons"|"./Applications"|"./Applications/Power Guard.app"|"./Applications/Power Guard.app/Contents"|"./Applications/Power Guard.app/Contents/MacOS"|"./Library/Application Support"|"./Library/Application Support/Power Guard") ;;
- "./Library/PrivilegedHelperTools/cloud.eth0.powerguard.agent"|"./Library/LaunchDaemons/cloud.eth0.powerguard.agent.plist"|"./Library/Application Support/Power Guard/uninstall.sh"|"./Library/Application Support/Power Guard/power_guardctl"|"./Applications/Power Guard.app/Contents/Info.plist"|"./Applications/Power Guard.app/Contents/MacOS/PowerGuard") ;;
+ "."|"./Library"|"./Library/PrivilegedHelperTools"|"./Library/LaunchDaemons"|"./Applications"|"./Applications/Power Guard.app"|"./Applications/Power Guard.app/Contents"|"./Applications/Power Guard.app/Contents/MacOS"|"./Applications/Power Guard.app/Contents/Resources"|"./Library/Application Support"|"./Library/Application Support/Power Guard") ;;
+ "./Library/PrivilegedHelperTools/cloud.eth0.powerguard.agent"|"./Library/LaunchDaemons/cloud.eth0.powerguard.agent.plist"|"./Library/Application Support/Power Guard/uninstall.sh"|"./Library/Application Support/Power Guard/power_guardctl"|"./Applications/Power Guard.app/Contents/Info.plist"|"./Applications/Power Guard.app/Contents/MacOS/PowerGuard"|"./Applications/Power Guard.app/Contents/Resources/AppIcon.icns") ;;
  *) echo "Unexpected payload entry: $f" >&2; exit 1 ;;
  esac
 done < "$W/payload"
