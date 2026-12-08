@@ -65,6 +65,7 @@ private struct ShutdownCountdownPanel: View {
 
 @MainActor private final class ShutdownCountdownWindow: NSObject, NSWindowDelegate {
  private var window: NSWindow?
+ private var hostingView: NSHostingView<ShutdownCountdownPanel>?
  private var countdownActive = false
  private var dismissed = false
 
@@ -110,8 +111,10 @@ private struct ShutdownCountdownPanel: View {
   }
  }
 
- func windowWillClose(_ notification: Notification) {
+ func windowShouldClose(_ sender: NSWindow) -> Bool {
   dismissed = true
+  sender.orderOut(nil)
+  return false
  }
 }
 
