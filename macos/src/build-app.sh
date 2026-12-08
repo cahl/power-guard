@@ -7,7 +7,7 @@ SDK="$(xcrun --show-sdk-path)"
 APP="$OUT/Power Guard.app"
 [ "$(uname -s)" = "Darwin" ] || { echo "Build the menu-bar app on macOS." >&2; exit 1; }
 command -v lipo >/dev/null 2>&1 || { echo "Missing tool: lipo" >&2; exit 1; }
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 TMP="$(/usr/bin/mktemp -d "$OUT/app-universal.XXXXXX")"
 trap '/bin/rm -rf "$TMP"' EXIT
 for ARCH in x86_64 arm64; do
@@ -18,12 +18,16 @@ for ARCH in x86_64 arm64; do
 done
 lipo -create "$TMP/PowerGuard-x86_64" "$TMP/PowerGuard-arm64" -output "$APP/Contents/MacOS/PowerGuard"
 chmod 0755 "$APP/Contents/MacOS/PowerGuard"
+
+# Generate the native Finder, Dock, and Launchpad icon from the Power Guard P-shield artwork.
+xcrun swift "$ROOT/macos/src/app/generate-app-icon.swift" "$APP/Contents/Resources"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>PowerGuard</string>
 <key>CFBundleIdentifier</key><string>cloud.eth0.powerguard.app</string>
+<key>CFBundleIconFile</key><string>AppIcon.icns</string>
 <key>CFBundleName</key><string>Power Guard</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleShortVersionString</key><string>$VERSION</string>
