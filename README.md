@@ -10,13 +10,14 @@ Version **0.1.5** adds independent power-source and lid-close protection control
 
 - Monitor the generic aggregated AC power interface or select an individual power-supply endpoint under `/sys/class/power_supply/`.
 - Configure an AC-disconnect grace period from 0 to 3600 seconds. Reconnecting the selected source cancels the countdown.
+- Choose a large on-screen countdown window, a tray-tooltip countdown, or no visual countdown while shutdown is pending.
 - Independently enable or disable power-source and lid-close protection in Settings.
 - Shut down immediately on a subsequent lid open-to-closed transition when lid protection is enabled.
 - Keep lid monitoring active while an AC countdown runs.
 - Release the systemd lid-switch inhibitor when protection stops, restoring the desktop's normal lid handling.
 - Qt 6 system-tray interface using the Power Guard shield, coloured green (active), red (stopped), or grey (unknown).
 - Tray menu shows service state, startup enablement, and each trigger state: Armed, Disarmed, Disabled, or Unavailable.
-- Settings for independent power-source/lid protection, tray visibility, launch at login, application-menu entry, monitored source, and grace period.
+- Settings for independent power-source/lid protection, tray visibility, launch at login, application-menu entry, monitored source, grace period, and countdown display.
 - CLI commands for status, service control, logs, and diagnostics.
 - System-journal audit entries for manual protection start/stop actions and changes to either protection setting.
 - Privileged operations use a fixed-action helper and a dedicated PolicyKit action; the GUI and CLI run unprivileged.
