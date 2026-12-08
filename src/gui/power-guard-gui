@@ -400,18 +400,17 @@ class SettingsDialog(QDialog):
         self.grace_period.setValue(configured_grace_period())
         form.addRow("AC disconnect grace period:", self.grace_period)
 
-        self.countdown_display = QComboBox()
-        self.countdown_display.addItem("Large on-screen window", "onscreen")
-        self.countdown_display.addItem("Tray tooltip only", "tooltip")
-        self.countdown_display.addItem("Off", "off")
-        saved_display = self.settings.value("countdown_display", "onscreen")
-        display_index = self.countdown_display.findData(saved_display)
-        self.countdown_display.setCurrentIndex(max(0, display_index))
-        self.countdown_display.setToolTip(
-            "Choose how the remaining AC-disconnect grace period is displayed. "
-            "The countdown and shutdown protection continue regardless of this setting."
+        self.show_countdown = QCheckBox("Show shutdown countdown window")
+        # Security-first default: never reveal the grace period unless the user
+        # explicitly opts in. Ignore the old display-mode preference on upgrade.
+        self.show_countdown.setChecked(
+            self.settings.value("show_countdown_window", False, type=bool)
         )
-        form.addRow("Shutdown countdown display:", self.countdown_display)
+        self.show_countdown.setToolTip(
+            "Display the remaining AC-disconnect grace period in a prominent window. "
+            "Shutdown protection continues even when the window is hidden."
+        )
+        form.addRow(self.show_countdown)
 
         def update_source_state() -> None:
             selected = (
@@ -543,12 +542,12 @@ class SettingsDialog(QDialog):
         self.settings.setValue("show_tray", self.show_tray.isChecked())
         self.settings.setValue("launch_login", self.launch_login.isChecked())
         self.settings.setValue("menu_entry", self.menu_entry.isChecked())
-        self.settings.setValue("countdown_display", self.countdown_display.currentData())
+        self.settings.setValue("show_countdown_window", self.show_countdown.isChecked())
         self.settings.setValue("menu_entry_choice_made", True)
         set_desktop_file(autostart_file(), self.launch_login.isChecked())
         set_application_menu_entry(self.menu_entry.isChecked())
         self.tray.set_tray_visible(self.show_tray.isChecked())
-        self.tray.set_countdown_display(self.countdown_display.currentData())
+        self.tray.set_countdown_window_enabled(self.show_countdown.isChecked())
         self.tray.refresh()
         self.accept()
 
@@ -627,6 +626,9 @@ class PowerGuardTray:
         self.timer = QTimer()
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
+        self.countdown_window_enabled = self.settings.value(
+            "show_countdown_window", False, type=bool
+        )
         self.countdown_timer = QTimer()
         self.countdown_timer.timeout.connect(self.update_countdown_display)
         self.countdown_timer.start(250)
@@ -636,10 +638,9 @@ class PowerGuardTray:
     def set_tray_visible(self, visible: bool) -> None:
         self.icon.setVisible(bool(visible))
 
-    def set_countdown_display(self, mode: str) -> None:
-        if mode not in {"onscreen", "tooltip", "off"}:
-            mode = "onscreen"
-        self.settings.setValue("countdown_display", mode)
+    def set_countdown_window_enabled(self, enabled: bool) -> None:
+        self.countdown_window_enabled = bool(enabled)
+        self.settings.setValue("show_countdown_window", self.countdown_window_enabled)
         self.update_countdown_display()
 
     def update_countdown_display(self) -> None:
@@ -655,25 +656,11 @@ class PowerGuardTray:
         except (TypeError, ValueError):
             remaining = 0
 
-        mode = self.settings.value("countdown_display", "onscreen")
-        if remaining <= 0:
+        if remaining <= 0 or not self.countdown_window_enabled:
             self.countdown_window.clear_countdown()
-            self.icon.setToolTip(self.base_tooltip)
             return
 
-        minutes, seconds = divmod(remaining, 60)
-        countdown_text = f"{minutes:02d}:{seconds:02d}"
-        if mode == "onscreen":
-            self.countdown_window.update_remaining(remaining)
-        else:
-            self.countdown_window.clear_countdown()
-
-        if mode == "off":
-            self.icon.setToolTip(self.base_tooltip)
-        else:
-            self.icon.setToolTip(
-                f"{self.base_tooltip}; shutdown in {countdown_text}"
-            )
+        self.countdown_window.update_remaining(remaining)
 
     def refresh(self) -> None:
         active_state = systemctl("is-active", SERVICE)
