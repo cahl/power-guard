@@ -5,16 +5,16 @@ import Foundation
 private struct PowerGuardShieldShape: Shape {
  func path(in rect: CGRect) -> Path {
   var path = Path()
-  path.move(to: CGPoint(x: rect.midX, y: rect.minY))
-  path.addLine(to: CGPoint(x: rect.maxX * 0.94, y: rect.height * 0.17))
-  path.addLine(to: CGPoint(x: rect.maxX * 0.94, y: rect.height * 0.49))
-  path.addCurve(to: CGPoint(x: rect.midX, y: rect.maxY),
-                control1: CGPoint(x: rect.maxX * 0.91, y: rect.height * 0.76),
-                control2: CGPoint(x: rect.maxX * 0.66, y: rect.height * 0.91))
-  path.addCurve(to: CGPoint(x: rect.minX * 1.06, y: rect.height * 0.49),
-                control1: CGPoint(x: rect.maxX * 0.34, y: rect.height * 0.91),
-                control2: CGPoint(x: rect.maxX * 0.09, y: rect.height * 0.76))
-  path.addLine(to: CGPoint(x: rect.maxX * 0.06, y: rect.height * 0.17))
+  let point: (CGFloat, CGFloat) -> CGPoint = { x, y in
+   CGPoint(x: rect.minX + rect.width * x / 64,
+           y: rect.minY + rect.height * y / 72)
+  }
+  path.move(to: point(32, 2))
+  path.addLine(to: point(59, 12))
+  path.addLine(to: point(59, 34))
+  path.addCurve(to: point(32, 70), control1: point(59, 51), control2: point(49, 63))
+  path.addCurve(to: point(5, 34), control1: point(15, 63), control2: point(5, 51))
+  path.addLine(to: point(5, 12))
   path.closeSubpath()
   return path
  }
@@ -97,7 +97,12 @@ private struct ShutdownCountdownPanel: View {
    panel.delegate = self
    window = panel
   }
-  window?.contentView = NSHostingView(rootView: ShutdownCountdownPanel(remainingSeconds: remainingSeconds))
+  if hostingView == nil {
+   hostingView = NSHostingView(rootView: ShutdownCountdownPanel(remainingSeconds: remainingSeconds))
+   window?.contentView = hostingView
+  } else {
+   hostingView?.rootView = ShutdownCountdownPanel(remainingSeconds: remainingSeconds)
+  }
   if window?.isVisible != true {
    window?.center()
    window?.makeKeyAndOrderFront(nil)
