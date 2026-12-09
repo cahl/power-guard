@@ -59,25 +59,20 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
   const char *command = "/usr/bin/log show --style compact --last 1d --predicate 'sender == \"PowerGuard\" OR process == \"cloud.eth0.powerguard.agent\"' 2>&1";
   FILE *stream = popen(command, "r");
   if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
-  size_t capacity = 65536, length = 0;
-  char *buffer = malloc(capacity);
+  size_t length = 0;
+  const size_t maximum = 262144;
+  char *buffer = calloc(maximum + 1, 1);
   if (!buffer) { pclose(stream); error_reply(peer, req, "log_buffer_allocation_failed"); return; }
   char chunk[4096];
   while (fgets(chunk, sizeof(chunk), stream) != NULL) {
+   if (length >= maximum) continue;
    size_t chunk_length = strlen(chunk);
-   if (length + chunk_length > 262144) break;
-   if (length + chunk_length + 1 > capacity) {
-    size_t next_capacity = capacity;
-    while (next_capacity < length + chunk_length + 1) next_capacity *= 2;
-    char *next = realloc(buffer, next_capacity);
-    if (!next) break;
-    buffer = next; capacity = next_capacity;
-   }
+   if (chunk_length > maximum - length) chunk_length = maximum - length;
    memcpy(buffer + length, chunk, chunk_length);
    length += chunk_length;
+   buffer[length] = '\0';
   }
-    buffer[length] = '\0';
-  int status = pclose(stream);
+  (void)pclose(stream);
   xpc_object_t r = xpc_dictionary_create_reply(req);
   if (r) {
    xpc_dictionary_set_bool(r, "ok", true);
