@@ -12,6 +12,8 @@
 #define POWER_GUARD_PREF_DOMAIN CFSTR("cloud.eth0.powerguard")
 #define SERVICE "cloud.eth0.powerguard.control"
 extern int64_t power_guard_grace_remaining(void);
+extern bool power_guard_power_armed(void);
+extern bool power_guard_lid_armed(void);
 static bool read_bool(CFStringRef key) {
  CFPropertyListRef v=CFPreferencesCopyValue(key,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  bool b=false; if(v&&CFGetTypeID(v)==CFBooleanGetTypeID())b=CFBooleanGetValue((CFBooleanRef)v);
@@ -56,6 +58,8 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
   xpc_dictionary_set_bool(r,"ok",true);
   xpc_dictionary_set_bool(r,"power_enabled",read_bool(CFSTR("PowerProtectionEnabled")));
   xpc_dictionary_set_bool(r,"lid_enabled",read_bool(CFSTR("LidProtectionEnabled")));
+  xpc_dictionary_set_bool(r,"power_armed",power_guard_power_armed());
+  xpc_dictionary_set_bool(r,"lid_armed",power_guard_lid_armed());
   xpc_dictionary_set_int64(r,"grace_seconds",read_grace());
   xpc_dictionary_set_int64(r,"grace_remaining_seconds",power_guard_grace_remaining());
   xpc_dictionary_set_int64(r,"usb_port_selection",read_usb_port());
