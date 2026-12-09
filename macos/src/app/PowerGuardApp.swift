@@ -393,7 +393,7 @@ private struct PowerGuardLogViewer: View {
    let process = Process()
    process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
    process.arguments = ["show", "--style", "compact", "--last", "1d", "--predicate",
-    "process == \"cloud.eth0.powerguard.agent\" OR process == \"power_guard_agent\" OR eventMessage CONTAINS[c] \"PowerGuard\""]
+    "process == \"cloud.eth0.powerguard.agent\" OR process == \"power_guard_agent\" OR sender == \"PowerGuard\" OR eventMessage CONTAINS[c] \"PowerGuard\""]
    let output = Pipe()
    process.standardOutput = output
    do {
