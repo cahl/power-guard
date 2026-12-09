@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>cloud.eth0.powerguard.gui</string>
-<key>ProgramArguments</key><array><string>/Applications/Power Guard.app/Contents/MacOS/PowerGuard</string></array>
+<key>ProgramArguments</key><array><string>/usr/bin/open</string><string>-a</string><string>/Applications/Power Guard.app</string></array>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><false/>
 <key>LimitLoadToSessionType</key><string>Aqua</string>
