@@ -124,6 +124,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
+ @Published var settingsErrorMessage:String?
  @Published var loginStatusMessage:String?
  @Published var showCountdownWindow: Bool = UserDefaults.standard.bool(forKey: "showCountdownWindow") {
   didSet {
@@ -274,11 +275,15 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
    completion?()
   }
  }
- func apply(power:Bool,lid:Bool,grace:Int,usbPort:Int,completion:(()->Void)?=nil) {
+ func apply(power:Bool,lid:Bool,grace:Int,usbPort:Int,completion:((Bool)->Void)?=nil) {
   run(["set",power ? "1":"0",lid ? "1":"0",String(grace),String(usbPort)]) { result in
    switch result {
-   case .success:DispatchQueue.main.asyncAfter(deadline:.now()+0.6){self.refresh(completion:completion)}
-   case .failure(let e):self.errorMessage=e.localizedDescription;completion?()
+   case .success:
+    self.settingsErrorMessage=nil
+    DispatchQueue.main.asyncAfter(deadline:.now()+0.6){self.refresh{completion?(true)}}
+   case .failure(let e):
+    self.settingsErrorMessage=e.localizedDescription
+    completion?(false)
    }
   }
  }
@@ -367,11 +372,20 @@ struct PowerGuardMenu:View {
     .help("Choose a grace period from 1 to 3600 seconds. This setting can be changed while protection is off.")
     Button {
      applying=true
-     model.apply(power:power,lid:lid,grace:grace,usbPort:usbPort){
-      applying=false;power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection
+     model.apply(power:power,lid:lid,grace:grace,usbPort:usbPort){ success in
+      applying=false
+      if success {
+       power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection
+      }
      }
     } label:{if applying{ProgressView().controlSize(.small)}else{Text("Apply settings")}}
      .buttonStyle(.borderedProminent).disabled(applying || !loaded || (usbPort != 0 && (model.usbPortCount < 1 || usbPort > model.usbPortCount)))
+    if let settingsError = model.settingsErrorMessage {
+     Text(settingsError)
+      .font(.caption).foregroundStyle(.red)
+      .fixedSize(horizontal: false, vertical: true)
+      .textSelection(.enabled)
+    }
    }else{
     Text(model.errorMessage ?? "The privileged service could not be reached.")
      .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
