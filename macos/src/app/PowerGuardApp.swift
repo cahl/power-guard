@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 import Foundation
-import ServiceManagement
+import Darwin
 
 private struct PowerGuardShieldShape: Shape {
  func path(in rect: CGRect) -> Path {
@@ -193,39 +193,62 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
   )
  }
  private func updateLaunchAtLogin() {
-  let loginAgent = SMAppService.agent(plistName: "cloud.eth0.powerguard.gui.plist")
+  let label = "cloud.eth0.powerguard.gui"
+  let domain = "gui/\\(getuid())"
+  let agentURL = FileManager.default.homeDirectoryForCurrentUser
+   .appendingPathComponent("Library/LaunchAgents/\\(label).plist")
   do {
    if launchAtLogin {
-    // Migrate installations that registered the app itself through the older
-    // mainApp service. The bundled LaunchAgent starts the menu-bar process in
-    // the logged-in Aqua session and is explicitly tied to this app bundle.
-    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
-     try SMAppService.mainApp.unregister()
-    }
-    if loginAgent.status != .enabled {
-     try loginAgent.register()
-    }
-    if loginAgent.status == .requiresApproval {
-     loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
-    } else if loginAgent.status == .enabled {
-     loginStatusMessage = nil
-    }
+    let bundledAgentURL = Bundle.main.bundleURL
+     .appendingPathComponent("Contents/Library/LaunchAgents/\\(label).plist")
+    let data = try Data(contentsOf: bundledAgentURL)
+    try FileManager.default.createDirectory(
+     at: agentURL.deletingLastPathComponent(),
+     withIntermediateDirectories: true
+    )
+    try data.write(to: agentURL, options: .atomic)
+
+    // This is a conventional per-user LaunchAgent. Unlike SMAppService it
+    // does not require the unsigned alpha app to pass Apple's code-signing
+    // validation. "open -a" reuses the current app instance when enabled
+    // from the menu, rather than starting a second copy.
+    _ = try runLaunchctl(["bootout", "\\(domain)/\\(label)"], allowFailure: true)
+    try runLaunchctl(["bootstrap", domain, agentURL.path])
+    loginStatusMessage = nil
    } else {
-    if loginAgent.status != .notRegistered {
-     try loginAgent.unregister()
-    }
-    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
-     try SMAppService.mainApp.unregister()
+    _ = try runLaunchctl(["bootout", "\\(domain)/\\(label)"], allowFailure: true)
+    if FileManager.default.fileExists(atPath: agentURL.path) {
+     try FileManager.default.removeItem(at: agentURL)
     }
     loginStatusMessage = nil
    }
   } catch {
-   if launchAtLogin && loginAgent.status == .requiresApproval {
-    loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
-   } else {
-    loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
-   }
+   loginStatusMessage = "Could not update the start-at-login setting: \\(error.localizedDescription)"
   }
+ }
+
+ private func runLaunchctl(_ arguments: [String], allowFailure: Bool = false) throws -> String {
+  let process = Process()
+  process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
+  process.arguments = arguments
+  let output = Pipe()
+  let errors = Pipe()
+  process.standardOutput = output
+  process.standardError = errors
+  try process.run()
+  let stdout = output.fileHandleForReading.readDataToEndOfFile()
+  let stderr = errors.fileHandleForReading.readDataToEndOfFile()
+  process.waitUntilExit()
+  let message = String(data: stderr.isEmpty ? stdout : stderr, encoding: .utf8)?
+   .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+  if process.terminationStatus != 0 && !allowFailure {
+   throw NSError(
+    domain: "PowerGuardLoginAgent",
+    code: Int(process.terminationStatus),
+    userInfo: [NSLocalizedDescriptionKey: message.isEmpty ? "launchctl failed." : message]
+   )
+  }
+  return message
  }
  func refresh(completion:(()->Void)?=nil) {
   run(["status"]) { result in
@@ -360,8 +383,6 @@ struct PowerGuardMenu:View {
    if let loginMessage = model.loginStatusMessage {
     VStack(alignment: .leading, spacing: 5) {
      Text(loginMessage).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
-     Button("Open Login Items settings") { SMAppService.openSystemSettingsLoginItems() }
-      .buttonStyle(.link).font(.caption)
     }
    }
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
