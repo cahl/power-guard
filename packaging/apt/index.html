@@ -138,6 +138,7 @@
     .status-shield { width: 24px; height: 27px; flex: 0 0 auto; margin-top: 1px; }
     .status-shield .shield-bg { fill: currentColor; }
     .status-shield.green { color: #5ce0a0; }
+    .status-shield.yellow { color: #e0b34f; }
     .status-shield.red { color: #ff7777; }
     .status-shield.gray { color: #929eae; }
     .cta { padding: 34px; border: 1px solid rgba(92,224,160,.25); border-radius: 16px; background: linear-gradient(120deg, rgba(24,65,53,.65), rgba(17,28,45,.9)); display: flex; align-items: center; justify-content: space-between; gap: 24px; }
@@ -196,6 +197,7 @@
           <article class="card"><div class="icon">↯</div><h3>Watch the power source</h3><p>Monitor the generic AC interface or select an individual power-supply endpoint, such as a particular USB-C port.</p></article>
           <article class="card"><div class="icon">◷</div><h3>Choose your grace period</h3><p>Set a delay from 0 to 3600 seconds. If the monitored source reconnects before the timer expires, the countdown is cancelled.</p></article>
           <article class="card"><div class="icon">⌑</div><h3>Respond to lid closure</h3><p>A lid open-to-closed transition can trigger shutdown immediately, independently of the power countdown.</p></article>
+          <article class="card"><div class="icon">◉</div><h3>Choose each protection independently</h3><p>Enable power-source protection, lid protection, or both. The tray shield shows green for full protection and yellow when only one safeguard is enabled.</p></article>
           <article class="card"><div class="icon">▣</div><h3>Stay in control</h3><p>Use the system tray to start or stop protection, configure settings, inspect logs, and choose whether it starts at boot.</p></article>
           <article class="card"><div class="icon">⌘</div><h3>Use the command line</h3><p>Status, service control, logs, and diagnostics are also available through the <code>power-guard</code> command.</p></article>
           <article class="card"><div class="icon">◈</div><h3>Separate monitor and GUI</h3><p>The systemd monitor runs independently. Closing the tray application does not stop protection.</p></article>
@@ -272,9 +274,10 @@ sudo apt install power-guard</code></pre>
             <h3>System tray status</h3>
             <p>The tray icon gives a quick indication of the monitor state:</p>
             <ul class="status-list">
-              <li><svg class="status-shield green" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Green</strong> — protection is actively monitoring.</li>
-              <li><svg class="status-shield red" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Red</strong> — protection is stopped or disabled.</li>
-              <li><svg class="status-shield gray" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Grey</strong> — status is unknown or unavailable.</li>
+              <li><svg class="status-shield green" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Green</strong> — both power-source and lid protection are enabled and the service is running.</li>
+              <li><svg class="status-shield yellow" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Yellow</strong> — partial protection: exactly one of the two protections is enabled.</li>
+              <li><svg class="status-shield red" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Red</strong> — the service is stopped/failed, or both protections are disabled.</li>
+              <li><svg class="status-shield gray" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><strong>Grey</strong> — the service status is unknown or unavailable.</li>
             </ul>
             <p style="margin-top:14px">Open the tray menu to start or stop protection, change boot enablement, open Settings, or inspect logs.</p>
           </article>
