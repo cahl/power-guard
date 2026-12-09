@@ -124,6 +124,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
+ @Published var loginStatusMessage:String?
  @Published var showCountdownWindow: Bool = UserDefaults.standard.bool(forKey: "showCountdownWindow") {
   didSet {
    UserDefaults.standard.set(showCountdownWindow, forKey: "showCountdownWindow")
@@ -198,25 +199,28 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     // Migrate installations that registered the app itself through the older
     // mainApp service. The bundled LaunchAgent starts the menu-bar process in
     // the logged-in Aqua session and is explicitly tied to this app bundle.
-    if SMAppService.mainApp.status == .enabled {
+    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
      try SMAppService.mainApp.unregister()
     }
     if loginAgent.status != .enabled {
      try loginAgent.register()
     }
     if loginAgent.status == .requiresApproval {
-     errorMessage = "Power Guard needs approval in System Settings → General → Login Items to start automatically."
+     loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
+    } else if loginAgent.status == .enabled {
+     loginStatusMessage = nil
     }
    } else {
     if loginAgent.status != .notRegistered {
      try loginAgent.unregister()
     }
-    if SMAppService.mainApp.status == .enabled {
+    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
      try SMAppService.mainApp.unregister()
     }
+    loginStatusMessage = nil
    }
   } catch {
-   errorMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+   loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
   }
  }
  func refresh(completion:(()->Void)?=nil) {
@@ -349,6 +353,9 @@ struct PowerGuardMenu:View {
     .help("Show a prominent floating countdown when power is disconnected. Disabled by default; closing or hiding the window never cancels shutdown protection.")
    Toggle("Start Power Guard at login", isOn: $model.launchAtLogin)
     .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
+   if let loginMessage = model.loginStatusMessage {
+    Text(loginMessage).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+   }
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack {
