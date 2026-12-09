@@ -17,6 +17,7 @@ bash "$ROOT/macos/src/build-agent.sh"
 bash "$ROOT/macos/src/build-control.sh"
 bash "$ROOT/macos/src/build-app.sh"
 /usr/bin/plutil -lint "$PACKAGING/cloud.eth0.powerguard.agent.plist"
+/usr/bin/plutil -lint "$PACKAGING/cloud.eth0.powerguard.gui.plist"
 WORK="$(/usr/bin/mktemp -d "$OUT/package.XXXXXX")"
 trap '/bin/rm -rf "$WORK"' EXIT
 R="$WORK/root"; S="$WORK/scripts"
