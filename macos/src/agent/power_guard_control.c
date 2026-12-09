@@ -8,10 +8,11 @@
 #define SERVICE "cloud.eth0.powerguard.control"
 static bool parse_bool(const char *s,bool *v){if(!strcmp(s,"0")){*v=false;return true;}if(!strcmp(s,"1")){*v=true;return true;}return false;}
 static bool parse_grace(const char *s,int64_t *v){char *e=NULL;errno=0;long long n=strtoll(s,&e,10);if(errno||e==s||*e||n<1||n>3600)return false;*v=(int64_t)n;return true;}
-static void usage(const char *p){fprintf(stderr,"Usage: %s status | set <power:0|1> <lid:0|1> <grace:1-3600> <usb-port:0-64>\n",p);}
+static void usage(const char *p){fprintf(stderr,"Usage: %s status | logs | set <power:0|1> <lid:0|1> <grace:1-3600> <usb-port:0-64>\n",p);}
 int main(int argc,char **argv){
  if(argc<2){usage(argv[0]);return 1;} xpc_object_t req=xpc_dictionary_create(NULL,NULL,0);
  if(!strcmp(argv[1],"status")&&argc==2)xpc_dictionary_set_string(req,"command","status");
+ else if(!strcmp(argv[1],"logs")&&argc==2)xpc_dictionary_set_string(req,"command","logs");
  else if(!strcmp(argv[1],"set")&&argc==6){bool p=false,l=false;int64_t g=0;
   bool settings_valid=parse_bool(argv[2],&p)&&parse_bool(argv[3],&l)&&parse_grace(argv[4],&g);
   char *e=NULL;errno=0;long port=strtol(argv[5],&e,10);
@@ -38,7 +39,10 @@ int main(int argc,char **argv){
  xpc_connection_cancel(c);xpc_release(c);xpc_release(req);
  if(!r||xpc_get_type(r)==XPC_TYPE_ERROR){if(r)xpc_release(r);fprintf(stderr,"No response from Power Guard service.\n");return 1;}
  if(!xpc_dictionary_get_bool(r,"ok")){const char *e=xpc_dictionary_get_string(r,"error");fprintf(stderr,"Power Guard request rejected: %s\n",e?e:"unknown");xpc_release(r);return 1;}
- if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
+ if(!strcmp(argv[1],"logs")){
+  const char *logs=xpc_dictionary_get_string(r,"logs");
+  if(logs&&*logs)fputs(logs,stdout);
+ }else if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
   printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"power_armed\":%s,\"lid_armed\":%s,\"grace_seconds\":%" PRId64 ",\"grace_remaining_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"usb_port_count\":%" PRId64 ",\"power_source\":\"%s\"}\n",
    xpc_dictionary_get_bool(r,"power_enabled")?"true":"false",xpc_dictionary_get_bool(r,"lid_enabled")?"true":"false",
    xpc_dictionary_get_bool(r,"power_armed")?"true":"false",xpc_dictionary_get_bool(r,"lid_armed")?"true":"false",
