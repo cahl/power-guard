@@ -90,14 +90,14 @@
 
   <main>
     <div class="wrap hero">
-      <div class="eyebrow">macOS · Experimental alpha · Version 0.1.3</div>
+      <div class="eyebrow">macOS · Experimental alpha</div>
       <h1>A little peace of mind.<br><span>Now on the Mac.</span></h1>
       <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from the selected USB-C input and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
       <div class="hero-actions">
         <a class="button" href="#features">Explore the macOS work ↓</a>
         <a class="button secondary" href="https://github.com/cahl/power-guard/tree/main/macos">Browse macOS source ↗</a>
       </div>
-      <div class="notice"><strong>Experimental alpha now available.</strong> Version 0.1.3 is offered as a universal, unsigned installer for macOS 13 and later. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs, Apple silicon, and other macOS releases remain untested. Linux remains the primary established Power Guard platform.</div>
+      <div class="notice"><strong>Experimental alpha available.</strong> A universal, unsigned installer is available for macOS 13 and later. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs, Apple silicon, and other macOS releases remain untested. Linux remains the primary established Power Guard platform.</div>
       <div class="status-card" aria-label="macOS development highlights">
         <div class="status-item"><span class="dot"></span><div><strong>Native menu-bar app</strong><small>SwiftUI interface, with no Dock icon.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
@@ -160,7 +160,7 @@
         <div class="grid">
           <article class="card"><h3>Community hardware testing</h3><p>Other Intel Macs, Apple silicon Macs, and other macOS releases have not yet been validated. Reports from users will establish where the alpha works and where it does not.</p></article>
           <article class="card"><h3>Unsigned by design</h3><p>The app and installer will remain unsigned and not notarized. No paid Apple Developer account is required; users must explicitly approve the installer in macOS security settings.</p></article>
-          <article class="card"><h3>Universal alpha release</h3><p>Version 0.1.3 includes Intel x86_64 and Apple silicon arm64 slices and is published through the independent macOS prerelease workflow.</p></article>
+          <article class="card"><h3>Universal alpha release</h3><p>The current alpha package includes Intel x86_64 and Apple silicon arm64 slices and is published through the independent macOS prerelease workflow.</p></article>
         </div>
         <div class="note"><strong>Important implementation caveat:</strong> Per-port monitoring currently relies on the undocumented AppleSmartBattery PortControllerInfo property. Lid detection relies on undocumented clamshell-related properties. Apple may change these between hardware or OS releases, so support must be validated rather than assumed.</div>
         <div class="note"><strong>Unsigned installation:</strong> The package is intentionally unsigned and not notarized. After attempting to open it, macOS may require approval under System Settings → Privacy &amp; Security → Open Anyway. Depending on macOS version, Control-clicking the package and choosing Open may also be offered. Do not disable Gatekeeper globally; only install a package from the official Power Guard release page that you have chosen to trust.</div>
