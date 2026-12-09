@@ -378,8 +378,15 @@ static void reload_configuration(void) {
             ? "Lid-close protection ENABLED at startup."
             : "Lid-close protection DISABLED at startup.");
         syslog(LOG_NOTICE, "Configured grace period: %u seconds.", guard.grace_seconds);
-        syslog(LOG_NOTICE, "Monitored power input: %s.",
-               guard.usb_port_selection == 0 ? "any supported AC power source" : "selected USB-C controller");
+        if (guard.usb_port_selection == 0) {
+            syslog(LOG_NOTICE, "Monitored power input: any supported AC power source; current source: %s.",
+                   power_source_name());
+        } else {
+            syslog(LOG_NOTICE, "Monitored power input: USB-C controller %d; initial state: %s.",
+                   guard.usb_port_selection,
+                   guard.selected_port_state < 0 ? "unavailable" :
+                   (guard.selected_port_state ? "connected" : "disconnected"));
+        }
         guard.configuration_loaded = true;
     } else {
         if (was_power_enabled != guard.power_enabled)
