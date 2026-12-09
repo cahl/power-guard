@@ -153,7 +153,7 @@ The repository maintains packaging for:
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.5` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
+Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.8` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
 
 The APT repository data is maintained on the `gh-pages` branch of this repository. Only the generated package repository and landing page are served by GitHub Pages; the source code remains on `main`.
 
