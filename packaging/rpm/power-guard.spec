@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.7
+Version:        0.1.8
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,10 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Wed Dec 09 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.8-1
+- Add four-state tray status for full, partial, stopped, and unavailable protection.
+- Show yellow when exactly one protection is enabled.
+
 * Tue Dec 08 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.7-1
 - Make the AC-disconnect countdown an optional on-screen window.
 - Disable the countdown window by default; require explicit user opt-in.

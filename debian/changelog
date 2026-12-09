@@ -1,3 +1,13 @@
+power-guard (0.1.8-1) unstable; urgency=medium
+
+  * Add a four-state tray status indicator for full, partial, stopped, and
+    unavailable protection states.
+  * Show yellow when exactly one of power-source or lid protection is enabled.
+  * Keep green for both enabled protections, red for stopped/disabled
+    protection, and grey for unavailable service status.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Wed, 09 Dec 2026 00:30:00 +0100
+
 power-guard (0.1.7-1) unstable; urgency=medium
 
   * Make the AC-disconnect shutdown countdown an optional on-screen window.
