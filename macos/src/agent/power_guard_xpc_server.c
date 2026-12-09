@@ -6,6 +6,8 @@
 #include <dispatch/dispatch.h>
 #include <signal.h>
 #include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <syslog.h>
 #include <unistd.h>
@@ -53,6 +55,33 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  if(!authorized(peer)){error_reply(peer,req,"not_authorized");syslog(LOG_WARNING,"Rejected control request from uid %u.",(unsigned)xpc_connection_get_euid(peer));return;}
  const char *cmd=xpc_dictionary_get_string(req,"command");
  if(!cmd){error_reply(peer,req,"missing_command");return;}
+ if(strcmp(cmd,"logs")==0){
+  const char *command = "/usr/bin/log show --style compact --last 1d --predicate 'sender == \"PowerGuard\" OR process == \"cloud.eth0.powerguard.agent\"' 2>&1";
+  FILE *stream = popen(command, "r");
+  if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
+  size_t length = 0;
+  const size_t maximum = 262144;
+  char *buffer = calloc(maximum + 1, 1);
+  if (!buffer) { pclose(stream); error_reply(peer, req, "log_buffer_allocation_failed"); return; }
+  char chunk[4096];
+  while (fgets(chunk, sizeof(chunk), stream) != NULL) {
+   if (length >= maximum) continue;
+   size_t chunk_length = strlen(chunk);
+   if (chunk_length > maximum - length) chunk_length = maximum - length;
+   memcpy(buffer + length, chunk, chunk_length);
+   length += chunk_length;
+   buffer[length] = '\0';
+  }
+  (void)pclose(stream);
+  xpc_object_t r = xpc_dictionary_create_reply(req);
+  if (r) {
+   xpc_dictionary_set_bool(r, "ok", true);
+   xpc_dictionary_set_string(r, "logs", buffer);
+   xpc_connection_send_message(peer, r); xpc_release(r);
+  }
+  free(buffer);
+  return;
+ }
  if(strcmp(cmd,"status")==0){
   xpc_object_t r=xpc_dictionary_create_reply(req);if(!r)return;
   xpc_dictionary_set_bool(r,"ok",true);

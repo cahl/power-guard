@@ -7,7 +7,7 @@ SDK="$(xcrun --show-sdk-path)"
 APP="$OUT/Power Guard.app"
 [ "$(uname -s)" = "Darwin" ] || { echo "Build the menu-bar app on macOS." >&2; exit 1; }
 command -v lipo >/dev/null 2>&1 || { echo "Missing tool: lipo" >&2; exit 1; }
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Library/LaunchAgents"
 TMP="$(/usr/bin/mktemp -d "$OUT/app-universal.XXXXXX")"
 trap '/bin/rm -rf "$TMP"' EXIT
 for ARCH in x86_64 arm64; do
@@ -40,5 +40,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
 PLIST
+install -m 0644 "$ROOT/macos/packaging/cloud.eth0.powerguard.gui.plist" \
+  "$APP/Contents/Library/LaunchAgents/cloud.eth0.powerguard.gui.plist"
 /usr/bin/plutil -lint "$APP/Contents/Info.plist"
+/usr/bin/plutil -lint "$APP/Contents/Library/LaunchAgents/cloud.eth0.powerguard.gui.plist"
 echo "Built universal menu-bar app: $APP ($(lipo -archs "$APP/Contents/MacOS/PowerGuard"), macOS 13+)"

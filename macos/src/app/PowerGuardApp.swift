@@ -124,6 +124,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var usbPortCount = -1
  @Published var powerSource="Unknown"
  @Published var errorMessage:String?
+ @Published var loginStatusMessage:String?
  @Published var showCountdownWindow: Bool = UserDefaults.standard.bool(forKey: "showCountdownWindow") {
   didSet {
    UserDefaults.standard.set(showCountdownWindow, forKey: "showCountdownWindow")
@@ -143,8 +144,10 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
   let color: NSColor
   if !connected {
    color = NSColor(calibratedRed: 0.57, green: 0.62, blue: 0.68, alpha: 1)
-  } else if powerArmed || lidArmed {
+  } else if powerEnabled && lidEnabled {
    color = NSColor(calibratedRed: 0.22, green: 0.78, blue: 0.48, alpha: 1)
+  } else if powerEnabled || lidEnabled {
+   color = NSColor(calibratedRed: 0.96, green: 0.72, blue: 0.18, alpha: 1)
   } else {
    color = NSColor(calibratedRed: 0.88, green: 0.25, blue: 0.25, alpha: 1)
   }
@@ -166,7 +169,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
                      .foregroundColor: NSColor(calibratedWhite: 0.04, alpha: 1),
                      .paragraphStyle: paragraph])
    return true
-  } ?? NSImage(size: NSSize(width: 18, height: 20))
+  }
   image.isTemplate = false
   return image
  }
@@ -190,19 +193,38 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
   )
  }
  private func updateLaunchAtLogin() {
+  let loginAgent = SMAppService.agent(plistName: "cloud.eth0.powerguard.gui.plist")
   do {
    if launchAtLogin {
-    if SMAppService.mainApp.status != .enabled {
-     try SMAppService.mainApp.register()
+    // Migrate installations that registered the app itself through the older
+    // mainApp service. The bundled LaunchAgent starts the menu-bar process in
+    // the logged-in Aqua session and is explicitly tied to this app bundle.
+    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
+     try SMAppService.mainApp.unregister()
     }
-    if SMAppService.mainApp.status == .requiresApproval {
-     errorMessage = "Power Guard needs approval in System Settings → General → Login Items to start automatically."
+    if loginAgent.status != .enabled {
+     try loginAgent.register()
+    }
+    if loginAgent.status == .requiresApproval {
+     loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
+    } else if loginAgent.status == .enabled {
+     loginStatusMessage = nil
     }
    } else {
-    try SMAppService.mainApp.unregister()
+    if loginAgent.status != .notRegistered {
+     try loginAgent.unregister()
+    }
+    if SMAppService.mainApp.status == .enabled || SMAppService.mainApp.status == .requiresApproval {
+     try SMAppService.mainApp.unregister()
+    }
+    loginStatusMessage = nil
    }
   } catch {
-   errorMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+   if launchAtLogin && loginAgent.status == .requiresApproval {
+    loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
+   } else {
+    loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+   }
   }
  }
  func refresh(completion:(()->Void)?=nil) {
@@ -335,6 +357,13 @@ struct PowerGuardMenu:View {
     .help("Show a prominent floating countdown when power is disconnected. Disabled by default; closing or hiding the window never cancels shutdown protection.")
    Toggle("Start Power Guard at login", isOn: $model.launchAtLogin)
     .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
+   if let loginMessage = model.loginStatusMessage {
+    VStack(alignment: .leading, spacing: 5) {
+     Text(loginMessage).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+     Button("Open Login Items settings") { SMAppService.openSystemSettingsLoginItems() }
+      .buttonStyle(.link).font(.caption)
+    }
+   }
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
    HStack {
@@ -391,23 +420,32 @@ private struct PowerGuardLogViewer: View {
   loading = true
   DispatchQueue.global(qos: .userInitiated).async {
    let process = Process()
-   process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
-   process.arguments = ["show", "--style", "compact", "--last", "1d", "--predicate",
-    "process == \"cloud.eth0.powerguard.agent\" OR process == \"power_guard_agent\" OR sender == \"PowerGuard\" OR eventMessage CONTAINS[c] \"PowerGuard\""]
+   process.executableURL = URL(fileURLWithPath: controlTool)
+   process.arguments = ["logs"]
    let output = Pipe()
+   let errors = Pipe()
    process.standardOutput = output
+   process.standardError = errors
    do {
     try process.run()
     let data = output.fileHandleForReading.readDataToEndOfFile()
+    let errorData = errors.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
-    let result = String(data: data, encoding: .utf8) ?? "Could not decode the system log output."
-    DispatchQueue.main.async { logText = result.isEmpty ? "No Power Guard log entries found in the last 24 hours." : result; loading = false }
+    let result = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let errorText = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    DispatchQueue.main.async {
+     if process.terminationStatus == 0 {
+      logText = result.isEmpty ? "No Power Guard log entries found in the last 24 hours." : result
+     } else {
+      logText = errorText.isEmpty ? "Could not retrieve Power Guard logs (exit code \(process.terminationStatus))." : errorText
+     }
+     loading = false
+    }
    } catch {
-    DispatchQueue.main.async { logText = "Could not read system logs: \(error.localizedDescription)"; loading = false }
+    DispatchQueue.main.async { logText = "Could not read Power Guard logs: \(error.localizedDescription)"; loading = false }
    }
   }
- }
-}
+ }}
 
 @main struct PowerGuardApp:App{
  @StateObject private var model: PowerGuardModel
