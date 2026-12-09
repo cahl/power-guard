@@ -360,16 +360,16 @@ struct PowerGuardMenu:View {
       .font(.caption).foregroundStyle(.orange)
     }
     HStack(spacing:8) {
-     Text("Grace period")
+     Text("Power-removal grace period")
      Spacer()
      TextField("Seconds",value:$grace,format:.number)
       .textFieldStyle(.roundedBorder)
       .multilineTextAlignment(.trailing)
       .frame(width:68)
      Text("seconds").foregroundStyle(.secondary)
-     Stepper("",value:$grace,in:1...3600,step:5).labelsHidden()
+     Stepper("",value:$grace,in:0...3600,step:5).labelsHidden()
     }
-    .help("Choose a grace period from 1 to 3600 seconds. This setting can be changed while protection is off.")
+    .help("Choose 0 for immediate shutdown, or 1 to 3600 seconds for power-source removal. Physical lid closure always requests immediate shutdown.")
     Button {
      applying=true
      model.apply(power:power,lid:lid,grace:grace,usbPort:usbPort){ success in

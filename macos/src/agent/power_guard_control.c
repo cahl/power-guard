@@ -7,8 +7,8 @@
 #include <string.h>
 #define SERVICE "cloud.eth0.powerguard.control"
 static bool parse_bool(const char *s,bool *v){if(!strcmp(s,"0")){*v=false;return true;}if(!strcmp(s,"1")){*v=true;return true;}return false;}
-static bool parse_grace(const char *s,int64_t *v){char *e=NULL;errno=0;long long n=strtoll(s,&e,10);if(errno||e==s||*e||n<1||n>3600)return false;*v=(int64_t)n;return true;}
-static void usage(const char *p){fprintf(stderr,"Usage: %s status | logs | set <power:0|1> <lid:0|1> <grace:1-3600> <usb-port:0-64>\n",p);}
+static bool parse_grace(const char *s,int64_t *v){char *e=NULL;errno=0;long long n=strtoll(s,&e,10);if(errno||e==s||*e||n<0||n>3600)return false;*v=(int64_t)n;return true;}
+static void usage(const char *p){fprintf(stderr,"Usage: %s status | logs | set <power:0|1> <lid:0|1> <grace:0-3600> <usb-port:0-64>\n",p);}
 int main(int argc,char **argv){
  if(argc<2){usage(argv[0]);return 1;} xpc_object_t req=xpc_dictionary_create(NULL,NULL,0);
  if(!strcmp(argv[1],"status")&&argc==2)xpc_dictionary_set_string(req,"command","status");

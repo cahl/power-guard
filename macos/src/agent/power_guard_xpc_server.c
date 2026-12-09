@@ -29,7 +29,7 @@ static int64_t read_usb_port(void) {
 static int64_t read_grace(void) {
  CFPropertyListRef v=CFPreferencesCopyValue(CFSTR("GracePeriodSeconds"),POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);
  long n=15; if(v&&CFGetTypeID(v)==CFNumberGetTypeID())CFNumberGetValue((CFNumberRef)v,kCFNumberLongType,&n);
- if(v)CFRelease(v); if(n<1)n=1; if(n>3600)n=3600; return (int64_t)n;
+ if(v)CFRelease(v); if(n<0)n=0; if(n>3600)n=3600; return (int64_t)n;
 }
 static const char *source_name(void) {
  CFTypeRef info=IOPSCopyPowerSourcesInfo(); if(!info)return "Unavailable";
@@ -105,7 +105,7 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  int64_t port=xpc_dictionary_get_int64(req,"usb_port_selection");
  int available_ports=power_guard_usb_port_count();
  if(port<0||port>64||(port>0&&(available_ports<0||port>available_ports))){error_reply(peer,req,"invalid_usb_port_selection_or_unavailable_controller");return;}
- if(seconds<1||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
+ if(seconds<0||seconds>3600){error_reply(peer,req,"grace_out_of_range");return;}
  int n=(int)seconds; CFNumberRef number=CFNumberCreate(kCFAllocatorDefault,kCFNumberIntType,&n);
  if(!number){error_reply(peer,req,"allocation_failed");return;}
  CFPreferencesSetValue(CFSTR("PowerProtectionEnabled"),xpc_dictionary_get_bool(req,"power_enabled")?kCFBooleanTrue:kCFBooleanFalse,POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost);

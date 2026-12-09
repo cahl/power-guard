@@ -114,7 +114,7 @@ static unsigned int read_grace_seconds(void) {
     if (value != NULL && CFGetTypeID(value) == CFNumberGetTypeID())
         CFNumberGetValue((CFNumberRef)value, kCFNumberLongType, &seconds);
     if (value != NULL) CFRelease(value);
-    if (seconds < 1) seconds = 1;
+    if (seconds < 0) seconds = 0;
     if (seconds > 3600) seconds = 3600;
     return (unsigned int)seconds;
 }
@@ -206,6 +206,12 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
 static void start_grace_period(void) {
     if (!guard.power_enabled || !guard.armed || guard.on_ac || guard.grace_timer != NULL)
         return;
+    if (guard.grace_seconds == 0) {
+        request_orderly_shutdown(guard.usb_port_selection == 0
+            ? "AC power disconnected; zero-second grace period configured; requesting immediate shutdown."
+            : "Selected USB-C port disconnected; zero-second grace period configured; requesting immediate shutdown.");
+        return;
+    }
     syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected USB-C port", guard.grace_seconds);
     guard.grace_deadline = CFAbsoluteTimeGetCurrent() + guard.grace_seconds;
     guard.grace_timer = CFRunLoopTimerCreate(
