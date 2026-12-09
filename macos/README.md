@@ -24,9 +24,11 @@ Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason 
 
 ## Native menu-bar app and privileged settings
 
-The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent power-removal and lid-close protection toggles, a configurable grace period (1–3600 seconds), current power-source/service status, and a power-input selector for Any USB-C port or individually detected USB-C controllers.
+The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent power-removal and lid-close protection toggles, a configurable power-removal grace period (0–3600 seconds; zero means immediate shutdown), current power-source/service status, and a power-input selector for Any USB-C port or individually detected USB-C controllers.
 
 The **Start Power Guard at login** setting manages a conventional per-user LaunchAgent at `~/Library/LaunchAgents/cloud.eth0.powerguard.gui.plist`. It is loaded into the logged-in Aqua session with `launchctl` and launches the app through `/usr/bin/open -a`. This intentionally avoids `SMAppService`, whose code-signing validation rejects this project's unsigned alpha builds. Disabling the setting unloads and removes the per-user agent. The setting is applied when the app is first opened; subsequent logins launch the menu-bar app automatically.
+
+Physical lid closure always requests immediate shutdown; the configurable grace period applies only to loss of external power. A power-removal grace period of zero requests immediate shutdown.
 
 The app uses an unprivileged control client and a dedicated XPC Mach service hosted by the root LaunchDaemon. The daemon accepts only status and typed settings requests, validates values, authorizes the active console user's effective UID, writes only supported preferences, and asks the engine to reload. It exposes no arbitrary command, file-write, preference-key, or shutdown operation. Other processes running as the same active console user can make the same constrained requests; signed-app identity enforcement is not part of this unsigned alpha.
 
