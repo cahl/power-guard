@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/power-guard.svg">
   <link rel="apple-touch-icon" href="/power-guard.svg">
   <meta name="description" content="Power Guard for macOS is an experimental utility for laptop power-disconnect and lid-close protection.">
-  <title>Power Guard for macOS — Experimental preview</title>
+  <title>Power Guard for macOS — Experimental alpha</title>
   <style>
     :root {
       color-scheme: dark;
@@ -38,6 +38,17 @@
     .status-card { margin-top:34px; padding:22px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,rgba(23,36,56,.94),rgba(15,26,42,.92)); display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
     .status-item { display:flex; align-items:flex-start; gap:12px; } .dot { width:10px; height:10px; margin-top:7px; border-radius:50%; flex:0 0 auto; background:var(--green); box-shadow:0 0 16px rgba(92,224,160,.45); }
     .status-item strong { display:block; font-size:.94rem; } .status-item small { color:var(--muted); display:block; line-height:1.45; margin-top:3px; }
+    .status-legend-heading { margin:22px 0 0; color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .status-legend { margin-top:10px; padding:22px; border:1px solid var(--line); border-radius:16px; background:rgba(17,28,45,.68); display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+    .status-legend-item { display:flex; align-items:flex-start; gap:11px; }
+    .status-legend-item strong { display:block; font-size:.94rem; }
+    .status-legend-item small { display:block; color:var(--muted); line-height:1.45; margin-top:3px; }
+    .status-shield { width:29px; height:33px; flex:0 0 auto; }
+    .status-shield .shield-bg { fill:currentColor; }
+    .status-shield.green { color:#5ce0a0; }
+    .status-shield.yellow { color:#e0b34f; }
+    .status-shield.red { color:#ff7777; }
+    .status-shield.gray { color:#929eae; }
     section { padding:68px 0; border-top:1px solid var(--line); } .section-head { max-width:720px; margin-bottom:30px; }
     h2 { font-size:clamp(1.8rem,4vw,2.6rem); letter-spacing:-.045em; line-height:1.15; margin:0 0 12px; } h3 { margin:0 0 8px; font-size:1.08rem; }
     .section-head p,.muted { color:var(--muted); }
@@ -57,7 +68,7 @@
     .footer-inner { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
     @media(max-width:760px) {
       .navlinks { gap:12px; } .navlinks a:not(.button) { display:none; }
-      .hero { padding:64px 0 54px; } .status-card,.grid,.steps { grid-template-columns:1fr; }
+      .hero { padding:64px 0 54px; } .status-card,.status-legend,.grid,.steps { grid-template-columns:1fr; }
       section { padding:52px 0; } .cta { align-items:flex-start; flex-direction:column; padding:25px; }
     }
   </style>
@@ -70,6 +81,7 @@
         <a href="/">Linux</a>
         <a href="#features">Features</a>
         <a href="#testing">Testing</a>
+        <a href="#status-indicator">Status colours</a>
         <a href="#status">Development status</a>
         <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
       </nav>
@@ -79,26 +91,33 @@
   <main>
     <div class="wrap hero">
       <div class="eyebrow">macOS · Experimental alpha</div>
-      <h1>A little peace of mind.<br><span>Now exploring the Mac.</span></h1>
+      <h1>A little peace of mind.<br><span>Now on the Mac.</span></h1>
       <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from the selected USB-C input and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
       <div class="hero-actions">
         <a class="button" href="#features">Explore the macOS work ↓</a>
         <a class="button secondary" href="https://github.com/cahl/power-guard/tree/main/macos">Browse macOS source ↗</a>
       </div>
-      <div class="notice"><strong>Experimental alpha.</strong> The macOS edition is being prepared for community testing. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs and Apple silicon remain untested. Linux remains the primary established Power Guard platform.</div>
+      <div class="notice"><strong>Experimental alpha available.</strong> A universal, unsigned installer is available for macOS 13 and later. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs, Apple silicon, and other macOS releases remain untested. Linux remains the primary established Power Guard platform.</div>
       <div class="status-card" aria-label="macOS development highlights">
         <div class="status-item"><span class="dot"></span><div><strong>Native menu-bar app</strong><small>SwiftUI interface, with no Dock icon.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Independent protection engine</strong><small>Runs as a LaunchDaemon, separately from the UI.</small></div></div>
+      </div>
+      <div class="status-legend-heading">Menu-bar P-shield status</div>
+      <div class="status-legend" id="status-indicator" aria-label="macOS menu-bar P-shield status colours">
+        <div class="status-legend-item"><svg class="status-shield green" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Green — Full protection</strong><small>Both power-removal and lid-close protection are enabled.</small></div></div>
+        <div class="status-legend-item"><svg class="status-shield yellow" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Yellow — Partial protection</strong><small>Exactly one of the two protection settings is enabled.</small></div></div>
+        <div class="status-legend-item"><svg class="status-shield red" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Red — Disabled</strong><small>Neither power-removal nor lid-close protection is enabled.</small></div></div>
+        <div class="status-legend-item"><svg class="status-shield gray" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Grey — Unavailable</strong><small>The menu-bar app cannot currently obtain engine status.</small></div></div>
       </div>
     </div>
 
     <section id="features">
       <div class="wrap">
         <div class="section-head">
-          <div class="eyebrow">What is being built</div>
+          <div class="eyebrow">Inside the alpha</div>
           <h2>Mac-native protection. Familiar control.</h2>
-          <p>The macOS edition follows the same core idea as the Linux product while using native macOS services and a separate application and packaging lifecycle. The alpha is intended to gather real-world compatibility reports, including failures, from users with Macs we cannot test ourselves.</p>
+          <p>The macOS edition uses native macOS services and its own application and packaging lifecycle. The alpha is available now, with community testing encouraged on Macs beyond the single validated development model.</p>
         </div>
         <div class="grid">
           <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any USB-C power input or select an individually detected controller. Per-port selection avoids treating power on another port as power on the selected port.</p></article>
@@ -107,6 +126,9 @@
           <article class="card"><div class="icon">▣</div><h3>Native menu-bar controls</h3><p>Enable power and lid protection independently, select a power input, and configure the grace period from a SwiftUI menu-bar app.</p></article>
           <article class="card"><div class="icon">◈</div><h3>Background service</h3><p>The privileged engine runs as a LaunchDaemon. Quitting the menu-bar app does not stop the protection engine.</p></article>
           <article class="card"><div class="icon">⌘</div><h3>Constrained privileged interface</h3><p>The app communicates through a dedicated XPC service and a fixed-purpose control client, rather than running arbitrary privileged commands.</p></article>
+          <article class="card"><div class="icon">P</div><h3>Live status shield</h3><p>The menu-bar P-shield changes colour to show whether both, one, or neither protection setting is enabled, or whether engine status is unavailable.</p></article>
+          <article class="card"><div class="icon">◴</div><h3>Optional countdown window</h3><p>Show a floating countdown during the power-removal grace period. It is optional and disabled by default; hiding the window does not cancel protection.</p></article>
+          <article class="card"><div class="icon">≡</div><h3>Activity logs</h3><p>Inspect recent Power Guard events, startup configuration, protection-setting changes, grace-period and monitored-input changes, and copy log entries.</p></article>
           
         </div>
       </div>
@@ -120,7 +142,7 @@
           <p>Development and runtime validation so far has been performed on one specific Intel Mac. These results are useful evidence, not a claim of broad macOS compatibility.</p>
         </div>
         <div class="steps">
-          <article class="step"><h3>Power and grace period</h3><p>On a MacBook Pro 15-inch 2018, four USB-C controllers were discovered dynamically. Selecting port 1, disconnecting it, and reconnecting it correctly started and cancelled the 50-second grace period.</p></article>
+          <article class="step"><h3>Power and grace period</h3><p>On a MacBook Pro 15-inch 2018, four USB-C controllers were discovered dynamically. Selecting a USB-C port, disconnecting it, and reconnecting it correctly started and cancelled the configured grace period.</p></article>
           <article class="step"><h3>Lid and sleep distinction</h3><p>Physical lid closure was distinguished from Apple menu Sleep. A separately gated test confirmed orderly shutdown on physical lid close; ordinary menu Sleep remained normal.</p></article>
           <article class="step"><h3>Installer lifecycle</h3><p>Package build and verification, install, upgrade, preference preservation, uninstall, and reinstall have been exercised on the development Mac.</p></article>
         </div>
@@ -131,14 +153,14 @@
     <section id="status">
       <div class="wrap">
         <div class="section-head">
-          <div class="eyebrow">What remains</div>
-          <h2>Alpha testing starts with one known-good Mac.</h2>
-          <p>The core behaviour has been exercised on one Intel Mac. The next step is broader community validation; a universal build does not mean every Mac model has been tested.</p>
+          <div class="eyebrow">Community validation</div>
+          <h2>The alpha is ready for broader Mac testing.</h2>
+          <p>The core behaviour and installer have been exercised on one Intel Mac. Community reports will help establish compatibility across additional Intel models, Apple silicon, and macOS releases; a universal binary does not mean every Mac has been tested.</p>
         </div>
         <div class="grid">
           <article class="card"><h3>Community hardware testing</h3><p>Other Intel Macs, Apple silicon Macs, and other macOS releases have not yet been validated. Reports from users will establish where the alpha works and where it does not.</p></article>
           <article class="card"><h3>Unsigned by design</h3><p>The app and installer will remain unsigned and not notarized. No paid Apple Developer account is required; users must explicitly approve the installer in macOS security settings.</p></article>
-          <article class="card"><h3>Universal builds and CI</h3><p>Builds include Intel x86_64 and Apple silicon arm64 slices. Independent macOS CI and a prerelease workflow are being added.</p></article>
+          <article class="card"><h3>Universal alpha release</h3><p>The current alpha package includes Intel x86_64 and Apple silicon arm64 slices and is published through the independent macOS prerelease workflow.</p></article>
         </div>
         <div class="note"><strong>Important implementation caveat:</strong> Per-port monitoring currently relies on the undocumented AppleSmartBattery PortControllerInfo property. Lid detection relies on undocumented clamshell-related properties. Apple may change these between hardware or OS releases, so support must be validated rather than assumed.</div>
         <div class="note"><strong>Unsigned installation:</strong> The package is intentionally unsigned and not notarized. After attempting to open it, macOS may require approval under System Settings → Privacy &amp; Security → Open Anyway. Depending on macOS version, Control-clicking the package and choosing Open may also be offered. Do not disable Gatekeeper globally; only install a package from the official Power Guard release page that you have chosen to trust.</div>
@@ -149,7 +171,7 @@
     <section>
       <div class="wrap">
         <div class="cta">
-          <div><div class="eyebrow">Open source · In development</div><h2 style="margin-top:8px">Follow the macOS work.</h2><p>Review the implementation and alpha preparation on GitHub. The macOS alpha is available as a universal installer for Intel and Apple silicon Macs.</p></div>
+          <div><div class="eyebrow">Open source · Experimental alpha</div><h2 style="margin-top:8px">Try the macOS alpha.</h2><p>Download the latest universal installer, review the implementation, or report compatibility results. The release page also provides the SHA-256 checksum.</p></div>
           <div class="hero-actions" style="margin:0">
             <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
             <a class="button secondary" href="/">Linux version ↗</a>
