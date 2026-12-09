@@ -23,21 +23,12 @@ private struct PowerGuardShieldShape: Shape {
 
 private struct PowerGuardMenuBarIcon: View {
  @ObservedObject var model: PowerGuardModel
- private var statusColor: Color {
-  guard model.connected else { return Color(red: 0.57, green: 0.62, blue: 0.68) }
-  return (model.powerEnabled || model.lidEnabled)
-   ? Color(red: 0.36, green: 0.88, blue: 0.63)
-   : Color(red: 1.0, green: 0.47, blue: 0.47)
- }
  var body: some View {
-  ZStack {
-   PowerGuardShieldShape().fill(statusColor)
-   Text("P").font(.system(size: 12, weight: .black, design: .rounded))
-    .foregroundStyle(Color.black.opacity(0.82))
-    .offset(y: 1)
-  }
-  .frame(width: 18, height: 20)
-  .accessibilityLabel("Power Guard")
+  Image(nsImage: model.menuBarImage)
+   .renderingMode(.original)
+   .resizable()
+   .frame(width: 18, height: 20)
+   .accessibilityLabel("Power Guard")
  }
 }
 
@@ -125,6 +116,8 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  @Published var connected=false
  @Published var powerEnabled=false
  @Published var lidEnabled=false
+ @Published var powerArmed=false
+ @Published var lidArmed=false
  @Published var graceSeconds=15
  @Published var graceRemainingSeconds=0
  @Published var usbPortSelection=0
@@ -145,10 +138,44 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  }
  private let countdownWindow = ShutdownCountdownWindow()
  private var statusTimer: Timer?
- var menuSymbol:String { connected && (powerEnabled || lidEnabled) ? "checkmark.shield.fill" : "shield.slash" }
+ var menuSymbol:String { connected && (powerArmed || lidArmed) ? "checkmark.shield.fill" : "shield.slash" }
+ var menuBarImage: NSImage {
+  let color: NSColor
+  if !connected {
+   color = NSColor(calibratedRed: 0.57, green: 0.62, blue: 0.68, alpha: 1)
+  } else if powerArmed || lidArmed {
+   color = NSColor(calibratedRed: 0.22, green: 0.78, blue: 0.48, alpha: 1)
+  } else {
+   color = NSColor(calibratedRed: 0.88, green: 0.25, blue: 0.25, alpha: 1)
+  }
+  let image = NSImage(size: NSSize(width: 18, height: 20), flipped: false) { _ in
+   let shield = NSBezierPath()
+   shield.move(to: NSPoint(x: 9, y: 19))
+   shield.line(to: NSPoint(x: 16.5, y: 16.2))
+   shield.line(to: NSPoint(x: 16.5, y: 9.2))
+   shield.curve(to: NSPoint(x: 9, y: 1), controlPoint1: NSPoint(x: 16.5, y: 4.5), controlPoint2: NSPoint(x: 13.5, y: 1.8))
+   shield.curve(to: NSPoint(x: 1.5, y: 9.2), controlPoint1: NSPoint(x: 4.5, y: 1.8), controlPoint2: NSPoint(x: 1.5, y: 4.5))
+   shield.line(to: NSPoint(x: 1.5, y: 16.2))
+   shield.close()
+   color.setFill()
+   shield.fill()
+   let paragraph = NSMutableParagraphStyle()
+   paragraph.alignment = .center
+   ("P" as NSString).draw(in: NSRect(x: 3, y: 4.1, width: 12, height: 12),
+    withAttributes: [.font: NSFont.systemFont(ofSize: 11.5, weight: .black),
+                     .foregroundColor: NSColor(calibratedWhite: 0.04, alpha: 1),
+                     .paragraphStyle: paragraph])
+   return true
+  } ?? NSImage(size: NSSize(width: 18, height: 20))
+  image.isTemplate = false
+  return image
+ }
+ func ensureLaunchAtLogin() { updateLaunchAtLogin() }
  func startPolling() {
   guard statusTimer == nil else { return }
-  updateLaunchAtLogin()
+  DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
+   self?.updateLaunchAtLogin()
+  }
   refresh()
   let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
    Task { @MainActor in self?.refresh() }
@@ -186,12 +213,17 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
      self.connected=false;self.errorMessage="Invalid response from protection service.";self.updateCountdownWindow();completion?();return
     }
     self.connected=true;self.powerEnabled=d["power_enabled"] as? Bool ?? false
-    self.lidEnabled=d["lid_enabled"] as? Bool ?? false;self.graceSeconds=d["grace_seconds"] as? Int ?? 15
+    self.lidEnabled=d["lid_enabled"] as? Bool ?? false
+    self.powerArmed=d["power_armed"] as? Bool ?? false
+    self.lidArmed=d["lid_armed"] as? Bool ?? false
+    self.graceSeconds=d["grace_seconds"] as? Int ?? 15
     self.graceRemainingSeconds=d["grace_remaining_seconds"] as? Int ?? 0
     self.usbPortSelection=d["usb_port_selection"] as? Int ?? 0
     self.usbPortCount=d["usb_port_count"] as? Int ?? -1
     self.powerSource=d["power_source"] as? String ?? "Unknown";self.errorMessage=nil
-   case .failure(let e):self.connected=false;self.errorMessage=e.localizedDescription
+   case .failure(let e):
+    self.connected=false;self.powerArmed=false;self.lidArmed=false
+    self.errorMessage=e.localizedDescription
    }
    self.updateCountdownWindow()
    completion?()
@@ -224,6 +256,7 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
 }
 struct PowerGuardMenu:View {
  @ObservedObject var model:PowerGuardModel
+ @Environment(\.openWindow) private var openWindow
  @State private var power=false
  @State private var lid=false
  @State private var grace=15
@@ -244,6 +277,8 @@ struct PowerGuardMenu:View {
    if model.connected {
     Divider()
     HStack{Text("Power source");Spacer();Text(model.powerSource).foregroundStyle(.secondary)}
+    protectionStatusRow("Power-source protection", armed: model.powerArmed)
+    protectionStatusRow("Lid-close protection", armed: model.lidArmed)
     if model.graceRemainingSeconds > 0 {
      HStack(spacing:8) {
       Image(systemName:"hourglass").foregroundStyle(.orange)
@@ -302,15 +337,78 @@ struct PowerGuardMenu:View {
     .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
-   HStack{Button("Refresh"){loadSettings()}.buttonStyle(.plain);Spacer();Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)}
+   HStack {
+    Button("View Logs") { openWindow(id: "power-guard-logs") }.buttonStyle(.plain)
+    Spacer()
+    Button("Refresh"){loadSettings()}.buttonStyle(.plain)
+    Button("Quit"){NSApplication.shared.terminate(nil)}.buttonStyle(.plain)
+   }
   }.padding(16).frame(width:330)
-   .onAppear { loadSettings() }
+   .onAppear { model.ensureLaunchAtLogin(); loadSettings() }
+ }
+ private func protectionStatusRow(_ title: String, armed: Bool) -> some View {
+  HStack(spacing: 7) {
+   Circle().fill(armed ? Color.green : Color.red).frame(width: 7, height: 7)
+   Text(title)
+   Spacer()
+   Text(armed ? "Armed" : "Not armed")
+    .fontWeight(.medium)
+    .foregroundStyle(armed ? Color.green : Color.red)
+  }
+  .font(.system(size: 12))
  }
  private func loadSettings(){
   loaded=false
   model.refresh{power=model.powerEnabled;lid=model.lidEnabled;grace=model.graceSeconds;usbPort=model.usbPortSelection;loaded=model.connected}
  }
 }
+private struct PowerGuardLogViewer: View {
+ @State private var logText = "Loading Power Guard logs…"
+ @State private var loading = false
+ var body: some View {
+  VStack(alignment: .leading, spacing: 10) {
+   HStack {
+    Text("Power Guard Logs").font(.headline)
+    Spacer()
+    Button("Refresh", action: refresh).disabled(loading)
+    Button("Copy") {
+     NSPasteboard.general.clearContents()
+     NSPasteboard.general.setString(logText, forType: .string)
+    }.disabled(logText.isEmpty)
+   }
+   if loading { ProgressView().controlSize(.small) }
+   ScrollView {
+    Text(logText).font(.system(size: 11, design: .monospaced))
+     .textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+     .padding(8)
+   }.background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+  }
+  .padding(14)
+  .onAppear { refresh() }
+ }
+ private func refresh() {
+  guard !loading else { return }
+  loading = true
+  DispatchQueue.global(qos: .userInitiated).async {
+   let process = Process()
+   process.executableURL = URL(fileURLWithPath: "/usr/bin/log")
+   process.arguments = ["show", "--style", "compact", "--last", "1d", "--predicate",
+    "process == \"cloud.eth0.powerguard.agent\" OR process == \"power_guard_agent\" OR sender == \"PowerGuard\" OR eventMessage CONTAINS[c] \"PowerGuard\""]
+   let output = Pipe()
+   process.standardOutput = output
+   do {
+    try process.run()
+    let data = output.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    let result = String(data: data, encoding: .utf8) ?? "Could not decode the system log output."
+    DispatchQueue.main.async { logText = result.isEmpty ? "No Power Guard log entries found in the last 24 hours." : result; loading = false }
+   } catch {
+    DispatchQueue.main.async { logText = "Could not read system logs: \(error.localizedDescription)"; loading = false }
+   }
+  }
+ }
+}
+
 @main struct PowerGuardApp:App{
  @StateObject private var model: PowerGuardModel
  init() {
@@ -321,5 +419,9 @@ struct PowerGuardMenu:View {
  var body:some Scene{
   MenuBarExtra { PowerGuardMenu(model: model) } label: { PowerGuardMenuBarIcon(model: model) }
    .menuBarExtraStyle(.window)
+  Window("Power Guard Logs", id: "power-guard-logs") {
+   PowerGuardLogViewer()
+  }
+  .defaultSize(width: 820, height: 540)
  }
 }

@@ -51,6 +51,14 @@ typedef struct {
 
 static Guard guard;
 
+bool power_guard_power_armed(void) {
+    return guard.power_enabled && guard.armed;
+}
+
+bool power_guard_lid_armed(void) {
+    return guard.lid_enabled;
+}
+
 int64_t power_guard_grace_remaining(void) {
     if (guard.grace_timer == NULL || guard.grace_deadline <= 0) return 0;
     double remaining = guard.grace_deadline - CFAbsoluteTimeGetCurrent();
