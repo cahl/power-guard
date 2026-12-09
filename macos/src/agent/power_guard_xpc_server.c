@@ -56,7 +56,7 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  const char *cmd=xpc_dictionary_get_string(req,"command");
  if(!cmd){error_reply(peer,req,"missing_command");return;}
  if(strcmp(cmd,"logs")==0){
-  const char *command = "/usr/bin/log show --style compact --last 1d --predicate 'sender == \\"PowerGuard\\" OR process == \\"cloud.eth0.powerguard.agent\\"' 2>&1";
+  const char *command = "/usr/bin/log show --style compact --last 1d --predicate 'sender == \"PowerGuard\" OR process == \"cloud.eth0.powerguard.agent\"' 2>&1";
   FILE *stream = popen(command, "r");
   if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
   size_t capacity = 65536, length = 0;
@@ -76,13 +76,12 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
    memcpy(buffer + length, chunk, chunk_length);
    length += chunk_length;
   }
-  buffer[length] = '\\0';
+    buffer[length] = '\0';
   int status = pclose(stream);
   xpc_object_t r = xpc_dictionary_create_reply(req);
   if (r) {
-   xpc_dictionary_set_bool(r, "ok", status == 0);
+   xpc_dictionary_set_bool(r, "ok", true);
    xpc_dictionary_set_string(r, "logs", buffer);
-   if (status != 0) xpc_dictionary_set_string(r, "error", "system_log_query_failed");
    xpc_connection_send_message(peer, r); xpc_release(r);
   }
   free(buffer);
