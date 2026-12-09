@@ -194,13 +194,13 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
  }
  private func updateLaunchAtLogin() {
   let label = "cloud.eth0.powerguard.gui"
-  let domain = "gui/\\(getuid())"
+  let domain = "gui/\(getuid())"
   let agentURL = FileManager.default.homeDirectoryForCurrentUser
-   .appendingPathComponent("Library/LaunchAgents/\\(label).plist")
+   .appendingPathComponent("Library/LaunchAgents/\(label).plist")
   do {
    if launchAtLogin {
     let bundledAgentURL = Bundle.main.bundleURL
-     .appendingPathComponent("Contents/Library/LaunchAgents/\\(label).plist")
+     .appendingPathComponent("Contents/Library/LaunchAgents/\(label).plist")
     let data = try Data(contentsOf: bundledAgentURL)
     try FileManager.default.createDirectory(
      at: agentURL.deletingLastPathComponent(),
@@ -212,18 +212,18 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     // does not require the unsigned alpha app to pass Apple's code-signing
     // validation. "open -a" reuses the current app instance when enabled
     // from the menu, rather than starting a second copy.
-    _ = try runLaunchctl(["bootout", "\\(domain)/\\(label)"], allowFailure: true)
-    try runLaunchctl(["bootstrap", domain, agentURL.path])
+    _ = try runLaunchctl(["bootout", "\(domain)/\(label)"], allowFailure: true)
+    _ = try runLaunchctl(["bootstrap", domain, agentURL.path])
     loginStatusMessage = nil
    } else {
-    _ = try runLaunchctl(["bootout", "\\(domain)/\\(label)"], allowFailure: true)
+    _ = try runLaunchctl(["bootout", "\(domain)/\(label)"], allowFailure: true)
     if FileManager.default.fileExists(atPath: agentURL.path) {
      try FileManager.default.removeItem(at: agentURL)
     }
     loginStatusMessage = nil
    }
   } catch {
-   loginStatusMessage = "Could not update the start-at-login setting: \\(error.localizedDescription)"
+   loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
   }
  }
 
