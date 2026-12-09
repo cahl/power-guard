@@ -56,7 +56,9 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  const char *cmd=xpc_dictionary_get_string(req,"command");
  if(!cmd){error_reply(peer,req,"missing_command");return;}
  if(strcmp(cmd,"logs")==0){
-  const char *command = "/usr/bin/log show --style compact --last 1d --predicate 'sender == \"PowerGuard\" OR process == \"cloud.eth0.powerguard.agent\"' 2>&1";
+  /* Include the actual engine executable name. The LaunchDaemon label is
+     not the process name, so filtering on the label silently hid engine events. */
+  const char *command = "/usr/bin/log show --style compact --last 7d --info --predicate 'process == \"power_guard_agent\" OR process == \"power_guardctl\" OR sender == \"PowerGuard\"' 2>&1";
   FILE *stream = popen(command, "r");
   if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
   size_t length = 0;
