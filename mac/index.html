@@ -38,7 +38,8 @@
     .status-card { margin-top:34px; padding:22px; border:1px solid var(--line); border-radius:16px; background:linear-gradient(145deg,rgba(23,36,56,.94),rgba(15,26,42,.92)); display:grid; grid-template-columns:repeat(3,1fr); gap:18px; }
     .status-item { display:flex; align-items:flex-start; gap:12px; } .dot { width:10px; height:10px; margin-top:7px; border-radius:50%; flex:0 0 auto; background:var(--green); box-shadow:0 0 16px rgba(92,224,160,.45); }
     .status-item strong { display:block; font-size:.94rem; } .status-item small { color:var(--muted); display:block; line-height:1.45; margin-top:3px; }
-    .status-legend { margin-top:16px; padding:22px; border:1px solid var(--line); border-radius:16px; background:rgba(17,28,45,.68); display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
+    .status-legend-heading { margin:22px 0 0; color:var(--muted); font-size:.78rem; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+    .status-legend { margin-top:10px; padding:22px; border:1px solid var(--line); border-radius:16px; background:rgba(17,28,45,.68); display:grid; grid-template-columns:repeat(4,1fr); gap:18px; }
     .status-legend-item { display:flex; align-items:flex-start; gap:11px; }
     .status-legend-item strong { display:block; font-size:.94rem; }
     .status-legend-item small { display:block; color:var(--muted); line-height:1.45; margin-top:3px; }
@@ -81,7 +82,7 @@
         <a href="#features">Features</a>
         <a href="#testing">Testing</a>
         <a href="#status-indicator">Status colours</a>
-        <a href="#status">Testing</a>
+        <a href="#status">Development status</a>
         <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
       </nav>
     </div>
@@ -102,12 +103,14 @@
         <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Independent protection engine</strong><small>Runs as a LaunchDaemon, separately from the UI.</small></div></div>
       </div>
+      <div class="status-legend-heading">Menu-bar P-shield status</div>
       <div class="status-legend" id="status-indicator" aria-label="macOS menu-bar P-shield status colours">
         <div class="status-legend-item"><svg class="status-shield green" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Green — Full protection</strong><small>Both power-removal and lid-close protection are enabled.</small></div></div>
         <div class="status-legend-item"><svg class="status-shield yellow" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Yellow — Partial protection</strong><small>Exactly one of the two protection settings is enabled.</small></div></div>
         <div class="status-legend-item"><svg class="status-shield red" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Red — Disabled</strong><small>Neither power-removal nor lid-close protection is enabled.</small></div></div>
         <div class="status-legend-item"><svg class="status-shield gray" viewBox="0 0 64 72" aria-hidden="true"><path class="shield-bg" d="M32 2 59 12v22c0 17-10 29-27 36C15 63 5 51 5 34V12Z"/><text x="32" y="50" text-anchor="middle" font-family="Arial, sans-serif" font-size="39" font-weight="900" fill="#07150f">P</text></svg><div><strong>Grey — Unavailable</strong><small>The menu-bar app cannot currently obtain engine status.</small></div></div>
-      </div>    </div>
+      </div>
+    </div>
 
     <section id="features">
       <div class="wrap">
