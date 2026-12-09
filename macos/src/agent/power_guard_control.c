@@ -39,8 +39,9 @@ int main(int argc,char **argv){
  if(!r||xpc_get_type(r)==XPC_TYPE_ERROR){if(r)xpc_release(r);fprintf(stderr,"No response from Power Guard service.\n");return 1;}
  if(!xpc_dictionary_get_bool(r,"ok")){const char *e=xpc_dictionary_get_string(r,"error");fprintf(stderr,"Power Guard request rejected: %s\n",e?e:"unknown");xpc_release(r);return 1;}
  if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
-  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"grace_seconds\":%" PRId64 ",\"grace_remaining_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"usb_port_count\":%" PRId64 ",\"power_source\":\"%s\"}\n",
+  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"power_armed\":%s,\"lid_armed\":%s,\"grace_seconds\":%" PRId64 ",\"grace_remaining_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"usb_port_count\":%" PRId64 ",\"power_source\":\"%s\"}\n",
    xpc_dictionary_get_bool(r,"power_enabled")?"true":"false",xpc_dictionary_get_bool(r,"lid_enabled")?"true":"false",
+   xpc_dictionary_get_bool(r,"power_armed")?"true":"false",xpc_dictionary_get_bool(r,"lid_armed")?"true":"false",
    xpc_dictionary_get_int64(r,"grace_seconds"),xpc_dictionary_get_int64(r,"grace_remaining_seconds"),xpc_dictionary_get_int64(r,"usb_port_selection"),xpc_dictionary_get_int64(r,"usb_port_count"),s?s:"Unavailable");
  }else puts("{\"ok\":true}");
  xpc_release(r);return 0;
