@@ -220,7 +220,11 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
     loginStatusMessage = nil
    }
   } catch {
-   loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+   if launchAtLogin && loginAgent.status == .requiresApproval {
+    loginStatusMessage = "Approval required: open System Settings → General → Login Items and allow Power Guard."
+   } else {
+    loginStatusMessage = "Could not update the start-at-login setting: \(error.localizedDescription)"
+   }
   }
  }
  func refresh(completion:(()->Void)?=nil) {
@@ -354,7 +358,11 @@ struct PowerGuardMenu:View {
    Toggle("Start Power Guard at login", isOn: $model.launchAtLogin)
     .help("Launch the Power Guard menu-bar app automatically when you sign in. Enabled by default.")
    if let loginMessage = model.loginStatusMessage {
-    Text(loginMessage).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+    VStack(alignment: .leading, spacing: 5) {
+     Text(loginMessage).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+     Button("Open Login Items settings") { SMAppService.openSystemSettingsLoginItems() }
+      .buttonStyle(.link).font(.caption)
+    }
    }
    if let e=model.errorMessage,model.connected{Text(e).font(.caption).foregroundStyle(.red)}
    Divider()
