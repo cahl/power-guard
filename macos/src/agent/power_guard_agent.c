@@ -44,6 +44,7 @@ typedef struct {
     bool on_ac;
     bool shutdown_started;
     bool diagnostic_mode;
+    bool configuration_loaded;
     int usb_port_selection; /* 0=any, 1..N=detected controller index + 1 */
     int selected_port_state;
     unsigned int grace_seconds;
@@ -367,12 +368,42 @@ static void reload_configuration(void) {
         cancel_grace_period("Grace-period setting changed; restarting countdown with updated duration.");
         if (!guard.on_ac) start_grace_period();
     }
-    if (was_power_enabled != guard.power_enabled ||
-        previous_lid_enabled != guard.lid_enabled ||
-        previous_grace != guard.grace_seconds || previous_port != guard.usb_port_selection) {
-        syslog(LOG_NOTICE, "Configuration applied: power=%s lid=%s grace=%us usb_port_selection=%d",
-               guard.power_enabled ? "enabled" : "disabled",
-               guard.lid_enabled ? "enabled" : "disabled", guard.grace_seconds, guard.usb_port_selection);
+    if (!guard.configuration_loaded) {
+        log_message(LOG_NOTICE, "Initial Power Guard configuration loaded.");
+        log_message(LOG_NOTICE, guard.power_enabled
+            ? (guard.armed ? "Power-source protection enabled and ARMED at startup."
+                           : "Power-source protection enabled but DISARMED at startup; external power must be detected before it can trigger shutdown.")
+            : "Power-source protection DISABLED at startup.");
+        log_message(LOG_NOTICE, guard.lid_enabled
+            ? "Lid-close protection ENABLED at startup."
+            : "Lid-close protection DISABLED at startup.");
+        syslog(LOG_NOTICE, "Configured grace period: %u seconds.", guard.grace_seconds);
+        if (guard.usb_port_selection == 0) {
+            syslog(LOG_NOTICE, "Monitored power input: any supported AC power source; current source: %s.",
+                   power_source_name());
+        } else {
+            syslog(LOG_NOTICE, "Monitored power input: USB-C controller %d; initial state: %s.",
+                   guard.usb_port_selection,
+                   guard.selected_port_state < 0 ? "unavailable" :
+                   (guard.selected_port_state ? "connected" : "disconnected"));
+        }
+        guard.configuration_loaded = true;
+    } else {
+        if (was_power_enabled != guard.power_enabled)
+            log_message(LOG_NOTICE, guard.power_enabled
+                ? "Power-source protection ENABLED."
+                : "Power-source protection DISABLED.");
+        if (previous_lid_enabled != guard.lid_enabled)
+            log_message(LOG_NOTICE, guard.lid_enabled
+                ? "Lid-close protection ENABLED."
+                : "Lid-close protection DISABLED.");
+        if (previous_grace != guard.grace_seconds)
+            syslog(LOG_NOTICE, "Grace period changed from %u to %u seconds.",
+                   previous_grace, guard.grace_seconds);
+        if (previous_port != guard.usb_port_selection)
+            syslog(LOG_NOTICE, "Monitored power input changed from %s to %s.",
+                   previous_port == 0 ? "any supported AC power source" : "a selected USB-C controller",
+                   guard.usb_port_selection == 0 ? "any supported AC power source" : "a selected USB-C controller");
     }
 }
 
