@@ -1,6 +1,6 @@
 # Power Guard for macOS
 
-Experimental alpha edition. Linux remains the primary and established Power Guard platform. The macOS edition is being made available for community testing, with no claim of broad hardware compatibility yet.
+Experimental alpha edition, now available for community testing. Linux remains the primary and established Power Guard platform. The macOS edition has its own application, protection engine, installer, versioning, and release lifecycle. Broad hardware compatibility is not yet established.
 
 The macOS implementation is independent from Linux application code, services, privileged helpers, configuration, package metadata, and releases.
 
@@ -28,9 +28,15 @@ The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.ap
 
 The **Start Power Guard at login** setting manages a conventional per-user LaunchAgent at `~/Library/LaunchAgents/cloud.eth0.powerguard.gui.plist`. It is loaded into the logged-in Aqua session with `launchctl` and launches the app through `/usr/bin/open -a`. This intentionally avoids `SMAppService`, whose code-signing validation rejects this project's unsigned alpha builds. Disabling the setting unloads and removes the per-user agent. The setting is applied when the app is first opened; subsequent logins launch the menu-bar app automatically.
 
-Physical lid closure always requests immediate shutdown; the configurable grace period applies only to loss of external power. A power-removal grace period of zero requests immediate shutdown.
+The menu-bar P-shield reflects the two protection settings: **green** means both power-removal and lid-close protection are enabled; **yellow** means exactly one is enabled; **red** means neither is enabled; **grey** means the app cannot currently obtain protection-engine status. The colour represents the configured protection state, not whether the power-removal trigger is currently armed.
+
+Physical lid closure always requests immediate shutdown; the configurable grace period applies only to loss of external power. A power-removal grace period of zero requests immediate shutdown. The optional floating shutdown-countdown window can be enabled in the app; it is off by default. Closing that window hides it without cancelling the protection countdown.
 
 The app uses an unprivileged control client and a dedicated XPC Mach service hosted by the root LaunchDaemon. The daemon accepts only status and typed settings requests, validates values, authorizes the active console user's effective UID, writes only supported preferences, and asks the engine to reload. It exposes no arbitrary command, file-write, preference-key, or shutdown operation. Other processes running as the same active console user can make the same constrained requests; signed-app identity enforcement is not part of this unsigned alpha.
+
+## Activity logs and settings feedback
+
+The app's log viewer retrieves recent Power Guard activity through the privileged control service and can copy the displayed entries. The viewer includes the previous seven days of available unified-log entries, including startup configuration, protection-setting changes, grace-period and monitored-input changes, and protection activity. Log availability depends on macOS unified logging; entries are not guaranteed to be present indefinitely. If a settings save fails, the error remains visible below **Apply settings** until a successful save clears it, so it can be read and reported.
 
 ## Install the unsigned alpha
 
