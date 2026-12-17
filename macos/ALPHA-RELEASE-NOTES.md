@@ -1,25 +1,21 @@
-# Power Guard for macOS 0.1.4 — Alpha
+# Power Guard for macOS 0.1.5 — Alpha
 
-This experimental alpha release adds physical power-connector identification to the macOS power-source selector, including MagSafe 3, alongside the existing protection, menu-bar, login, and logging features.
+This maintenance release restores individual power-controller selection on older Intel Macs and improves diagnostics when the macOS unified-log query fails.
 
-## What's included
+## What's changed
 
-- Native menu-bar P-shield with live status colours: green when both protection settings are enabled, yellow when exactly one is enabled, red when neither is enabled, and grey when the protection engine is unavailable.
-- Independent power-removal and physical lid-close protection settings.
-- Configurable power-removal grace period from 0 to 3600 seconds. A value of zero requests immediate orderly shutdown. Physical lid closure always requests immediate orderly shutdown.
-- Power-source selection for Any power source or individually identified physical connectors. Supported connector labels include numbered USB-C ports and MagSafe 3 where macOS exposes the required metadata and a reliable controller mapping can be established.
-- Optional floating shutdown-countdown window, disabled by default.
-- Automatic menu-bar app launch at login through a per-user LaunchAgent compatible with this unsigned alpha build.
-- In-app activity log viewer with recent Power Guard events, startup configuration and settings changes, plus a copy action.
-- Persistent, readable settings-save errors.
+- Restores per-controller power-input detection on Intel Macs that expose `AppleSmartBattery/PortControllerInfo` but do not expose the newer AppleHPM connector services.
+- Keeps explicit USB-C and MagSafe 3 connector names on hardware where macOS provides the required connector metadata and a reliable mapping can be established.
+- Uses generic `USB-C controller N` labels on the legacy Intel path rather than guessing physical left/right positions.
+- Retains the safe fallback to **Any power source** when a reliable individual-controller mapping cannot be established.
+- The activity log viewer now receives a clear error when `log show` fails instead of silently presenting the failure as an empty successful result.
+- Corrects the log viewer's empty-state text to reflect its seven-day query window.
 
 ## Compatibility and validation
 
-Runtime testing has been performed on an Intel MacBook Pro 15-inch 2018 (MacBookPro15,1), running macOS Sequoia 15.8.3, and a 2026 MacBook Pro with Apple M6 silicon.
+The app and installer remain universal for Intel and Apple silicon Macs (x86_64 and arm64). The legacy Intel detection path is based on the original controller-array implementation and the supplied three-state Intel IORegistry captures, which show the active controller changing when the charger is moved between tested USB-C ports.
 
-The Intel Mac passed integrated per-connector monitoring tests. The M6 Mac has successfully run the menu-bar app and settings workflow, and its IORegistry exposes three USB-C connectors and one MagSafe 3 connector. The connector-to-battery-controller mapping on the M6 is based on undocumented Apple metadata and still requires runtime diagnostic validation before relying on individual-connector protection on that model.
-
-The package contains universal x86_64 and arm64 binaries. This means it can run on both CPU architectures; it does not mean the protection behaviour has been validated on every Mac. Other Mac models and macOS versions still need testing.
+The Intel fallback and log-query error path require runtime verification with this release. The M6 Mac's app/settings workflow and connector inventory have previously been tested; its physical connector-to-controller mapping still requires runtime diagnostic validation before relying on per-connector protection there. Other Mac models and macOS versions need testing.
 
 ## Unsigned package
 
