@@ -76,7 +76,6 @@ static int append_connector_services(const char *service_class,
             service, CFSTR("PortTypeDescription"), kCFAllocatorDefault, 0);
         CFTypeRef primary_value = IORegistryEntryCreateCFProperty(
             service, CFSTR("IOAccessoryPrimaryDevicePort"), kCFAllocatorDefault, 0);
-        io_name_t service_name = {0};
         int primary_port = 0;
         char type_name[64] = {0};
 
@@ -88,8 +87,7 @@ static int append_connector_services(const char *service_class,
             primary_value != NULL &&
             CFGetTypeID(primary_value) == CFNumberGetTypeID() &&
             CFNumberGetValue((CFNumberRef)primary_value,
-                             kCFNumberIntType, &primary_port) &&
-            IORegistryEntryGetName(service, service_name) == KERN_SUCCESS;
+                             kCFNumberIntType, &primary_port);
 
         if (type_value != NULL) CFRelease(type_value);
         if (primary_value != NULL) CFRelease(primary_value);
@@ -102,21 +100,8 @@ static int append_connector_services(const char *service_class,
 
         PowerGuardConnector connector = {0};
         connector.primary_port = primary_port;
-        if (strcmp(expected_type, "MagSafe 3") == 0) {
-            (void)snprintf(connector.label, sizeof(connector.label), "MagSafe 3");
-        } else {
-            const char *at = strrchr(service_name, '@');
-            char *end = NULL;
-            long port_number = at == NULL ? 0 : strtol(at + 1, &end, 10);
-            if (at == NULL || end == at + 1 || *end != '\0' ||
-                port_number < 1 || port_number > 99) {
-                result = -1;
-                IOObjectRelease(service);
-                break;
-            }
-            (void)snprintf(connector.label, sizeof(connector.label),
-                           "USB-C port %ld", port_number);
-        }
+        (void)snprintf(connector.label, sizeof(connector.label), "%s",
+                       expected_type);
         connectors[(*count)++] = connector;
         IOObjectRelease(service);
     }
@@ -155,6 +140,14 @@ static int copy_connector_map(PowerGuardConnector *connectors,
     }
 
     qsort(connectors, connector_count, sizeof(connectors[0]), compare_connectors);
+    unsigned int usb_c_number = 0;
+    for (size_t i = 0; i < connector_count; ++i) {
+        if (strcmp(connectors[i].label, "USB-C") == 0) {
+            ++usb_c_number;
+            (void)snprintf(connectors[i].label, sizeof(connectors[i].label),
+                           "USB-C port %u", usb_c_number);
+        }
+    }
     for (size_t i = 1; i < connector_count; ++i) {
         if (connectors[i - 1].primary_port == connectors[i].primary_port) {
             CFRelease(controllers);
