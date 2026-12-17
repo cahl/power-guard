@@ -75,9 +75,9 @@ Preferences are preserved by default. To explicitly remove them, use --purge-pre
 
 ## Alpha limitations and reporting
 
-- Runtime behaviour has only been validated on one Intel MacBook Pro model.
-- Apple silicon and other Intel models are untested; universal binaries do not establish hardware compatibility.
-- Lid and per-port detection use undocumented Apple properties and may not work consistently across Mac models or OS releases.
+- Full protection-engine runtime validation has been completed on one Intel MacBook Pro model. A 2026 Apple M6 MacBook Pro has passed app-level and settings-workflow testing, and its connector inventory has been inspected; per-connector controller mapping on that model still needs runtime diagnostic validation.
+- Other Intel and Apple silicon Mac models, and other macOS releases, need testing; universal binaries do not establish hardware compatibility.
+- Lid and per-connector detection use undocumented Apple properties and may not work consistently across Mac models or OS releases.
 - The package is unsigned and not notarized; users must explicitly approve installation through macOS security controls.
 - The XPC interface is restricted to the active console user but does not authenticate a signed app identity.
 - This is an experimental operational safeguard, not a guarantee of compliance or a substitute for organisational policy, encryption, or physical security.
