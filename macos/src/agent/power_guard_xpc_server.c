@@ -105,7 +105,15 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
      connector_names=xpc_array_create(NULL,0);
      break;
     }
-    xpc_array_append_string(connector_names,label);
+    xpc_object_t connector_name=xpc_string_create(label);
+    if(connector_name==NULL){
+     connector_count=-1;
+     xpc_release(connector_names);
+     connector_names=xpc_array_create(NULL,0);
+     break;
+    }
+    xpc_array_append_value(connector_names,connector_name);
+    xpc_release(connector_name);
    }
   }
   xpc_dictionary_set_int64(r,"usb_port_count",connector_count);
