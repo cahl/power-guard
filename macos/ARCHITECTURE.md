@@ -26,7 +26,7 @@ On the test MacBookPro15,1, four controllers were dynamically discovered. An int
 
 On the same Mac, IOKit sleep callbacks observed AppleClamshellState=YES and Last Sleep Reason=Clamshell Sleep for physical lid close, versus NO and Software Sleep for Apple menu Sleep. The engine requires both observations to agree. A separately gated experiment confirmed orderly shutdown on that Mac on lid close.
 
-The clamshell, AppleHPM connector metadata, and USB-C/MagSafe controller mapping properties are undocumented. One Intel Mac test does not establish compatibility with other Macs, Apple Silicon, or other macOS versions.
+The clamshell, AppleHPM connector metadata, and USB-C/MagSafe controller mapping properties are undocumented. Full engine behaviour has been validated on one Intel Mac. The menu-bar app has also been run on an M6 Apple silicon Mac, and its three USB-C plus MagSafe 3 connector inventory has been inspected; per-connector monitoring still requires diagnostic validation on that model. These results do not establish compatibility with other Macs or macOS versions.
 
 ## Current development status
 
