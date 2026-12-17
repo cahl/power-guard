@@ -420,8 +420,8 @@ static void reload_configuration(void) {
                    previous_grace, guard.grace_seconds);
         if (previous_port != guard.usb_port_selection)
             syslog(LOG_NOTICE, "Monitored power input changed from %s to %s.",
-                   previous_port == 0 ? "any supported AC power source" : "a selected power connector",
-                   guard.usb_port_selection == 0 ? "any supported AC power source" : "a selected power connector");
+                   previous_port == 0 ? "any supported external power source" : "a selected power connector",
+                   guard.usb_port_selection == 0 ? "any supported external power source" : "a selected power connector");
     }
 }
 
