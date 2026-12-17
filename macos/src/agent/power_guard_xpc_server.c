@@ -94,7 +94,23 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
   xpc_dictionary_set_int64(r,"grace_seconds",read_grace());
   xpc_dictionary_set_int64(r,"grace_remaining_seconds",power_guard_grace_remaining());
   xpc_dictionary_set_int64(r,"usb_port_selection",read_usb_port());
-  xpc_dictionary_set_int64(r,"usb_port_count",power_guard_usb_port_count());
+  int connector_count=power_guard_usb_port_count();
+  xpc_object_t connector_names=xpc_array_create(NULL,0);
+  if(connector_count>0){
+   for(int i=1;i<=connector_count;i++){
+    char label[64];
+    if(power_guard_usb_port_label(i,label,sizeof(label))!=0){
+     connector_count=-1;
+     xpc_release(connector_names);
+     connector_names=xpc_array_create(NULL,0);
+     break;
+    }
+    xpc_array_append_string(connector_names,label);
+   }
+  }
+  xpc_dictionary_set_int64(r,"usb_port_count",connector_count);
+  xpc_dictionary_set_value(r,"usb_port_names",connector_names);
+  xpc_release(connector_names);
   xpc_dictionary_set_string(r,"power_source",source_name());
   xpc_connection_send_message(peer,r);xpc_release(r);return;
  }
