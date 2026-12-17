@@ -43,10 +43,18 @@ int main(int argc,char **argv){
   const char *logs=xpc_dictionary_get_string(r,"logs");
   if(logs&&*logs)fputs(logs,stdout);
  }else if(!strcmp(argv[1],"status")){const char *s=xpc_dictionary_get_string(r,"power_source");
-  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"power_armed\":%s,\"lid_armed\":%s,\"grace_seconds\":%" PRId64 ",\"grace_remaining_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"usb_port_count\":%" PRId64 ",\"power_source\":\"%s\"}\n",
+  printf("{\"ok\":true,\"power_enabled\":%s,\"lid_enabled\":%s,\"power_armed\":%s,\"lid_armed\":%s,\"grace_seconds\":%" PRId64 ",\"grace_remaining_seconds\":%" PRId64 ",\"usb_port_selection\":%" PRId64 ",\"usb_port_count\":%" PRId64 ",\"usb_port_names\":[",
    xpc_dictionary_get_bool(r,"power_enabled")?"true":"false",xpc_dictionary_get_bool(r,"lid_enabled")?"true":"false",
    xpc_dictionary_get_bool(r,"power_armed")?"true":"false",xpc_dictionary_get_bool(r,"lid_armed")?"true":"false",
-   xpc_dictionary_get_int64(r,"grace_seconds"),xpc_dictionary_get_int64(r,"grace_remaining_seconds"),xpc_dictionary_get_int64(r,"usb_port_selection"),xpc_dictionary_get_int64(r,"usb_port_count"),s?s:"Unavailable");
+   xpc_dictionary_get_int64(r,"grace_seconds"),xpc_dictionary_get_int64(r,"grace_remaining_seconds"),xpc_dictionary_get_int64(r,"usb_port_selection"),xpc_dictionary_get_int64(r,"usb_port_count"));
+  xpc_object_t names=xpc_dictionary_get_value(r,"usb_port_names");
+  if(names&&xpc_get_type(names)==XPC_TYPE_ARRAY){
+   for(size_t i=0;i<xpc_array_get_count(names);i++){
+    const char *label=xpc_array_get_string(names,i);
+    if(label)printf("%s\"%s\"",i?",":"",label);
+   }
+  }
+  printf("],\"power_source\":\"%s\"}\n",s?s:"Unavailable");
  }else puts("{\"ok\":true}");
  xpc_release(r);return 0;
 }
