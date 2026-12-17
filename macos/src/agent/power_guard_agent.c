@@ -233,7 +233,7 @@ static void update_selected_port(void) {
         ? -1 : power_guard_usb_port_powered(guard.usb_port_selection);
     if (state < 0) {
         if (guard.selected_port_state != -1)
-            log_message(LOG_WARNING, "Selected power connector state is unavailable; cancelling any countdown and disarming until the selected port is observed powered again.");
+            log_message(LOG_WARNING, "Selected power connector state is unavailable; cancelling any countdown and disarming until the selected connector is observed powered again.");
         guard.selected_port_state = -1;
         guard.armed = false;
         guard.on_ac = false;
@@ -255,7 +255,7 @@ static void update_selected_port(void) {
     } else {
         guard.on_ac = false;
         if (guard.armed) start_grace_period();
-        else log_message(LOG_NOTICE, "Selected power connector is not powered; protection remains disarmed until that port is detected powered.");
+        else log_message(LOG_NOTICE, "Selected power connector is not powered; protection remains disarmed until that connector is detected powered.");
     }
 }
 
@@ -359,7 +359,7 @@ static void reload_configuration(void) {
             guard.on_ac = strcmp(source, "AC Power") == 0;
             guard.armed = guard.on_ac;
             guard.selected_port_state = -1;
-            syslog(LOG_NOTICE, "Power-source protection enabled for any port; initial source: %s", source);
+            syslog(LOG_NOTICE, "Power-source protection enabled for any supported external power source; initial source: %s", source);
         } else {
             guard.selected_port_state = -1;
             int count = power_guard_usb_port_count();
@@ -393,7 +393,7 @@ static void reload_configuration(void) {
             : "Lid-close protection DISABLED at startup.");
         syslog(LOG_NOTICE, "Configured grace period: %u seconds.", guard.grace_seconds);
         if (guard.usb_port_selection == 0) {
-            syslog(LOG_NOTICE, "Monitored power input: any supported AC power source; current source: %s.",
+            syslog(LOG_NOTICE, "Monitored power input: any supported external power source; current source: %s.",
                    power_source_name());
         } else {
             char connector_name[64];
