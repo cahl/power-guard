@@ -470,7 +470,7 @@ private struct PowerGuardLogViewer: View {
     let errorText = String(data: errorData, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     DispatchQueue.main.async {
      if process.terminationStatus == 0 {
-      logText = result.isEmpty ? "No Power Guard log entries found in the last 24 hours." : result
+      logText = result.isEmpty ? "No Power Guard log entries found in the last 7 days." : result
      } else {
       logText = errorText.isEmpty ? "Could not retrieve Power Guard logs (exit code \(process.terminationStatus))." : errorText
      }

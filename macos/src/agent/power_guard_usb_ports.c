@@ -34,7 +34,6 @@ static CFArrayRef copy_port_controllers(void) {
         return NULL;
     }
 
-    /* Reject malformed arrays as a whole; never guess at a partial mapping. */
     for (CFIndex i = 0; i < count; ++i) {
         CFTypeRef item = CFArrayGetValueAtIndex(controllers, i);
         if (item == NULL || CFGetTypeID(item) != CFDictionaryGetTypeID()) {
@@ -54,7 +53,8 @@ static CFArrayRef copy_port_controllers(void) {
 static int compare_connectors(const void *left, const void *right) {
     const PowerGuardConnector *a = left;
     const PowerGuardConnector *b = right;
-    return (a->primary_port > b->primary_port) - (a->primary_port < b->primary_port);
+    return (a->primary_port > b->primary_port) -
+           (a->primary_port < b->primary_port);
 }
 
 static int append_connector_services(const char *service_class,
@@ -111,13 +111,16 @@ static int append_connector_services(const char *service_class,
 }
 
 /*
- * Apple does not publish a controller identifier inside each
- * AppleSmartBattery PortControllerInfo dictionary. On supported hardware,
- * the array is ordered by the corresponding connector's
- * IOAccessoryPrimaryDevicePort value. We enumerate both USB-C and MagSafe 3
- * AppleHPM services, sort by that value, and only expose per-connector
- * monitoring when the service and controller counts agree and identifiers
- * are unique. This is observed behaviour, not a documented Apple contract.
+ * Newer AppleHPM connector services provide physical connector descriptions.
+ * Their sorted IOAccessoryPrimaryDevicePort values are correlated with
+ * PortControllerInfo only when counts agree and identifiers are unique.
+ *
+ * Older Intel Macs expose the controller array but not those newer
+ * AppleHPMInterfaceType10/11 services. On that legacy topology the array
+ * itself remains usable for per-controller monitoring, but it does not
+ * provide a reliable physical-side name. Keep the choices explicitly
+ * generic rather than hiding a previously working feature or guessing
+ * left/right port positions.
  */
 static int copy_connector_map(PowerGuardConnector *connectors,
                               CFArrayRef *controllers_out) {
@@ -133,8 +136,23 @@ static int copy_connector_map(PowerGuardConnector *connectors,
     }
 
     CFIndex controller_count = CFArrayGetCount(controllers);
-    if (status != 0 || connector_count == 0 ||
-        connector_count != (size_t)controller_count) {
+    if (status != 0) {
+        CFRelease(controllers);
+        return -1;
+    }
+
+    /* Legacy Intel fallback: no modern connector services at all. */
+    if (connector_count == 0) {
+        for (CFIndex i = 0; i < controller_count; ++i) {
+            connectors[i].primary_port = (int)i;
+            (void)snprintf(connectors[i].label, sizeof(connectors[i].label),
+                           "USB-C controller %ld", (long)(i + 1));
+        }
+        *controllers_out = controllers;
+        return (int)controller_count;
+    }
+
+    if (connector_count != (size_t)controller_count) {
         CFRelease(controllers);
         return -1;
     }
