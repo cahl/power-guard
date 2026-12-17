@@ -36,7 +36,7 @@ The app uses an unprivileged control client and a dedicated XPC Mach service hos
 
 ## Activity logs and settings feedback
 
-The app's log viewer retrieves recent Power Guard activity through the privileged control service and can copy the displayed entries. The viewer includes the previous seven days of available unified-log entries, including startup configuration, protection-setting changes, grace-period and monitored-input changes, and protection activity. Log availability depends on macOS unified logging; entries are not guaranteed to be present indefinitely. If a settings save fails, the error remains visible below **Apply settings** until a successful save clears it, so it can be read and reported.
+The app's log viewer retrieves recent Power Guard activity through the privileged control service and can copy the displayed entries. The protection engine and privileged XPC control service write through Apple's Unified Logging API using the stable, domain-independent subsystem `com.powerguard.agent` and category `protection`. The viewer queries that subsystem for the previous seven days of available entries, including startup configuration, protection-setting changes, grace-period and monitored-input changes, and protection activity. This logging identity is independent of the app's bundle identifier, launchd labels, executable name, and hosting domain. Log availability depends on macOS unified logging; entries are not guaranteed to be present indefinitely. If a settings save fails, the error remains visible below **Apply settings** until a successful save clears it, so it can be read and reported.
 
 ## Install the unsigned alpha
 

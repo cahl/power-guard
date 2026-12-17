@@ -1,21 +1,19 @@
-# Power Guard for macOS 0.1.5 — Alpha
+# Power Guard for macOS 0.1.6 — Alpha
 
-This maintenance release restores individual power-controller selection on older Intel Macs and improves diagnostics when the macOS unified-log query fails.
+This maintenance release gives Power Guard a stable, domain-independent identity in Apple's Unified Logging system and fixes the activity-log viewer's filtering.
 
 ## What's changed
 
-- Restores per-controller power-input detection on Intel Macs that expose `AppleSmartBattery/PortControllerInfo` but do not expose the newer AppleHPM connector services.
-- Keeps explicit USB-C and MagSafe 3 connector names on hardware where macOS provides the required connector metadata and a reliable mapping can be established.
-- Uses generic `USB-C controller N` labels on the legacy Intel path rather than guessing physical left/right positions.
-- Retains the safe fallback to **Any power source** when a reliable individual-controller mapping cannot be established.
-- The activity log viewer now receives a clear error when `log show` fails instead of silently presenting the failure as an empty successful result.
-- Corrects the log viewer's empty-state text to reflect its seven-day query window.
+- Migrates protection-engine and privileged XPC control-service messages from the legacy syslog interface to Apple's Unified Logging API.
+- Introduces the stable subsystem `com.powerguard.agent` and category `protection`, independent of the hosting domain, executable name, app bundle identifier, and launchd service labels.
+- Updates the seven-day activity-log query to filter by the dedicated subsystem, so protection events are no longer lost because the executable's process name differs from the old predicate.
+- Retains the existing protection behaviour, connector detection, settings interface, and package layout.
 
 ## Compatibility and validation
 
-The app and installer remain universal for Intel and Apple silicon Macs (x86_64 and arm64). The legacy Intel detection path is based on the original controller-array implementation and the supplied three-state Intel IORegistry captures, which show the active controller changing when the charger is moved between tested USB-C ports.
+The app and installer remain universal for Intel and Apple silicon Macs (x86_64 and arm64). The new logging path should be verified at runtime on both Intel and Apple silicon systems. Confirm that startup messages, configuration changes, power-source events, and lid-close events appear in the app's log viewer.
 
-The Intel fallback and log-query error path require runtime verification with this release. The M6 Mac's app/settings workflow and connector inventory have previously been tested; its physical connector-to-controller mapping still requires runtime diagnostic validation before relying on per-connector protection there. Other Mac models and macOS versions need testing.
+Other Mac models and macOS versions need testing; universal binaries do not establish hardware compatibility. Per-connector controller mapping on the M6 MacBook Pro still requires runtime diagnostic validation before relying on per-connector protection there.
 
 ## Unsigned package
 

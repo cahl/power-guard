@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <syslog.h>
+#include "power_guard_logging.h"
 #include <unistd.h>
 #include <sys/wait.h>
 #define POWER_GUARD_PREF_DOMAIN CFSTR("cloud.eth0.powerguard")
@@ -53,13 +54,13 @@ static void error_reply(xpc_connection_t peer,xpc_object_t req,const char *error
  xpc_connection_send_message(peer,r); xpc_release(r);
 }
 static void handle(xpc_connection_t peer,xpc_object_t req) {
- if(!authorized(peer)){error_reply(peer,req,"not_authorized");syslog(LOG_WARNING,"Rejected control request from uid %u.",(unsigned)xpc_connection_get_euid(peer));return;}
+ if(!authorized(peer)){error_reply(peer,req,"not_authorized");power_guard_log(LOG_WARNING,"Rejected control request from uid %u.",(unsigned)xpc_connection_get_euid(peer));return;}
  const char *cmd=xpc_dictionary_get_string(req,"command");
  if(!cmd){error_reply(peer,req,"missing_command");return;}
  if(strcmp(cmd,"logs")==0){
   /* Keep the log utility's diagnostic output visible, but do not report a
      failed log query as a successful empty result. */
-  const char *command = "/usr/bin/log show --style compact --last 7d --info --predicate 'process == \"power_guard_agent\" OR process == \"power_guardctl\" OR sender == \"PowerGuard\"' 2>&1";
+  const char *command = "/usr/bin/log show --style compact --last 7d --info --predicate 'subsystem == \"com.powerguard.agent\"' 2>&1";
   FILE *stream = popen(command, "r");
   if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
   size_t length = 0;
@@ -150,11 +151,11 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  if(!CFPreferencesSynchronize(POWER_GUARD_PREF_DOMAIN,kCFPreferencesAnyUser,kCFPreferencesAnyHost)){error_reply(peer,req,"preferences_write_failed");return;}
  (void)kill(getpid(),SIGHUP);
  xpc_object_t r=xpc_dictionary_create_reply(req);if(r){xpc_dictionary_set_bool(r,"ok",true);xpc_connection_send_message(peer,r);xpc_release(r);}
- syslog(LOG_NOTICE,"Configuration updated through console-user XPC interface.");
+ power_guard_log(LOG_NOTICE,"Configuration updated through console-user XPC interface.");
 }
 void power_guard_xpc_start(void) {
  xpc_connection_t listener=xpc_connection_create_mach_service(SERVICE,dispatch_get_main_queue(),XPC_CONNECTION_MACH_SERVICE_LISTENER);
- if(!listener){syslog(LOG_ERR,"Could not create XPC control listener; GUI settings unavailable.");return;}
+ if(!listener){power_guard_log(LOG_ERR,"Could not create XPC control listener; GUI settings unavailable.");return;}
  xpc_connection_set_event_handler(listener,^(xpc_object_t event){
   if(xpc_get_type(event)!=XPC_TYPE_CONNECTION)return;
   xpc_connection_t peer=(xpc_connection_t)event;
@@ -162,5 +163,5 @@ void power_guard_xpc_start(void) {
   xpc_connection_set_event_handler(peer,^(xpc_object_t message){if(xpc_get_type(message)==XPC_TYPE_DICTIONARY)handle(peer,message);});
   xpc_connection_resume(peer);
  });
- xpc_connection_resume(listener);syslog(LOG_NOTICE,"Authenticated Power Guard XPC settings service ready.");
+ xpc_connection_resume(listener);power_guard_log(LOG_NOTICE,"Authenticated Power Guard XPC settings service ready.");
 }
