@@ -83,7 +83,7 @@
         <a href="#testing">Testing</a>
         <a href="#status-indicator">Status colours</a>
         <a href="#status">Development status</a>
-        <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
+        <a class="button" href="/download/macos/">Download macOS Alpha</a>
       </nav>
     </div>
   </header>
@@ -92,15 +92,15 @@
     <div class="wrap hero">
       <div class="eyebrow">macOS · Experimental alpha</div>
       <h1>A little peace of mind.<br><span>Now on the Mac.</span></h1>
-      <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from the selected USB-C input and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
+      <p class="lead">Power Guard for macOS is a native menu-bar application with an independent background protection engine. It can monitor power removal from a selected physical power connector—including USB-C and MagSafe 3 where supported—and respond to physical lid closure, with a configurable grace period for power reconnection.</p>
       <div class="hero-actions">
         <a class="button" href="#features">Explore the macOS work ↓</a>
         <a class="button secondary" href="https://github.com/cahl/power-guard/tree/main/macos">Browse macOS source ↗</a>
       </div>
-      <div class="notice"><strong>Experimental alpha available.</strong> A universal, unsigned installer is available for macOS 13 and later. Runtime behaviour has so far been validated on one Intel MacBook Pro only; other Intel Macs, Apple silicon, and other macOS releases remain untested. Linux remains the primary established Power Guard platform.</div>
+      <div class="notice"><strong>Experimental alpha available — version 0.1.4.</strong> A universal, unsigned installer is available for macOS 13 and later. Runtime testing has been performed on an Intel MacBook Pro (2018) and a 2026 Apple M6 MacBook Pro. Per-connector controller mapping on the M6 still requires diagnostic validation before relying on individual-connector protection there. Linux remains the primary established Power Guard platform.</div>
       <div class="status-card" aria-label="macOS development highlights">
         <div class="status-item"><span class="dot"></span><div><strong>Native menu-bar app</strong><small>SwiftUI interface, with no Dock icon.</small></div></div>
-        <div class="status-item"><span class="dot"></span><div><strong>Individual USB-C inputs</strong><small>Controller choices discovered dynamically where supported.</small></div></div>
+        <div class="status-item"><span class="dot"></span><div><strong>Physical power connectors</strong><small>USB-C ports and MagSafe 3 are identified where supported.</small></div></div>
         <div class="status-item"><span class="dot"></span><div><strong>Independent protection engine</strong><small>Runs as a LaunchDaemon, separately from the UI.</small></div></div>
       </div>
       <div class="status-legend-heading">Menu-bar P-shield status</div>
@@ -120,7 +120,7 @@
           <p>The macOS edition uses native macOS services and its own application and packaging lifecycle. The alpha is available now, with community testing encouraged on Macs beyond the single validated development model.</p>
         </div>
         <div class="grid">
-          <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any USB-C power input or select an individually detected controller. Per-port selection avoids treating power on another port as power on the selected port.</p></article>
+          <article class="card"><div class="icon">↯</div><h3>Choose a power input</h3><p>Monitor any supported external power source or select an individually identified USB-C port or MagSafe 3 connector. Per-connector selection avoids treating power on another connector as power on the selected one.</p></article>
           <article class="card"><div class="icon">◷</div><h3>Configurable grace period</h3><p>When the selected input disconnects, a countdown begins. Reconnecting that input cancels the countdown.</p></article>
           <article class="card"><div class="icon">⌑</div><h3>Physical lid protection</h3><p>Detect physical lid closure separately from ordinary Apple menu Sleep on the tested Mac model.</p></article>
           <article class="card"><div class="icon">▣</div><h3>Native menu-bar controls</h3><p>Enable power and lid protection independently, select a power input, and configure the grace period from a SwiftUI menu-bar app.</p></article>
@@ -139,14 +139,14 @@
         <div class="section-head">
           <div class="eyebrow">Hardware validation</div>
           <h2>Tested on real Mac hardware.</h2>
-          <p>Development and runtime validation so far has been performed on one specific Intel Mac. These results are useful evidence, not a claim of broad macOS compatibility.</p>
+          <p>Runtime testing has been performed on an Intel MacBook Pro and a 2026 Apple M6 MacBook Pro. Validation depth differs between the two systems; these results are useful evidence, not a claim of broad macOS compatibility.</p>
         </div>
         <div class="steps">
-          <article class="step"><h3>Power and grace period</h3><p>On a MacBook Pro 15-inch 2018, four USB-C controllers were discovered dynamically. Selecting a USB-C port, disconnecting it, and reconnecting it correctly started and cancelled the configured grace period.</p></article>
+          <article class="step"><h3>Power and grace period</h3><p>On a MacBook Pro 15-inch 2018, four USB-C controllers were discovered dynamically. Selecting a USB-C port, disconnecting it, and reconnecting it correctly started and cancelled the configured grace period. On the 2026 M6 MacBook Pro, IORegistry identifies three USB-C ports and one MagSafe 3 connector; the app exposes those connector labels, while the per-connector controller mapping still needs diagnostic validation.</p></article>
           <article class="step"><h3>Lid and sleep distinction</h3><p>Physical lid closure was distinguished from Apple menu Sleep. A separately gated test confirmed orderly shutdown on physical lid close; ordinary menu Sleep remained normal.</p></article>
           <article class="step"><h3>Installer lifecycle</h3><p>Package build and verification, install, upgrade, preference preservation, uninstall, and reinstall have been exercised on the development Mac.</p></article>
         </div>
-        <div class="note"><strong>Test system:</strong> MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3. Other Intel models, Apple Silicon Macs, and other macOS versions have not yet been validated.</div>
+        <div class="note"><strong>Test systems:</strong> MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3; and a 2026 MacBook Pro with Apple M6 silicon. The Intel Mac passed integrated per-connector monitoring tests. The M6 passed app/settings testing and connector inventory inspection; per-connector mapping on that model remains to be validated. Other Mac models and macOS versions still need testing.</div>
       </div>
     </section>
 
@@ -155,10 +155,10 @@
         <div class="section-head">
           <div class="eyebrow">Community validation</div>
           <h2>The alpha is ready for broader Mac testing.</h2>
-          <p>The core behaviour and installer have been exercised on one Intel Mac. Community reports will help establish compatibility across additional Intel models, Apple silicon, and macOS releases; a universal binary does not mean every Mac has been tested.</p>
+          <p>The core behaviour and installer have been exercised on one Intel Mac, and app/settings workflows have been tested on an Apple M6 MacBook Pro. Community reports will help establish compatibility across additional Mac models and macOS releases; a universal binary does not mean every Mac has been tested.</p>
         </div>
         <div class="grid">
-          <article class="card"><h3>Community hardware testing</h3><p>Other Intel Macs, Apple silicon Macs, and other macOS releases have not yet been validated. Reports from users will establish where the alpha works and where it does not.</p></article>
+          <article class="card"><h3>Community hardware testing</h3><p>Only one Intel model and one Apple silicon model have been exercised so far, with different levels of validation. Reports from additional users will establish where the alpha works and where it does not.</p></article>
           <article class="card"><h3>Unsigned by design</h3><p>The app and installer will remain unsigned and not notarized. No paid Apple Developer account is required; users must explicitly approve the installer in macOS security settings.</p></article>
           <article class="card"><h3>Universal alpha release</h3><p>The current alpha package includes Intel x86_64 and Apple silicon arm64 slices and is published through the independent macOS prerelease workflow.</p></article>
         </div>
@@ -171,9 +171,9 @@
     <section>
       <div class="wrap">
         <div class="cta">
-          <div><div class="eyebrow">Open source · Experimental alpha</div><h2 style="margin-top:8px">Try the macOS alpha.</h2><p>Download the latest universal installer, review the implementation, or report compatibility results. The release page also provides the SHA-256 checksum.</p></div>
+          <div><div class="eyebrow">Open source · Experimental alpha</div><h2 style="margin-top:8px">Try the macOS alpha.</h2><p>Download the latest universal installer, review the implementation, or report compatibility results. The release includes a SHA-256 checksum.</p></div>
           <div class="hero-actions" style="margin:0">
-            <a class="button" href="https://github.com/cahl/power-guard/releases">Download macOS Alpha</a>
+            <a class="button" href="/download/macos/">Download latest macOS Alpha</a>
             <a class="button secondary" href="/">Linux version ↗</a>
           </div>
         </div>
@@ -188,28 +188,5 @@
     </div>
   </footer>
 
-<script>
-(async () => {
-  const links = document.querySelectorAll('a[href="https://github.com/cahl/power-guard/releases"]');
-  try {
-    const response = await fetch('https://api.github.com/repos/cahl/power-guard/releases?per_page=100', {
-      headers: { Accept: 'application/vnd.github+json' }
-    });
-    if (!response.ok) return;
-    const releases = await response.json();
-    const latestMacRelease = releases
-      .filter(release => release.tag_name.startsWith('macos-v') && release.assets?.some(asset => asset.name.endsWith('.pkg')))
-      .sort((a, b) => new Date(b.published_at || b.created_at) - new Date(a.published_at || a.created_at))[0];
-    if (!latestMacRelease) return;
-    const installer = latestMacRelease.assets.find(asset => asset.name.endsWith('.pkg'));
-    for (const link of links) {
-      link.href = installer.browser_download_url;
-      link.textContent = 'Download latest macOS Alpha';
-    }
-  } catch (_) {
-    // Keep the GitHub releases page as a safe fallback when the API is unavailable.
-  }
-})();
-</script>
 </body>
 </html>
