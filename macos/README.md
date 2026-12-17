@@ -12,19 +12,19 @@ Power Guard can support an organisation's wider security and operational control
 
 ## Tested foundation
 
-Runtime testing so far has been performed on one Mac: MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17.
+Runtime testing has been performed on two Macs: a MacBook Pro 15-inch 2018 (MacBookPro15,1), Intel x86_64, macOS Sequoia 15.8.3 (24H241), Xcode 16.4 / Apple clang 17; and a 2026 MacBook Pro with Apple M6 silicon and the latest macOS available during testing.
 
 The target Mac demonstrated AC/battery transitions, grace-period start/cancel/reconfiguration, physical lid detection, distinction between lid-close and Apple menu Sleep, orderly shutdown on physical lid close, and normal sleep/wake. Diagnostic mode exercised independent feature toggles while blocking shutdown. Package build, verification, install, upgrade, preference preservation, uninstall, and reinstall lifecycle have passed.
 
-Per-port USB-C monitoring passed an integrated runtime test: four controllers were discovered dynamically; USB-C port 1 was detected as powered, its disconnection started the configured grace period, and reconnecting it was detected and cancelled the countdown.
+The Intel test Mac passed an integrated per-connector monitoring test: four controllers were discovered dynamically; the selected connector was detected as powered, its disconnection started the configured grace period, and reconnecting it was detected and cancelled the countdown. The M6 MacBook Pro has successfully run the menu-bar app and its settings workflow. Its IORegistry identifies three USB-C connectors and one MagSafe 3 connector; this implementation uses those physical connector descriptions in the selector and retains MagSafe as a selectable power input. The connector-to-controller mapping on the M6 still needs runtime diagnostic validation before relying on per-connector protection there.
 
-**No other Intel Mac, Apple silicon Mac, or other macOS release has yet been validated.** This alpha is being released to broaden hardware testing. Users are encouraged to report successful and unsuccessful results. Compatibility must not be assumed from the universal binary alone.
+**Full protection-engine validation has so far been completed on one Intel Mac model only.** The M6 has passed app-level testing and its connector inventory has been inspected, but the new per-connector mapping still needs runtime diagnostic validation there. Other Mac models and macOS releases also need testing; a universal binary alone does not establish hardware compatibility.
 
-Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason properties. Per-port USB-C detection depends on the undocumented AppleSmartBattery PortControllerInfo property. These details may change between hardware families or macOS releases.
+Lid detection depends on undocumented AppleClamshellState and Last Sleep Reason properties. Per-connector detection depends on the undocumented AppleSmartBattery PortControllerInfo property and AppleHPM connector metadata. The mapping between the controller array and sorted IOAccessoryPrimaryDevicePort identifiers is empirical and may vary across hardware or macOS releases; if it cannot be validated, individual-connector selection is withheld and Any power source remains available. These details may change between hardware families or macOS releases.
 
 ## Native menu-bar app and privileged settings
 
-The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent power-removal and lid-close protection toggles, a configurable power-removal grace period (0–3600 seconds; zero means immediate shutdown), current power-source/service status, and a power-input selector for Any USB-C port or individually detected USB-C controllers.
+The package includes a SwiftUI menu-bar-only app at /Applications/Power Guard.app (no Dock icon). It offers independent power-removal and lid-close protection toggles, a configurable power-removal grace period (0–3600 seconds; zero means immediate shutdown), current power-source/service status, and a power-input selector for Any power source or individually detected physical connectors, including USB-C and MagSafe 3 where macOS exposes a reliable mapping.
 
 The **Start Power Guard at login** setting manages a conventional per-user LaunchAgent at `~/Library/LaunchAgents/cloud.eth0.powerguard.gui.plist`. It is loaded into the logged-in Aqua session with `launchctl` and launches the app through `/usr/bin/open -a`. This intentionally avoids `SMAppService`, whose code-signing validation rejects this project's unsigned alpha builds. Disabling the setting unloads and removes the per-user agent. The setting is applied when the app is first opened; subsequent logins launch the menu-bar app automatically.
 
