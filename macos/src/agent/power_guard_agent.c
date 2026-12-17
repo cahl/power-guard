@@ -250,8 +250,11 @@ static void update_selected_port(void) {
     power_guard_log(LOG_NOTICE, "%s is now %s.", connector,
            state ? "powered" : "not powered");
     if (state) {
+        bool was_armed = guard.armed;
         guard.on_ac = true;
         guard.armed = true;
+        if (!was_armed && guard.power_enabled)
+            power_guard_log(LOG_NOTICE, "Power-source protection ARMED; %s is powered and being monitored.", connector);
         cancel_grace_period("Selected power connector restored; grace period cancelled.");
     } else {
         guard.on_ac = false;
@@ -272,8 +275,11 @@ static void power_source_changed(void *context) {
         return;
     }
     if (now_ac) {
+        bool was_armed = guard.armed;
         guard.on_ac = true;
         guard.armed = true;
+        if (!was_armed && guard.power_enabled)
+            log_message(LOG_NOTICE, "Power-source protection ARMED; AC power detected.");
         cancel_grace_period("AC restored; grace period cancelled.");
     } else {
         guard.on_ac = false;
@@ -385,10 +391,18 @@ static void reload_configuration(void) {
     }
     if (!guard.configuration_loaded) {
         log_message(LOG_NOTICE, "Initial Power Guard configuration loaded.");
-        log_message(LOG_NOTICE, guard.power_enabled
-            ? (guard.armed ? "Power-source protection enabled and ARMED at startup."
-                           : "Power-source protection enabled but DISARMED at startup; external power must be detected before it can trigger shutdown.")
-            : "Power-source protection DISABLED at startup.");
+        if (!guard.power_enabled) {
+            log_message(LOG_NOTICE, "Power-source protection DISABLED at startup.");
+        } else if (guard.armed) {
+            log_message(LOG_NOTICE, "Power-source protection enabled and ARMED at startup.");
+        } else if (guard.usb_port_selection != 0 && guard.selected_port_state < 0) {
+            log_message(LOG_NOTICE, "Power-source protection enabled; waiting for selected connector detection. It is not yet armed.");
+        } else if (guard.usb_port_selection == 0 &&
+                   strcmp(power_source_name(), "Unavailable") == 0) {
+            log_message(LOG_NOTICE, "Power-source protection enabled; waiting for initial power-source detection. It is not yet armed.");
+        } else {
+            log_message(LOG_NOTICE, "Power-source protection enabled but DISARMED at startup; external power must be detected before it can trigger shutdown.");
+        }
         log_message(LOG_NOTICE, guard.lid_enabled
             ? "Lid-close protection ENABLED at startup."
             : "Lid-close protection DISABLED at startup.");
@@ -515,6 +529,16 @@ int main(int argc, char **argv) {
     if (!guard.diagnostic_mode) power_guard_xpc_start();
     power_guard_log(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
            guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
+    const char *power_status = !guard.power_enabled ? "DISABLED" :
+        (guard.armed ? "ARMED" :
+         ((guard.usb_port_selection != 0 && guard.selected_port_state < 0) ||
+          (guard.usb_port_selection == 0 &&
+           strcmp(power_source_name(), "Unavailable") == 0)
+              ? "WAITING FOR INITIAL DETECTION (not armed)"
+              : "DISARMED (waiting for external power)"));
+    power_guard_log(LOG_NOTICE,
+        "Protection status at startup: power-source=%s; lid-close=%s.",
+        power_status, guard.lid_enabled ? "ARMED" : "DISABLED");
     CFRunLoopRun();
 
     if (guard.maintenance_timer != NULL) {
