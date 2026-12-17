@@ -200,7 +200,7 @@ static void grace_period_expired(CFRunLoopTimerRef timer, void *context) {
     if (guard.power_enabled && guard.armed && !guard.on_ac)
         request_orderly_shutdown(guard.usb_port_selection == 0
             ? "AC power grace period expired; requesting shutdown."
-            : "Selected USB-C port grace period expired; requesting shutdown.");
+            : "Selected power connector grace period expired; requesting shutdown.");
 }
 
 static void start_grace_period(void) {
@@ -209,10 +209,10 @@ static void start_grace_period(void) {
     if (guard.grace_seconds == 0) {
         request_orderly_shutdown(guard.usb_port_selection == 0
             ? "AC power disconnected; zero-second grace period configured; requesting immediate shutdown."
-            : "Selected USB-C port disconnected; zero-second grace period configured; requesting immediate shutdown.");
+            : "Selected power connector disconnected; zero-second grace period configured; requesting immediate shutdown.");
         return;
     }
-    syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected USB-C port", guard.grace_seconds);
+    syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected power connector", guard.grace_seconds);
     guard.grace_deadline = CFAbsoluteTimeGetCurrent() + guard.grace_seconds;
     guard.grace_timer = CFRunLoopTimerCreate(
         kCFAllocatorDefault, guard.grace_deadline,
@@ -233,25 +233,29 @@ static void update_selected_port(void) {
         ? -1 : power_guard_usb_port_powered(guard.usb_port_selection);
     if (state < 0) {
         if (guard.selected_port_state != -1)
-            log_message(LOG_WARNING, "Selected USB-C port state is unavailable; cancelling any countdown and disarming until the selected port is observed powered again.");
+            log_message(LOG_WARNING, "Selected power connector state is unavailable; cancelling any countdown and disarming until the selected port is observed powered again.");
         guard.selected_port_state = -1;
         guard.armed = false;
         guard.on_ac = false;
-        cancel_grace_period("Selected USB-C port information became unavailable; grace period cancelled.");
+        cancel_grace_period("Selected power connector information became unavailable; grace period cancelled.");
         return;
     }
     if (state == guard.selected_port_state) return;
     guard.selected_port_state = state;
-    syslog(LOG_NOTICE, "Selected USB-C port %d is now %s.",
-           guard.usb_port_selection, state ? "powered" : "not powered");
+    char connector_name[64];
+    const char *connector = power_guard_usb_port_label(
+        guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
+        ? connector_name : "Selected power connector";
+    syslog(LOG_NOTICE, "%s is now %s.", connector,
+           state ? "powered" : "not powered");
     if (state) {
         guard.on_ac = true;
         guard.armed = true;
-        cancel_grace_period("Selected USB-C port restored; grace period cancelled.");
+        cancel_grace_period("Selected power connector restored; grace period cancelled.");
     } else {
         guard.on_ac = false;
         if (guard.armed) start_grace_period();
-        else log_message(LOG_NOTICE, "Selected USB-C port is not powered; protection remains disarmed until that port is detected powered.");
+        else log_message(LOG_NOTICE, "Selected power connector is not powered; protection remains disarmed until that port is detected powered.");
     }
 }
 
@@ -364,8 +368,12 @@ static void reload_configuration(void) {
             guard.selected_port_state = state;
             guard.on_ac = state == 1;
             guard.armed = state == 1;
-            syslog(LOG_NOTICE, "Power-source protection enabled for USB-C controller %d; initial port state: %s (detected controllers: %d)",
-                   guard.usb_port_selection,
+            char connector_name[64];
+            const char *connector = power_guard_usb_port_label(
+                guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
+                ? connector_name : "Selected power connector";
+            syslog(LOG_NOTICE, "Power-source protection enabled for %s; initial state: %s (detected connectors: %d)",
+                   connector,
                    state < 0 ? "unknown/unavailable" : (state ? "powered" : "not powered"), count);
         }
     }
@@ -388,8 +396,12 @@ static void reload_configuration(void) {
             syslog(LOG_NOTICE, "Monitored power input: any supported AC power source; current source: %s.",
                    power_source_name());
         } else {
-            syslog(LOG_NOTICE, "Monitored power input: USB-C controller %d; initial state: %s.",
-                   guard.usb_port_selection,
+            char connector_name[64];
+            const char *connector = power_guard_usb_port_label(
+                guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
+                ? connector_name : "Selected power connector";
+            syslog(LOG_NOTICE, "Monitored power input: %s; initial state: %s.",
+                   connector,
                    guard.selected_port_state < 0 ? "unavailable" :
                    (guard.selected_port_state ? "connected" : "disconnected"));
         }
@@ -408,8 +420,8 @@ static void reload_configuration(void) {
                    previous_grace, guard.grace_seconds);
         if (previous_port != guard.usb_port_selection)
             syslog(LOG_NOTICE, "Monitored power input changed from %s to %s.",
-                   previous_port == 0 ? "any supported AC power source" : "a selected USB-C controller",
-                   guard.usb_port_selection == 0 ? "any supported AC power source" : "a selected USB-C controller");
+                   previous_port == 0 ? "any supported AC power source" : "a selected power connector",
+                   guard.usb_port_selection == 0 ? "any supported AC power source" : "a selected power connector");
     }
 }
 
