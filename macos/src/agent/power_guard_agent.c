@@ -16,6 +16,7 @@
 #include <string.h>
 #include <spawn.h>
 #include <syslog.h>
+#include "power_guard_logging.h"
 #include <unistd.h>
 #include <signal.h>
 #include "power_guard_usb_ports.h"
@@ -86,7 +87,7 @@ static bool install_signal_handlers(void) {
 }
 
 static void log_message(int priority, const char *message) {
-    syslog(priority, "%s", message);
+    power_guard_log(priority, "%s", message);
 }
 
 static bool read_boolean(CFStringRef key, bool fallback) {
@@ -164,7 +165,7 @@ static bool clamshell_closed_for_this_sleep(void) {
 
 static void request_orderly_shutdown(const char *reason) {
     if (guard.diagnostic_mode) {
-        syslog(LOG_NOTICE, "DIAGNOSTIC ONLY: shutdown request blocked: %s", reason);
+        power_guard_log(LOG_NOTICE, "DIAGNOSTIC ONLY: shutdown request blocked: %s", reason);
         return;
     }
     if (guard.shutdown_started) return;
@@ -176,10 +177,10 @@ static void request_orderly_shutdown(const char *reason) {
     int result = posix_spawn(&child, arguments[0], NULL, NULL, arguments, environ);
     if (result != 0) {
         guard.shutdown_started = false;
-        syslog(LOG_ERR, "Could not launch orderly shutdown: %s", strerror(result));
+        power_guard_log(LOG_ERR, "Could not launch orderly shutdown: %s", strerror(result));
         return;
     }
-    syslog(LOG_NOTICE, "Orderly shutdown command launched (pid %d)", (int)child);
+    power_guard_log(LOG_NOTICE, "Orderly shutdown command launched (pid %d)", (int)child);
 }
 
 static void cancel_grace_period(const char *reason) {
@@ -212,7 +213,7 @@ static void start_grace_period(void) {
             : "Selected power connector disconnected; zero-second grace period configured; requesting immediate shutdown.");
         return;
     }
-    syslog(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected power connector", guard.grace_seconds);
+    power_guard_log(LOG_WARNING, "%s disconnected; starting %u-second grace period", guard.usb_port_selection == 0 ? "AC power" : "Selected power connector", guard.grace_seconds);
     guard.grace_deadline = CFAbsoluteTimeGetCurrent() + guard.grace_seconds;
     guard.grace_timer = CFRunLoopTimerCreate(
         kCFAllocatorDefault, guard.grace_deadline,
@@ -246,7 +247,7 @@ static void update_selected_port(void) {
     const char *connector = power_guard_usb_port_label(
         guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
         ? connector_name : "Selected power connector";
-    syslog(LOG_NOTICE, "%s is now %s.", connector,
+    power_guard_log(LOG_NOTICE, "%s is now %s.", connector,
            state ? "powered" : "not powered");
     if (state) {
         guard.on_ac = true;
@@ -265,7 +266,7 @@ static void power_source_changed(void *context) {
     const char *source = power_source_name();
     bool now_ac = strcmp(source, "AC Power") == 0;
     bool now_battery = strcmp(source, "Battery Power") == 0;
-    syslog(LOG_NOTICE, "Power source changed: %s", source);
+    power_guard_log(LOG_NOTICE, "Power source changed: %s", source);
     if (!now_ac && !now_battery) {
         log_message(LOG_WARNING, "Power source is unknown or unsupported; ignoring transition rather than starting a shutdown countdown.");
         return;
@@ -287,7 +288,7 @@ static void acknowledge_sleep(CFRunLoopTimerRef timer, void *context) {
     guard.sleep_ack_timer = NULL;
     IOReturn result = IOAllowPowerChange(guard.root_port, guard.sleep_notification_id);
     guard.sleep_ack_pending = false;
-    syslog(result == kIOReturnSuccess ? LOG_NOTICE : LOG_ERR,
+    power_guard_log(result == kIOReturnSuccess ? LOG_NOTICE : LOG_ERR,
            "Sleep acknowledgement returned 0x%x", result);
     if (owned != NULL) {
         CFRunLoopTimerInvalidate(owned);
@@ -359,7 +360,7 @@ static void reload_configuration(void) {
             guard.on_ac = strcmp(source, "AC Power") == 0;
             guard.armed = guard.on_ac;
             guard.selected_port_state = -1;
-            syslog(LOG_NOTICE, "Power-source protection enabled for any supported external power source; initial source: %s", source);
+            power_guard_log(LOG_NOTICE, "Power-source protection enabled for any supported external power source; initial source: %s", source);
         } else {
             guard.selected_port_state = -1;
             int count = power_guard_usb_port_count();
@@ -372,7 +373,7 @@ static void reload_configuration(void) {
             const char *connector = power_guard_usb_port_label(
                 guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
                 ? connector_name : "Selected power connector";
-            syslog(LOG_NOTICE, "Power-source protection enabled for %s; initial state: %s (detected connectors: %d)",
+            power_guard_log(LOG_NOTICE, "Power-source protection enabled for %s; initial state: %s (detected connectors: %d)",
                    connector,
                    state < 0 ? "unknown/unavailable" : (state ? "powered" : "not powered"), count);
         }
@@ -391,16 +392,16 @@ static void reload_configuration(void) {
         log_message(LOG_NOTICE, guard.lid_enabled
             ? "Lid-close protection ENABLED at startup."
             : "Lid-close protection DISABLED at startup.");
-        syslog(LOG_NOTICE, "Configured grace period: %u seconds.", guard.grace_seconds);
+        power_guard_log(LOG_NOTICE, "Configured grace period: %u seconds.", guard.grace_seconds);
         if (guard.usb_port_selection == 0) {
-            syslog(LOG_NOTICE, "Monitored power input: any supported external power source; current source: %s.",
+            power_guard_log(LOG_NOTICE, "Monitored power input: any supported external power source; current source: %s.",
                    power_source_name());
         } else {
             char connector_name[64];
             const char *connector = power_guard_usb_port_label(
                 guard.usb_port_selection, connector_name, sizeof(connector_name)) == 0
                 ? connector_name : "Selected power connector";
-            syslog(LOG_NOTICE, "Monitored power input: %s; initial state: %s.",
+            power_guard_log(LOG_NOTICE, "Monitored power input: %s; initial state: %s.",
                    connector,
                    guard.selected_port_state < 0 ? "unavailable" :
                    (guard.selected_port_state ? "connected" : "disconnected"));
@@ -416,10 +417,10 @@ static void reload_configuration(void) {
                 ? "Lid-close protection ENABLED."
                 : "Lid-close protection DISABLED.");
         if (previous_grace != guard.grace_seconds)
-            syslog(LOG_NOTICE, "Grace period changed from %u to %u seconds.",
+            power_guard_log(LOG_NOTICE, "Grace period changed from %u to %u seconds.",
                    previous_grace, guard.grace_seconds);
         if (previous_port != guard.usb_port_selection)
-            syslog(LOG_NOTICE, "Monitored power input changed from %s to %s.",
+            power_guard_log(LOG_NOTICE, "Monitored power input changed from %s to %s.",
                    previous_port == 0 ? "any supported external power source" : "a selected power connector",
                    guard.usb_port_selection == 0 ? "any supported external power source" : "a selected power connector");
     }
@@ -452,7 +453,6 @@ int main(int argc, char **argv) {
         return EXIT_FAILURE;
     }
 
-    openlog("PowerGuard", LOG_PID | LOG_NDELAY, LOG_DAEMON);
     if (geteuid() != 0) {
         log_message(LOG_ERR, "Protection engine must run as root; refusing to start.");
         return EXIT_FAILURE;
@@ -465,8 +465,7 @@ int main(int argc, char **argv) {
         log_message(LOG_NOTICE, "DIAGNOSTIC ONLY mode requested; shutdown execution is disabled.");
     reload_configuration();
     if (!install_signal_handlers()) {
-        syslog(LOG_ERR, "Could not install signal handlers: %s", strerror(errno));
-        closelog();
+        power_guard_log(LOG_ERR, "Could not install signal handlers: %s", strerror(errno));
         return EXIT_FAILURE;
     }
 
@@ -509,13 +508,12 @@ int main(int argc, char **argv) {
         IONotificationPortDestroy(guard.power_notification_port);
         IOServiceClose(guard.root_port);
         CFRelease(source);
-        closelog();
         return EXIT_FAILURE;
     }
     CFRunLoopAddTimer(CFRunLoopGetMain(), guard.maintenance_timer, kCFRunLoopDefaultMode);
 
     if (!guard.diagnostic_mode) power_guard_xpc_start();
-    syslog(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
+    power_guard_log(LOG_NOTICE, "Power Guard macOS protection engine started%s.",
            guard.diagnostic_mode ? " in DIAGNOSTIC ONLY mode" : "");
     CFRunLoopRun();
 
@@ -539,6 +537,5 @@ int main(int argc, char **argv) {
     IONotificationPortDestroy(guard.power_notification_port);
     IOServiceClose(guard.root_port);
     CFRelease(source);
-    closelog();
     return EXIT_SUCCESS;
 }
