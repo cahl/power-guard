@@ -32,4 +32,4 @@ The clamshell, AppleHPM connector metadata, and USB-C/MagSafe controller mapping
 
 The target Intel Mac has passed engine diagnostics, independent power/lid setting tests, grace-period tests, integrated per-port USB-C monitoring, and package build, verification, install, upgrade, preference preservation, uninstall, and reinstall tests. The native menu-bar app and XPC interface have also been interactively validated.
 
-The package is unsigned/not notarized and architecture-native. The app requires macOS 13+. Universal builds, signed-app identity enforcement, signing/notarization, independent macOS CI/release automation, and broader compatibility testing remain outstanding. macOS is experimental and is not an official release.
+The package is universal (x86_64 and arm64), unsigned, and not notarized. The app requires macOS 13+. Universal builds, signed-app identity enforcement, signing/notarization, independent macOS CI/release automation, and broader compatibility testing remain outstanding. macOS is experimental and is not an official release.
