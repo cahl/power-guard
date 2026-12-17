@@ -11,6 +11,7 @@
 #include <string.h>
 #include <syslog.h>
 #include <unistd.h>
+#include <sys/wait.h>
 #define POWER_GUARD_PREF_DOMAIN CFSTR("cloud.eth0.powerguard")
 #define SERVICE "cloud.eth0.powerguard.control"
 extern int64_t power_guard_grace_remaining(void);
@@ -56,15 +57,15 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
  const char *cmd=xpc_dictionary_get_string(req,"command");
  if(!cmd){error_reply(peer,req,"missing_command");return;}
  if(strcmp(cmd,"logs")==0){
-  /* Include the actual engine executable name. The LaunchDaemon label is
-     not the process name, so filtering on the label silently hid engine events. */
+  /* Keep the log utility's diagnostic output visible, but do not report a
+     failed log query as a successful empty result. */
   const char *command = "/usr/bin/log show --style compact --last 7d --info --predicate 'process == \"power_guard_agent\" OR process == \"power_guardctl\" OR sender == \"PowerGuard\"' 2>&1";
   FILE *stream = popen(command, "r");
   if (!stream) { error_reply(peer, req, "could_not_start_log_reader"); return; }
   size_t length = 0;
   const size_t maximum = 262144;
   char *buffer = calloc(maximum + 1, 1);
-  if (!buffer) { pclose(stream); error_reply(peer, req, "log_buffer_allocation_failed"); return; }
+  if (!buffer) { (void)pclose(stream); error_reply(peer, req, "log_buffer_allocation_failed"); return; }
   char chunk[4096];
   while (fgets(chunk, sizeof(chunk), stream) != NULL) {
    if (length >= maximum) continue;
@@ -74,7 +75,15 @@ static void handle(xpc_connection_t peer,xpc_object_t req) {
    length += chunk_length;
    buffer[length] = '\0';
   }
-  (void)pclose(stream);
+  int status = pclose(stream);
+  if (status == -1 || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+   char error[512];
+   (void)snprintf(error, sizeof(error), "log_show_failed: %.470s",
+                  buffer[0] ? buffer : "log utility exited unsuccessfully");
+   free(buffer);
+   error_reply(peer, req, error);
+   return;
+  }
   xpc_object_t r = xpc_dictionary_create_reply(req);
   if (r) {
    xpc_dictionary_set_bool(r, "ok", true);
