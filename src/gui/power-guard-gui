@@ -232,23 +232,53 @@ def status_text_color(status: str) -> str:
     }.get(status, "#858b93")
 
 
-def make_status_action(parent: QMenu, prefix: str) -> tuple[QWidgetAction, QLabel]:
-    """Create a menu row whose status value can be coloured independently."""
-    action = QWidgetAction(parent)
-    label = QLabel()
-    label.setTextFormat(Qt.TextFormat.RichText)
-    label.setMargin(4)
-    action.setDefaultWidget(label)
-    return action, label
+class StatusWidgetAction(QWidgetAction):
+    """Create a status row when the menu requests its widget.
+
+    A default widget can be detached or not yet created when a QMenu is
+    assembled. Creating the label through QWidgetAction's supported
+    createWidget() lifecycle keeps the status text available on every show.
+    """
+
+    def __init__(self, parent: QMenu, prefix: str):
+        super().__init__(parent)
+        self.prefix = prefix
+        self.status = "Checking…"
+        self.color_status: str | None = None
+        self.label: QLabel | None = None
+
+    def createWidget(self, parent):
+        self.label = QLabel(parent)
+        self.label.setMargin(4)
+        self.update_label()
+        return self.label
+
+    def set_status(self, status: str, color_status: str | None = None) -> None:
+        self.status = status
+        self.color_status = color_status
+        self.update_label()
+
+    def update_label(self) -> None:
+        if self.label is None:
+            return
+        color = status_text_color(self.color_status or self.status)
+        self.label.setText(f"{self.prefix}: {self.status}")
+        self.label.setStyleSheet(
+            f"QLabel {{ color: {color}; font-weight: 600; }}"
+        )
+
+
+def make_status_action(parent: QMenu, prefix: str) -> StatusWidgetAction:
+    """Create a tray-menu status row with a lazily-created label."""
+    return StatusWidgetAction(parent, prefix)
 
 
 def set_status_label(
-    label: QLabel, prefix: str, status: str, color_status: str | None = None
+    action: StatusWidgetAction, prefix: str, status: str,
+    color_status: str | None = None,
 ) -> None:
-    color = status_text_color(color_status or status)
-    label.setText(
-        f'{prefix}: <span style="color:{color}; font-weight:600">{status}</span>'
-    )
+    # Keep the prefix argument for a simple call-site and update API.
+    action.set_status(status, color_status)
 
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
@@ -641,14 +671,12 @@ class PowerGuardTray:
         self.base_tooltip = "Power Guard"
         self.countdown_window = CountdownWindow()
         self.menu = QMenu()
-        self.status_action, self.status_label = make_status_action(
-            self.menu, "Protection"
-        )
+        self.status_action = make_status_action(self.menu, "Protection")
         self.menu.addAction(self.status_action)
-        self.ac_trigger_action, self.ac_trigger_label = make_status_action(
+        self.ac_trigger_action = make_status_action(
             self.menu, "Power-source trigger"
         )
-        self.lid_trigger_action, self.lid_trigger_label = make_status_action(
+        self.lid_trigger_action = make_status_action(
             self.menu, "Lid-close trigger"
         )
         self.menu.addAction(self.ac_trigger_action)
@@ -766,13 +794,13 @@ class PowerGuardTray:
             "lid": "Not active" if lid_enabled else "Disabled",
         }
         set_status_label(
-            self.ac_trigger_label, "Power-source trigger", trigger_status["ac"]
+            self.ac_trigger_action, "Power-source trigger", trigger_status["ac"]
         )
         set_status_label(
-            self.lid_trigger_label, "Lid-close trigger", trigger_status["lid"]
+            self.lid_trigger_action, "Lid-close trigger", trigger_status["lid"]
         )
         set_status_label(
-            self.status_label, "Protection", f"{state}; {boot}", icon_state
+            self.status_action, "Protection", f"{state}; {boot}", icon_state
         )
         self.icon.setIcon(make_status_icon(icon_state))
         self.base_tooltip = (
