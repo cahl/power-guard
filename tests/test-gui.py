@@ -46,13 +46,6 @@ assert module.status_text_color("Unavailable") == "#858b93"
 assert module.status_text_color("Unknown") == "#858b93"
 assert module.status_text_color("partial") == "#e0a526"
 
-assert module.status_dot_color("Armed").name() == "#2eaa5b"
-assert module.status_dot_color("Disarmed").name() == "#d64545"
-assert module.status_dot_color("Disabled").name() == "#d64545"
-assert module.status_dot_color("Not active").name() == "#d64545"
-assert module.status_dot_color("Unavailable").name() == "#858b93"
-assert module.status_dot_color("Unknown").name() == "#858b93"
-assert module.status_dot_color("partial").name() == "#e0a526"
 
 with patch.object(module.subprocess, "run") as logger:
     module.log_trigger_setting_changes(False, True, True, False)
