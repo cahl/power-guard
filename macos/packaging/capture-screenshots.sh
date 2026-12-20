@@ -24,7 +24,7 @@ tell application "System Events"
     set itemNames to name of every menu bar item of menu bar 1
     set targetIndex to 0
     repeat with i from 1 to count of itemNames
-      if (itemNames's item i as text) contains "Power Guard" then
+      if (item i of itemNames as text) contains "Power Guard" then
         set targetIndex to i
         exit repeat
       end if
