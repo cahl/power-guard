@@ -1,3 +1,13 @@
+power-guard (0.1.10-1) unstable; urgency=medium
+
+  * Fix blank Linux tray-menu protection status rows.
+  * Create status labels through the Qt widget-action lifecycle and retain
+    status updates across menu display and widget recreation.
+  * Preserve semantic green, yellow, red, and grey status colours and the
+    existing P-shield icon behaviour.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Sun, 20 Dec 2026 03:00:00 +0100
+
 power-guard (0.1.9-1) unstable; urgency=medium
 
   * Colour-code protection status text in the Linux tray menu.
