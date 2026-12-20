@@ -1,5 +1,5 @@
 Package: power-guard
-Version: 0.1.10-1
+Version: 0.1.11-1
 Architecture: all
 Maintainer: Power Guard contributors <cahl@users.noreply.github.com>
 Installed-Size: 91
@@ -7,11 +7,11 @@ Depends: bash, systemd, pkexec, polkitd, util-linux, python3, python3-pyqt6
 Homepage: https://github.com/cahl/power-guard
 Priority: optional
 Section: admin
-Filename: pool/main/p/power-guard/power-guard_0.1.10-1_all.deb
-Size: 18876
-SHA256: 3559374041a7068c486b5f05c0e803bfc1e0fdceee6c4b2b64b70997ade5dfae
-SHA1: 03b0a94aa5085c5dc015f6e0c116721c3d6a4a12
-MD5sum: 2d90f2cde2a52e02d21adae24a29fbe3
+Filename: pool/main/p/power-guard/power-guard_0.1.11-1_all.deb
+Size: 19086
+SHA256: 85d38acc57a0f3d789fc23d22f4e07c4d50ec6cbceac7e46bdea5dbc84e4ce26
+SHA1: 17925698653afa196d01d6ac6a58b62f308ffa6a
+MD5sum: 15231be0c7d5316ceafadba02d37f497
 Description: AC disconnect and laptop lid shutdown protection
  Power Guard monitors a configured Linux power-supply interface and laptop
  lid state, and can shut down the system when either configured trigger fires.
