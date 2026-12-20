@@ -60,6 +60,29 @@ with patch.object(module.subprocess, "run") as logger:
     logger.assert_not_called()
 
 app = QApplication([])
+
+# QWidgetAction must create its label through Qt's widget lifecycle, while
+# retaining status updates made before the tray menu is first opened.
+status_menu = module.QMenu()
+status_action = module.make_status_action(status_menu, "Power-source trigger")
+status_action.set_status("Armed")
+status_widget = status_action.createWidget(status_menu)
+assert isinstance(status_widget, module.QLabel)
+assert status_widget.text() == "Power-source trigger: Armed"
+assert "#2eaa5b" in status_widget.styleSheet()
+status_action.set_status("Disabled")
+assert status_widget.text() == "Power-source trigger: Disabled"
+assert "#d64545" in status_widget.styleSheet()
+status_action.set_status("Unavailable")
+assert "#858b93" in status_widget.styleSheet()
+status_action.set_status("Partial protection", "partial")
+assert "#e0a526" in status_widget.styleSheet()
+status_action.deleteWidget(status_widget)
+status_action.set_status("Armed")
+recreated_widget = status_action.createWidget(status_menu)
+assert recreated_widget.text() == "Power-source trigger: Armed"
+assert "#2eaa5b" in recreated_widget.styleSheet()
+
 window = module.CountdownWindow()
 window.update_remaining(87)
 assert window.remaining_label.text() == "01:27"
