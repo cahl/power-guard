@@ -1,5 +1,5 @@
 pkgname=power-guard
-pkgver=0.1.11
+pkgver=0.1.12
 pkgrel=1
 pkgdesc='AC disconnect and laptop lid shutdown protection'
 arch=('any')
