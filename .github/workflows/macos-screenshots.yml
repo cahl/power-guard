@@ -1,0 +1,44 @@
+name: Generate macOS screenshots
+
+on:
+  pull_request:
+    paths:
+      - "macos/**"
+      - ".github/workflows/macos-screenshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    name: Install and capture the macOS application
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build the universal installer
+        run: bash macos/packaging/build-installer.sh
+
+      - name: Verify the installer
+        run: bash macos/packaging/verify-package.sh
+
+      - name: Install and capture application screens
+        run: bash macos/packaging/capture-screenshots.sh
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: PowerGuard-macOS-screenshots
+          path: |
+            artifacts/macos/*.png
+            artifacts/macos/README.txt
+          if-no-files-found: warn
+          retention-days: 14
