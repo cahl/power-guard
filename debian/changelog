@@ -1,3 +1,12 @@
+power-guard (0.1.9-1) unstable; urgency=medium
+
+  * Colour-code protection status text in the Linux tray menu.
+  * Show green, yellow, red, and grey status text to match the tray
+    shield's overall protection state.
+  * Keep the existing tray shield and protection behaviour unchanged.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Sun, 20 Dec 2026 02:30:00 +0100
+
 power-guard (0.1.8-1) unstable; urgency=medium
 
   * Add a four-state tray status indicator for full, partial, stopped, and
