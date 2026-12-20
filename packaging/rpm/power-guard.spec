@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.11
+Version:        0.1.12
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Sun Dec 20 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.12-1
+- Restore the known-working v0.1.7 Linux tray menu implementation.
+- Revert experimental coloured tray-menu status rows and custom Qt context-menu handling.
+- Keep rollback forward-versioned for safe package upgrades.
+
 * Sun Dec 20 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.11-1
 - Fix Linux tray status rows by displaying the Qt menu directly on tray-icon context activation.
 - Avoid relying on native StatusNotifier export of custom widget actions.
