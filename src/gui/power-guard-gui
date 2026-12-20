@@ -253,6 +253,11 @@ class StatusWidgetAction(QWidgetAction):
         self.update_label()
         return self.label
 
+    def deleteWidget(self, widget) -> None:
+        if self.label is widget:
+            self.label = None
+        super().deleteWidget(widget)
+
     def set_status(self, status: str, color_status: str | None = None) -> None:
         self.status = status
         self.color_status = color_status
