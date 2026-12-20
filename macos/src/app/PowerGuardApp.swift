@@ -146,9 +146,9 @@ private let controlTool = "/Library/Application Support/Power Guard/power_guardc
   let color: NSColor
   if !connected {
    color = NSColor(calibratedRed: 0.57, green: 0.62, blue: 0.68, alpha: 1)
-  } else if powerEnabled && lidEnabled {
+  } else if powerArmed && lidArmed {
    color = NSColor(calibratedRed: 0.22, green: 0.78, blue: 0.48, alpha: 1)
-  } else if powerEnabled || lidEnabled {
+  } else if powerArmed || lidArmed {
    color = NSColor(calibratedRed: 0.96, green: 0.72, blue: 0.18, alpha: 1)
   } else {
    color = NSColor(calibratedRed: 0.88, green: 0.25, blue: 0.25, alpha: 1)
