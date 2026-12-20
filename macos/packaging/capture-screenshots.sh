@@ -18,9 +18,8 @@ sleep 8
 
 cat > "$OUT/capture.applescript" <<'APPLESCRIPT'
 tell application "System Events"
+  if not (exists process "Power Guard") then error "Power Guard process did not start"
   tell process "Power Guard"
-    set isRunning to exists
-    if not isRunning then error "Power Guard process did not start"
     set itemNames to name of every menu bar item of menu bar 1
     set targetIndex to 0
     repeat with i from 1 to count of itemNames
