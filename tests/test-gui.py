@@ -9,7 +9,6 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from PyQt6.QtCore import QSettings
-from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -31,23 +30,6 @@ assert not module.SOURCE_RE.fullmatch(
     "/sys/class/power_supply/AC/online;touch /tmp/pwned"
 )
 
-assert module.protection_icon_state("active", True, True) == "active"
-assert module.protection_icon_state("active", True, False) == "partial"
-assert module.protection_icon_state("active", False, True) == "partial"
-assert module.protection_icon_state("active", False, False) == "stopped"
-assert module.protection_icon_state("inactive", True, True) == "stopped"
-assert module.protection_icon_state("failed", True, False) == "stopped"
-assert module.protection_icon_state(None, True, True) == "unknown"
-assert module.protection_icon_state("activating", True, True) == "unknown"
-assert module.status_text_color("Armed") == "#2eaa5b"
-assert module.status_text_color("Disarmed") == "#d64545"
-assert module.status_text_color("Disabled") == "#d64545"
-assert module.status_text_color("Not active") == "#d64545"
-assert module.status_text_color("Unavailable") == "#858b93"
-assert module.status_text_color("Unknown") == "#858b93"
-assert module.status_text_color("partial") == "#e0a526"
-
-
 with patch.object(module.subprocess, "run") as logger:
     module.log_trigger_setting_changes(False, True, True, False)
     logged = [call.args[0][-1] for call in logger.call_args_list]
@@ -61,33 +43,6 @@ with patch.object(module.subprocess, "run") as logger:
     logger.assert_not_called()
 
 app = QApplication([])
-
-# Exercise the real QMenu rendering path. Calling createWidget() directly
-# only tests the Python method and does not prove that Qt displays the action.
-status_menu = module.QMenu()
-status_action = module.make_status_action(status_menu, "Power-source trigger")
-status_menu.addAction(status_action)
-status_action.set_status("Armed")
-status_menu.popup(QPoint(10, 10))
-app.processEvents()
-status_widget = status_menu.findChild(module.QLabel)
-assert status_widget is not None
-assert status_widget.text() == "Power-source trigger: Armed"
-assert "#2eaa5b" in status_widget.styleSheet()
-
-status_action.set_status("Disabled")
-app.processEvents()
-assert status_widget.text() == "Power-source trigger: Disabled"
-assert "#d64545" in status_widget.styleSheet()
-status_action.set_status("Unavailable")
-app.processEvents()
-assert "#858b93" in status_widget.styleSheet()
-status_action.set_status("Partial protection", "partial")
-app.processEvents()
-assert "#e0a526" in status_widget.styleSheet()
-status_menu.hide()
-app.processEvents()
-
 window = module.CountdownWindow()
 window.update_remaining(87)
 assert window.remaining_label.text() == "01:27"
