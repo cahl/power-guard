@@ -210,6 +210,39 @@ def make_status_icon(state: str) -> QIcon:
         icon.addPixmap(pixmap)
     return icon
 
+
+def status_dot_color(status: str) -> QColor:
+    """Return a consistent semantic colour for a tray-menu status."""
+    colors = {
+        "Armed": "#2eaa5b",
+        "Disarmed": "#d64545",
+        "Disabled": "#d64545",
+        "Not active": "#d64545",
+        "Unavailable": "#858b93",
+        "Unknown": "#858b93",
+        "Checking…": "#858b93",
+        "active": "#2eaa5b",
+        "partial": "#e0a526",
+        "stopped": "#d64545",
+        "unknown": "#858b93",
+    }
+    return QColor(colors.get(status, "#858b93"))
+
+
+def make_status_dot(status: str) -> QIcon:
+    """Create a small coloured dot for an individual tray-menu status."""
+    color = status_dot_color(status)
+    pixmap = QPixmap(16, 16)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(color)
+    painter.drawEllipse(3, 3, 10, 10)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
     try:
         result = subprocess.run(
@@ -724,11 +757,14 @@ class PowerGuardTray:
         self.ac_trigger_action.setText(
             f"Power-source trigger: {trigger_status['ac']}"
         )
+        self.ac_trigger_action.setIcon(make_status_dot(trigger_status["ac"]))
         self.lid_trigger_action.setText(
             f"Lid-close trigger: {trigger_status['lid']}"
         )
+        self.lid_trigger_action.setIcon(make_status_dot(trigger_status["lid"]))
 
         self.status_action.setText(f"Protection: {state}; {boot}")
+        self.status_action.setIcon(make_status_dot(icon_state))
         self.icon.setIcon(make_status_icon(icon_state))
         self.base_tooltip = (
             f"Power Guard — {protection}; {boot}; monitored source {power}; "
