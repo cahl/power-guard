@@ -11,12 +11,12 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtGui import QAction, QColor, QCursor, QIcon, QPainter, QPainterPath, QPixmap
+from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPainterPath, QPixmap
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
     QFormLayout, QLabel, QLineEdit, QMenu, QMessageBox,
-    QSystemTrayIcon, QVBoxLayout, QPlainTextEdit, QSpinBox, QWidgetAction,
+    QSystemTrayIcon, QVBoxLayout, QPlainTextEdit, QSpinBox,
 )
 
 CONFIG = Path("/etc/power-guard/power-guard.conf")
@@ -139,26 +139,10 @@ def systemctl(*args: str) -> str | None:
     return output or None
 
 
-def protection_icon_state(
-    service_state: str | None,
-    power_source_enabled: bool,
-    lid_enabled: bool,
-) -> str:
-    """Map service availability and the two independent protections to an icon state."""
-    if service_state not in {"active", "inactive", "failed"}:
-        return "unknown"
-    if service_state != "active" or not (power_source_enabled or lid_enabled):
-        return "stopped"
-    if power_source_enabled and lid_enabled:
-        return "active"
-    return "partial"
-
-
 def make_status_icon(state: str) -> QIcon:
     """Create the Power Guard shield in the colour matching protection state."""
     colors = {
         "active": QColor("#2eaa5b"),
-        "partial": QColor("#e0a526"),
         "stopped": QColor("#d64545"),
         "unknown": QColor("#858b93"),
     }
@@ -209,82 +193,6 @@ def make_status_icon(state: str) -> QIcon:
         painter.end()
         icon.addPixmap(pixmap)
     return icon
-
-
-
-def status_text_color(status: str) -> str:
-    """Return the semantic text colour for a protection status."""
-    return {
-        "Armed": "#2eaa5b",
-        "Disarmed": "#d64545",
-        "Disabled": "#d64545",
-        "Not active": "#d64545",
-        "Unavailable": "#858b93",
-        "Unknown": "#858b93",
-        "Checking…": "#858b93",
-        "Running": "#2eaa5b",
-        "Stopped": "#d64545",
-        "Failed": "#d64545",
-        "active": "#2eaa5b",
-        "partial": "#e0a526",
-        "stopped": "#d64545",
-        "unknown": "#858b93",
-    }.get(status, "#858b93")
-
-
-class StatusWidgetAction(QWidgetAction):
-    """Create a status row when the menu requests its widget.
-
-    A default widget can be detached or not yet created when a QMenu is
-    assembled. Creating the label through QWidgetAction's supported
-    createWidget() lifecycle keeps the status text available on every show.
-    """
-
-    def __init__(self, parent: QMenu, prefix: str):
-        super().__init__(parent)
-        self.prefix = prefix
-        self.status = "Checking…"
-        self.color_status: str | None = None
-        self.label: QLabel | None = None
-
-    def createWidget(self, parent):
-        self.label = QLabel(parent)
-        self.label.setMargin(4)
-        self.update_label()
-        return self.label
-
-    def deleteWidget(self, widget) -> None:
-        if self.label is widget:
-            self.label = None
-        super().deleteWidget(widget)
-
-    def set_status(self, status: str, color_status: str | None = None) -> None:
-        self.status = status
-        self.color_status = color_status
-        self.update_label()
-
-    def update_label(self) -> None:
-        if self.label is None:
-            return
-        color = status_text_color(self.color_status or self.status)
-        self.label.setText(f"{self.prefix}: {self.status}")
-        self.label.setStyleSheet(
-            f"QLabel {{ color: {color}; font-weight: 600; }}"
-        )
-
-
-def make_status_action(parent: QMenu, prefix: str) -> StatusWidgetAction:
-    """Create a tray-menu status row with a lazily-created label."""
-    return StatusWidgetAction(parent, prefix)
-
-
-def set_status_label(
-    action: StatusWidgetAction, prefix: str, status: str,
-    color_status: str | None = None,
-) -> None:
-    # Keep the prefix argument for a simple call-site and update API.
-    action.set_status(status, color_status)
-
 
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
     try:
@@ -676,14 +584,13 @@ class PowerGuardTray:
         self.base_tooltip = "Power Guard"
         self.countdown_window = CountdownWindow()
         self.menu = QMenu()
-        self.status_action = make_status_action(self.menu, "Protection")
+        self.status_action = QAction("Checking status…", self.menu)
+        self.status_action.setEnabled(False)
         self.menu.addAction(self.status_action)
-        self.ac_trigger_action = make_status_action(
-            self.menu, "Power-source trigger"
-        )
-        self.lid_trigger_action = make_status_action(
-            self.menu, "Lid-close trigger"
-        )
+        self.ac_trigger_action = QAction("Power-source trigger: Checking…", self.menu)
+        self.ac_trigger_action.setEnabled(False)
+        self.lid_trigger_action = QAction("Lid-close trigger: Checking…", self.menu)
+        self.lid_trigger_action.setEnabled(False)
         self.menu.addAction(self.ac_trigger_action)
         self.menu.addAction(self.lid_trigger_action)
         self.menu.addSeparator()
@@ -711,10 +618,11 @@ class PowerGuardTray:
         quit_action = QAction("Quit tray application", self.menu)
         quit_action.triggered.connect(self.app.quit)
         self.menu.addAction(quit_action)
-        # Show our Qt menu ourselves instead of exporting it as a native
-        # tray menu. Native StatusNotifier/AppIndicator menus do not support
-        # QWidgetAction reliably, which leaves custom status rows blank.
-        self.icon.activated.connect(self.handle_tray_activation)
+        self.icon.setContextMenu(self.menu)
+        self.icon.activated.connect(
+            lambda reason: self.open_settings()
+            if reason == QSystemTrayIcon.ActivationReason.Trigger else None
+        )
         self.timer = QTimer()
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
@@ -726,14 +634,6 @@ class PowerGuardTray:
         self.countdown_timer.start(250)
         self.refresh()
         self.set_tray_visible(self.settings.value("show_tray", True, type=bool))
-
-    def handle_tray_activation(
-        self, reason: QSystemTrayIcon.ActivationReason
-    ) -> None:
-        if reason == QSystemTrayIcon.ActivationReason.Trigger:
-            self.open_settings()
-        elif reason == QSystemTrayIcon.ActivationReason.Context:
-            self.menu.popup(QCursor.pos())
 
     def set_tray_visible(self, visible: bool) -> None:
         self.icon.setVisible(bool(visible))
@@ -769,23 +669,18 @@ class PowerGuardTray:
         self.service_active = active
         enabled = enabled_state == "enabled"
 
-        power_source_enabled, lid_enabled = configured_trigger_settings()
-        icon_state = protection_icon_state(
-            active_state, power_source_enabled, lid_enabled
-        )
         if active:
+            icon_state = "active"
             state = "Running"
+            protection = "Protection active"
         elif active_state in {"inactive", "failed"}:
+            icon_state = "stopped"
             state = "Stopped" if active_state == "inactive" else "Failed"
+            protection = "Protection stopped" if active_state == "inactive" else "Protection service failed"
         else:
+            icon_state = "unknown"
             state = "Unknown"
-
-        protection = {
-            "active": "Full protection active",
-            "partial": "Partial protection active",
-            "stopped": "Protection disabled",
-            "unknown": "Protection status unavailable",
-        }[icon_state]
+            protection = "Protection status unavailable"
 
         if enabled_state == "enabled":
             boot = "enabled at startup"
@@ -801,19 +696,19 @@ class PowerGuardTray:
         except OSError:
             power = "unavailable"
 
+        power_source_enabled, lid_enabled = configured_trigger_settings()
         trigger_status = self.read_trigger_status() if active else {
             "ac": "Not active" if power_source_enabled else "Disabled",
             "lid": "Not active" if lid_enabled else "Disabled",
         }
-        set_status_label(
-            self.ac_trigger_action, "Power-source trigger", trigger_status["ac"]
+        self.ac_trigger_action.setText(
+            f"Power-source trigger: {trigger_status['ac']}"
         )
-        set_status_label(
-            self.lid_trigger_action, "Lid-close trigger", trigger_status["lid"]
+        self.lid_trigger_action.setText(
+            f"Lid-close trigger: {trigger_status['lid']}"
         )
-        set_status_label(
-            self.status_action, "Protection", f"{state}; {boot}", icon_state
-        )
+
+        self.status_action.setText(f"Protection: {state}; {boot}")
         self.icon.setIcon(make_status_icon(icon_state))
         self.base_tooltip = (
             f"Power Guard — {protection}; {boot}; monitored source {power}; "

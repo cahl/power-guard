@@ -1,3 +1,12 @@
+power-guard (0.1.12-1) unstable; urgency=medium
+
+  * Restore the known-working v0.1.7 Linux tray menu implementation.
+  * Revert the experimental coloured tray-menu status rows and custom Qt
+    context-menu handling introduced in 0.1.9 through 0.1.11.
+  * Keep this rollback as a forward-versioned release for safe package upgrades.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Sun, 20 Dec 2026 04:00:00 +0100
+
 power-guard (0.1.11-1) unstable; urgency=medium
 
   * Fix Linux tray-menu status rows by displaying the Qt menu directly on
