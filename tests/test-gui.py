@@ -77,6 +77,11 @@ status_action.set_status("Unavailable")
 assert "#858b93" in status_widget.styleSheet()
 status_action.set_status("Partial protection", "partial")
 assert "#e0a526" in status_widget.styleSheet()
+status_action.deleteWidget(status_widget)
+status_action.set_status("Armed")
+recreated_widget = status_action.createWidget(status_menu)
+assert recreated_widget.text() == "Power-source trigger: Armed"
+assert "#2eaa5b" in recreated_widget.styleSheet()
 
 window = module.CountdownWindow()
 window.update_remaining(87)
