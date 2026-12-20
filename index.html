@@ -132,11 +132,30 @@
     .platform p { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
     .platform code { display: inline-block; margin-top: 12px; font-size: .8rem; }
     .usage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-    .screenshot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-    .screenshot-card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(17,28,45,.76); margin: 0; }
-    .screenshot-card img { display: block; width: 100%; height: auto; background: var(--surface-2); }
+    .screenshot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+    .screenshot-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(17,28,45,.76); margin: 0; }
+    .screenshot-link { display: flex; align-items: center; justify-content: center; height: 320px; padding: 12px; background: var(--surface-2); overflow: hidden; }
+    .screenshot-link:hover { background: #1c2b40; }
+    .screenshot-card img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; flex: 0 1 auto; }
+    .screenshot-card figcaption { min-height: 112px; }
+    @media (max-width: 900px) { .screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .screenshot-grid { grid-template-columns: 1fr; } .screenshot-link { height: 300px; } }
     .screenshot-card figcaption { padding: 16px 18px 18px; color: var(--muted); font-size: .92rem; }
     .screenshot-card figcaption strong { display: block; color: var(--text); margin-bottom: 4px; }
+    .screenshot-link { cursor: zoom-in; }
+    .screenshot-viewer {
+      width: min( min(1200px, calc(100vw - 32px)), calc(100vw - 32px));
+      max-width: calc(100vw - 32px); max-height: calc(100vh - 32px);
+      padding: 48px 16px 16px; border: 1px solid var(--line); border-radius: 14px;
+      background: #0b1220; color: var(--text); overflow: auto;
+    }
+    .screenshot-viewer::backdrop { background: rgba(3, 8, 16, .88); backdrop-filter: blur(5px); }
+    .screenshot-viewer img { display: block; max-width: 100%; max-height: calc(100vh - 100px); width: auto; height: auto; margin: 0 auto; object-fit: contain; }
+    .screenshot-viewer-close {
+      position: absolute; top: 10px; right: 12px; padding: 7px 12px; border: 1px solid var(--line);
+      border-radius: 8px; background: var(--surface-2); color: var(--text); font: inherit; cursor: pointer;
+    }
+    .screenshot-viewer-close:hover { background: #263a55; }
     .status-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .status-list li { padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
     .status-list li:last-child { border: 0; }
@@ -317,18 +336,28 @@ power-guard doctor</code></pre>
         </div>
         <div class="screenshot-grid">
           <figure class="screenshot-card">
-            <img src="linux/images/linux-tray-menu.webp" alt="Power Guard Linux system-tray menu showing protection status and available controls" loading="lazy">
+            <a class="screenshot-link" href="/linux/images/linux-tray-menu.webp" aria-label="Open full-size screenshot: System-tray menu">
+              <img src="/linux/images/linux-tray-menu.webp" alt="Power Guard Linux system-tray menu showing protection status and available controls" loading="lazy">
+            </a>
             <figcaption><strong>System-tray menu</strong>Check protection status at a glance and access the app's everyday controls.</figcaption>
           </figure>
           <figure class="screenshot-card">
-            <img src="linux/images/linux-settings.webp" alt="Power Guard for Linux settings window showing independent power-source and lid protection options" loading="lazy">
+            <a class="screenshot-link" href="/linux/images/linux-settings.webp" aria-label="Open full-size screenshot: Protection settings">
+              <img src="/linux/images/linux-settings.webp" alt="Power Guard for Linux settings window showing independent power-source and lid protection options" loading="lazy">
+            </a>
             <figcaption><strong>Protection settings</strong>Enable power-source and lid-close protection independently, configure the grace period, and choose startup behaviour.</figcaption>
           </figure>
           <figure class="screenshot-card">
-            <img src="linux/images/linux-power-source-selection.webp" alt="Power Guard Linux settings window with the available power-source selector expanded" loading="lazy">
+            <a class="screenshot-link" href="/linux/images/linux-power-source-selection.webp" aria-label="Open full-size screenshot: Select a power source">
+              <img src="/linux/images/linux-power-source-selection.webp" alt="Power Guard Linux settings window with the available power-source selector expanded" loading="lazy">
+            </a>
             <figcaption><strong>Select a power source</strong>Choose the power-supply interface that Power Guard should monitor, including an individual USB-C power input where supported.</figcaption>
           </figure>
         </div>
+        <dialog class="screenshot-viewer" id="screenshot-viewer" aria-label="Screenshot preview">
+          <button class="screenshot-viewer-close" type="button" aria-label="Close screenshot">Close ✕</button>
+          <img id="screenshot-viewer-image" src="" alt="">
+        </dialog>
       </div>
     </section>
 
@@ -351,5 +380,31 @@ power-guard doctor</code></pre>
       <span><a href="/mac/">macOS version</a> · <a href="https://github.com/cahl/power-guard">Source code</a> · <a href="https://github.com/cahl/power-guard/blob/main/README.md">Documentation</a> · <a href="https://github.com/cahl/power-guard/issues">Issues</a></span>
     </div>
   </footer>
+  <script>
+    (() => {
+      const viewer = document.getElementById("screenshot-viewer");
+      const preview = document.getElementById("screenshot-viewer-image");
+      const closeButton = viewer.querySelector(".screenshot-viewer-close");
+
+      document.querySelectorAll(".screenshot-link").forEach((link) => {
+        link.addEventListener("click", (event) => {
+          event.preventDefault();
+          const thumbnail = link.querySelector("img");
+          preview.src = link.href;
+          preview.alt = thumbnail.alt;
+          viewer.showModal();
+        });
+      });
+
+      closeButton.addEventListener("click", () => viewer.close());
+      viewer.addEventListener("click", (event) => {
+        if (event.target === viewer) viewer.close();
+      });
+      viewer.addEventListener("close", () => {
+        preview.removeAttribute("src");
+        preview.alt = "";
+      });
+    })();
+  </script>
 </body>
 </html>
