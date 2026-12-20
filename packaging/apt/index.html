@@ -132,6 +132,11 @@
     .platform p { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
     .platform code { display: inline-block; margin-top: 12px; font-size: .8rem; }
     .usage { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .screenshot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+    .screenshot-card { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: rgba(17,28,45,.76); margin: 0; }
+    .screenshot-card img { display: block; width: 100%; height: auto; background: var(--surface-2); }
+    .screenshot-card figcaption { padding: 16px 18px 18px; color: var(--muted); font-size: .92rem; }
+    .screenshot-card figcaption strong { display: block; color: var(--text); margin-bottom: 4px; }
     .status-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .status-list li { padding: 9px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .92rem; }
     .status-list li:last-child { border: 0; }
@@ -148,7 +153,7 @@
     @media (max-width: 760px) {
       .navlinks { gap: 12px; } .navlinks a:not(.button) { display: none; }
       .hero { padding: 64px 0 54px; }
-      .status-card, .grid, .steps, .platforms, .install, .usage { grid-template-columns: 1fr; }
+      .status-card, .grid, .steps, .platforms, .install, .usage, .screenshot-grid { grid-template-columns: 1fr; }
       section { padding: 52px 0; }
       .cta { align-items: flex-start; flex-direction: column; padding: 25px; }
     }
@@ -164,6 +169,7 @@
         <a href="#how-it-works">How it works</a>
         <a href="#install">Install</a>
         <a href="#using">Using Power Guard</a>
+        <a href="#screenshots">Screenshots</a>
         <a class="button" href="/download/linux/">Get Power Guard ↗</a>
       </nav>
     </div>
@@ -298,6 +304,31 @@ power-guard doctor</code></pre>
           </article>
         </div>
         <div class="note">The tray GUI and system service are independent. You can quit the GUI while the monitor continues running. Stopping protection releases the lid-switch inhibitor so your desktop's normal lid behaviour resumes.</div>
+      </div>
+    </section>
+
+
+    <section id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">A look inside</div>
+          <h2>Power Guard on your desktop.</h2>
+          <p>Take a look at the Linux system-tray menu and settings. Configure protection, review its current state, and choose the power-supply interface to monitor.</p>
+        </div>
+        <div class="screenshot-grid">
+          <figure class="screenshot-card">
+            <img src="/linux/images/linux-tray-menu.webp" alt="Power Guard Linux system-tray menu showing protection status and available controls" loading="lazy">
+            <figcaption><strong>System-tray menu</strong>Check protection status at a glance and access the app's everyday controls.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <img src="/linux/images/linux-settings.webp" alt="Power Guard for Linux settings window showing independent power-source and lid protection options" loading="lazy">
+            <figcaption><strong>Protection settings</strong>Enable power-source and lid-close protection independently, configure the grace period, and choose startup behaviour.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <img src="/linux/images/linux-power-source-selection.webp" alt="Power Guard Linux settings window with the available power-source selector expanded" loading="lazy">
+            <figcaption><strong>Select a power source</strong>Choose the power-supply interface that Power Guard should monitor, including an individual USB-C power input where supported.</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
 
