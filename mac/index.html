@@ -57,6 +57,12 @@
     .card p { color:var(--muted); margin:0; font-size:.94rem; }
     .icon { width:38px; height:38px; display:grid; place-items:center; border-radius:10px; color:var(--green); background:rgba(92,224,160,.1); margin-bottom:16px; font-size:1.15rem; font-weight:800; }
     .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; counter-reset:steps; }
+    .screenshot-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+    .screenshot-card { overflow:hidden; border:1px solid var(--line); border-radius:14px; background:rgba(17,28,45,.76); }
+    .screenshot-card img { display:block; width:100%; height:auto; background:var(--surface-2); }
+    .screenshot-card figcaption { padding:16px 18px 18px; color:var(--muted); font-size:.92rem; }
+    .screenshot-card figcaption strong { display:block; color:var(--text); margin-bottom:4px; }
+    @media(max-width:760px) { .screenshot-grid { grid-template-columns:1fr; } }
     .step { counter-increment:steps; padding:22px; border:1px solid var(--line); border-radius:13px; background:var(--surface); }
     .step:before { content:"0" counter(steps); display:block; color:var(--green); font-size:.8rem; font-weight:800; letter-spacing:.12em; margin-bottom:13px; }
     .step p { margin:0; color:var(--muted); font-size:.94rem; }
@@ -80,6 +86,7 @@
       <nav class="navlinks" aria-label="Main navigation">
         <a href="/">Linux</a>
         <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
         <a href="#testing">Testing</a>
         <a href="#status-indicator">Status colours</a>
         <a href="#status">Development status</a>
@@ -130,6 +137,26 @@
           <article class="card"><div class="icon">◴</div><h3>Optional countdown window</h3><p>Show a floating countdown during the power-removal grace period. It is optional and disabled by default; hiding the window does not cancel protection.</p></article>
           <article class="card"><div class="icon">≡</div><h3>Activity logs</h3><p>Inspect recent Power Guard events, startup configuration, protection-setting changes, grace-period and monitored-input changes, and copy log entries.</p></article>
           
+        </div>
+      </div>
+    </section>
+
+    <section id="screenshots">
+      <div class="wrap">
+        <div class="section-head">
+          <div class="eyebrow">A look inside</div>
+          <h2>Settings at a glance.</h2>
+          <p>The native macOS interface keeps protection controls close at hand. Choose which protections are active, review their status, and select the physical power connector to monitor.</p>
+        </div>
+        <div class="screenshot-grid">
+          <figure class="screenshot-card">
+            <img src="images/macos-settings-overview.webp" alt="Power Guard for macOS settings menu showing protection controls and current status" loading="lazy">
+            <figcaption><strong>Power Guard settings</strong>Enable or disable power-removal and lid-close protection independently, and configure the grace period.</figcaption>
+          </figure>
+          <figure class="screenshot-card">
+            <img src="images/macos-power-input-selection.webp" alt="Power Guard for macOS settings menu with the physical power source selector expanded" loading="lazy">
+            <figcaption><strong>Select a power connector</strong>Choose the power source or an individually identified connector to monitor, where supported by the Mac.</figcaption>
+          </figure>
         </div>
       </div>
     </section>
