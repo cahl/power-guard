@@ -38,6 +38,13 @@ assert module.protection_icon_state("inactive", True, True) == "stopped"
 assert module.protection_icon_state("failed", True, False) == "stopped"
 assert module.protection_icon_state(None, True, True) == "unknown"
 assert module.protection_icon_state("activating", True, True) == "unknown"
+assert module.status_text_color("Armed") == "#2eaa5b"
+assert module.status_text_color("Disarmed") == "#d64545"
+assert module.status_text_color("Disabled") == "#d64545"
+assert module.status_text_color("Not active") == "#d64545"
+assert module.status_text_color("Unavailable") == "#858b93"
+assert module.status_text_color("Unknown") == "#858b93"
+assert module.status_text_color("partial") == "#e0a526"
 
 assert module.status_dot_color("Armed").name() == "#2eaa5b"
 assert module.status_dot_color("Disarmed").name() == "#d64545"
@@ -46,7 +53,6 @@ assert module.status_dot_color("Not active").name() == "#d64545"
 assert module.status_dot_color("Unavailable").name() == "#858b93"
 assert module.status_dot_color("Unknown").name() == "#858b93"
 assert module.status_dot_color("partial").name() == "#e0a526"
-assert not module.make_status_dot("Armed").isNull()
 
 with patch.object(module.subprocess, "run") as logger:
     module.log_trigger_setting_changes(False, True, True, False)
