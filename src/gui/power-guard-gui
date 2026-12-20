@@ -242,8 +242,10 @@ def make_status_action(parent: QMenu, prefix: str) -> tuple[QWidgetAction, QLabe
     return action, label
 
 
-def set_status_label(label: QLabel, prefix: str, status: str) -> None:
-    color = status_text_color(status)
+def set_status_label(
+    label: QLabel, prefix: str, status: str, color_status: str | None = None
+) -> None:
+    color = status_text_color(color_status or status)
     label.setText(
         f'{prefix}: <span style="color:{color}; font-weight:600">{status}</span>'
     )
@@ -770,7 +772,7 @@ class PowerGuardTray:
             self.lid_trigger_label, "Lid-close trigger", trigger_status["lid"]
         )
         set_status_label(
-            self.status_label, "Protection", f"{state}; {boot}"
+            self.status_label, "Protection", f"{state}; {boot}", icon_state
         )
         self.icon.setIcon(make_status_icon(icon_state))
         self.base_tooltip = (
