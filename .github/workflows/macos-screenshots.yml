@@ -38,7 +38,7 @@ jobs:
         with:
           name: PowerGuard-macOS-screenshots
           path: |
-            macos/artifacts/macos/*.png
-            macos/artifacts/macos/README.txt
+            artifacts/macos/*.png
+            artifacts/macos/README.txt
           if-no-files-found: warn
           retention-days: 14
