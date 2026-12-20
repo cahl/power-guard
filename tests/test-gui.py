@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from PyQt6.QtCore import QSettings
+from PyQt6.QtCore import QPoint
 from PyQt6.QtWidgets import QApplication
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,27 +62,31 @@ with patch.object(module.subprocess, "run") as logger:
 
 app = QApplication([])
 
-# QWidgetAction must create its label through Qt's widget lifecycle, while
-# retaining status updates made before the tray menu is first opened.
+# Exercise the real QMenu rendering path. Calling createWidget() directly
+# only tests the Python method and does not prove that Qt displays the action.
 status_menu = module.QMenu()
 status_action = module.make_status_action(status_menu, "Power-source trigger")
+status_menu.addAction(status_action)
 status_action.set_status("Armed")
-status_widget = status_action.createWidget(status_menu)
-assert isinstance(status_widget, module.QLabel)
+status_menu.popup(QPoint(10, 10))
+app.processEvents()
+status_widget = status_menu.findChild(module.QLabel)
+assert status_widget is not None
 assert status_widget.text() == "Power-source trigger: Armed"
 assert "#2eaa5b" in status_widget.styleSheet()
+
 status_action.set_status("Disabled")
+app.processEvents()
 assert status_widget.text() == "Power-source trigger: Disabled"
 assert "#d64545" in status_widget.styleSheet()
 status_action.set_status("Unavailable")
+app.processEvents()
 assert "#858b93" in status_widget.styleSheet()
 status_action.set_status("Partial protection", "partial")
+app.processEvents()
 assert "#e0a526" in status_widget.styleSheet()
-status_action.deleteWidget(status_widget)
-status_action.set_status("Armed")
-recreated_widget = status_action.createWidget(status_menu)
-assert recreated_widget.text() == "Power-source trigger: Armed"
-assert "#2eaa5b" in recreated_widget.styleSheet()
+status_menu.hide()
+app.processEvents()
 
 window = module.CountdownWindow()
 window.update_remaining(87)
