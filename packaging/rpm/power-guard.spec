@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.9
+Version:        0.1.10
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,9 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Sun Dec 20 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.10-1
+- Fix blank Linux tray-menu protection status rows.
+- Preserve semantic status colours and existing P-shield icon behaviour.
 * Sun Dec 20 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.9-1
 - Colour-code protection status text in the Linux tray menu.
 
