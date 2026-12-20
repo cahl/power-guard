@@ -11,7 +11,7 @@ from pathlib import Path
 
 from PyQt6.QtCore import QSettings, QTimer
 from PyQt6.QtNetwork import QLocalServer, QLocalSocket
-from PyQt6.QtGui import QAction, QColor, QIcon, QPainter, QPainterPath, QPixmap
+from PyQt6.QtGui import QAction, QColor, QCursor, QIcon, QPainter, QPainterPath, QPixmap
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
     QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
@@ -711,11 +711,10 @@ class PowerGuardTray:
         quit_action = QAction("Quit tray application", self.menu)
         quit_action.triggered.connect(self.app.quit)
         self.menu.addAction(quit_action)
-        self.icon.setContextMenu(self.menu)
-        self.icon.activated.connect(
-            lambda reason: self.open_settings()
-            if reason == QSystemTrayIcon.ActivationReason.Trigger else None
-        )
+        # Show our Qt menu ourselves instead of exporting it as a native
+        # tray menu. Native StatusNotifier/AppIndicator menus do not support
+        # QWidgetAction reliably, which leaves custom status rows blank.
+        self.icon.activated.connect(self.handle_tray_activation)
         self.timer = QTimer()
         self.timer.timeout.connect(self.refresh)
         self.timer.start(5000)
@@ -727,6 +726,14 @@ class PowerGuardTray:
         self.countdown_timer.start(250)
         self.refresh()
         self.set_tray_visible(self.settings.value("show_tray", True, type=bool))
+
+    def handle_tray_activation(
+        self, reason: QSystemTrayIcon.ActivationReason
+    ) -> None:
+        if reason == QSystemTrayIcon.ActivationReason.Trigger:
+            self.open_settings()
+        elif reason == QSystemTrayIcon.ActivationReason.Context:
+            self.menu.popup(QCursor.pos())
 
     def set_tray_visible(self, visible: bool) -> None:
         self.icon.setVisible(bool(visible))
