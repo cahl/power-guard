@@ -139,10 +139,26 @@ def systemctl(*args: str) -> str | None:
     return output or None
 
 
+def protection_icon_state(
+    service_state: str | None,
+    power_source_enabled: bool,
+    lid_enabled: bool,
+) -> str:
+    """Map service availability and the two independent protections to an icon state."""
+    if service_state not in {"active", "inactive", "failed"}:
+        return "unknown"
+    if service_state != "active" or not (power_source_enabled or lid_enabled):
+        return "stopped"
+    if power_source_enabled and lid_enabled:
+        return "active"
+    return "partial"
+
+
 def make_status_icon(state: str) -> QIcon:
     """Create the Power Guard shield in the colour matching protection state."""
     colors = {
         "active": QColor("#2eaa5b"),
+        "partial": QColor("#e0a526"),
         "stopped": QColor("#d64545"),
         "unknown": QColor("#858b93"),
     }
@@ -669,18 +685,23 @@ class PowerGuardTray:
         self.service_active = active
         enabled = enabled_state == "enabled"
 
+        power_source_enabled, lid_enabled = configured_trigger_settings()
+        icon_state = protection_icon_state(
+            active_state, power_source_enabled, lid_enabled
+        )
         if active:
-            icon_state = "active"
             state = "Running"
-            protection = "Protection active"
         elif active_state in {"inactive", "failed"}:
-            icon_state = "stopped"
             state = "Stopped" if active_state == "inactive" else "Failed"
-            protection = "Protection stopped" if active_state == "inactive" else "Protection service failed"
         else:
-            icon_state = "unknown"
             state = "Unknown"
-            protection = "Protection status unavailable"
+
+        protection = {
+            "active": "Full protection active",
+            "partial": "Partial protection active",
+            "stopped": "Protection disabled",
+            "unknown": "Protection status unavailable",
+        }[icon_state]
 
         if enabled_state == "enabled":
             boot = "enabled at startup"
@@ -696,7 +717,6 @@ class PowerGuardTray:
         except OSError:
             power = "unavailable"
 
-        power_source_enabled, lid_enabled = configured_trigger_settings()
         trigger_status = self.read_trigger_status() if active else {
             "ac": "Not active" if power_source_enabled else "Disabled",
             "lid": "Not active" if lid_enabled else "Disabled",
