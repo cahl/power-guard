@@ -1,17 +1,20 @@
-# Power Guard for macOS 0.1.6 — Alpha
+# Power Guard for macOS 0.1.7 — Alpha
 
-This maintenance release gives Power Guard a stable, domain-independent identity in Apple's Unified Logging system and fixes the activity-log viewer's filtering.
+This release makes the menu bar shield reflect the protection engine's actual armed state, rather than only the user's saved settings.
 
 ## What's changed
 
-- Migrates protection-engine and privileged XPC control-service messages from the legacy syslog interface to Apple's Unified Logging API.
-- Introduces the stable subsystem `com.powerguard.agent` and category `protection`, independent of the hosting domain, executable name, app bundle identifier, and launchd service labels.
-- Updates the seven-day activity-log query to filter by the dedicated subsystem, so protection events are no longer lost because the executable's process name differs from the old predicate.
-- Retains the existing protection behaviour, connector detection, settings interface, and package layout.
+- Updates the menu bar shield colours to reflect active protection:
+  - **Green:** both power-source and lid-close protection are armed.
+  - **Yellow:** exactly one protection is armed.
+  - **Red:** neither protection is armed.
+  - **Grey:** the protection service is unavailable.
+- Corrects the status shown when the Mac starts on battery: power-source protection can be enabled in settings but remains unarmed until external power is detected. The icon now correctly shows yellow if lid-close protection is armed, rather than incorrectly showing green.
+- This is a status-indicator change only; the underlying power-source, lid-close, and shutdown behaviour is unchanged.
 
 ## Compatibility and validation
 
-The app and installer remain universal for Intel and Apple silicon Macs (x86_64 and arm64). The new logging path should be verified at runtime on both Intel and Apple silicon systems. Confirm that startup messages, configuration changes, power-source events, and lid-close events appear in the app's log viewer.
+The app and installer remain universal for Intel and Apple silicon Macs (x86_64 and arm64). The new menu bar status should be verified on both architectures, including booting on battery with power-source protection enabled and lid-close protection armed.
 
 Other Mac models and macOS versions need testing; universal binaries do not establish hardware compatibility. Per-connector controller mapping on the M6 MacBook Pro still requires runtime diagnostic validation before relying on per-connector protection there.
 
