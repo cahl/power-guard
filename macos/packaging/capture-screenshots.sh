@@ -40,32 +40,12 @@ osascript "$OUT/capture.applescript"
 sleep 2
 /usr/sbin/screencapture -x "$OUT/settings-menu.png"
 
-cat > "$OUT/open-logs.applescript" <<'APPLESCRIPT'
-tell application "System Events"
-  tell process "Power Guard"
-    set foundButton to false
-    repeat with w in windows
-      try
-        click (first button of w whose name is "View Logs")
-        set foundButton to true
-        exit repeat
-      end try
-    end repeat
-    if not foundButton then error "Could not locate the View Logs button"
-  end tell
-end tell
-APPLESCRIPT
-
-osascript "$OUT/open-logs.applescript"
-sleep 5
-/usr/sbin/screencapture -x "$OUT/activity-logs.png"
-
 # Keep a small manifest alongside the screenshots so their origin is explicit.
 {
   echo "Power Guard macOS automated screenshots"
   echo "Generated: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
   echo "Version: $(tr -d '[:space:]' < "${ROOT}/macos/VERSION")"
-  echo "Source: installed application package built in this GitHub Actions run"
+  echo "Capture: actual installed Power Guard menu-bar settings interface"\n  echo "Source: installed application package built in this GitHub Actions run"
   echo "Environment: disposable GitHub-hosted macOS runner"
   echo "Note: screenshots show the runner's available virtualized hardware state."
 } > "$OUT/README.txt"
