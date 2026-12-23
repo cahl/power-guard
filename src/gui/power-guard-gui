@@ -220,6 +220,32 @@ def make_status_icon(state: str) -> QIcon:
         icon.addPixmap(pixmap)
     return icon
 
+
+def status_indicator_color(status: str) -> str:
+    """Return the semantic colour for a tray-menu status indicator."""
+    normalized = status.strip().casefold()
+    if normalized in {"armed", "running", "active"}:
+        return "#2eaa5b"
+    if normalized in {"partial", "partially armed"}:
+        return "#e0a526"
+    if normalized in {"disarmed", "disabled", "not active", "stopped", "failed"}:
+        return "#d64545"
+    return "#858b93"
+
+
+def make_status_indicator_icon(status: str) -> QIcon:
+    """Create a small coloured dot for a standard QAction menu row."""
+    pixmap = QPixmap(12, 12)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(status_indicator_color(status)))
+    painter.drawEllipse(2, 2, 8, 8)
+    painter.end()
+    return QIcon(pixmap)
+
+
 def run_privileged(action: str, *args: str) -> tuple[bool, str]:
     try:
         result = subprocess.run(
@@ -611,11 +637,14 @@ class PowerGuardTray:
         self.countdown_window = CountdownWindow()
         self.menu = QMenu()
         self.status_action = QAction("Checking status…", self.menu)
+        self.status_action.setIcon(make_status_indicator_icon("Unknown"))
         self.status_action.setEnabled(False)
         self.menu.addAction(self.status_action)
         self.ac_trigger_action = QAction("Power-source trigger: Checking…", self.menu)
+        self.ac_trigger_action.setIcon(make_status_indicator_icon("Unknown"))
         self.ac_trigger_action.setEnabled(False)
         self.lid_trigger_action = QAction("Lid-close trigger: Checking…", self.menu)
+        self.lid_trigger_action.setIcon(make_status_indicator_icon("Unknown"))
         self.lid_trigger_action.setEnabled(False)
         self.menu.addAction(self.ac_trigger_action)
         self.menu.addAction(self.lid_trigger_action)
@@ -736,11 +765,18 @@ class PowerGuardTray:
         self.ac_trigger_action.setText(
             f"Power-source trigger: {trigger_status['ac']}"
         )
+        self.ac_trigger_action.setIcon(
+            make_status_indicator_icon(trigger_status["ac"])
+        )
         self.lid_trigger_action.setText(
             f"Lid-close trigger: {trigger_status['lid']}"
         )
+        self.lid_trigger_action.setIcon(
+            make_status_indicator_icon(trigger_status["lid"])
+        )
 
         self.status_action.setText(f"Protection: {state}; {boot}")
+        self.status_action.setIcon(make_status_indicator_icon(icon_state))
         self.icon.setIcon(make_status_icon(icon_state))
         self.base_tooltip = (
             f"Power Guard — {protection}; {boot}; monitored source {power}; "

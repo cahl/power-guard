@@ -57,6 +57,18 @@ with patch.object(module.subprocess, "run") as logger:
     logger.assert_not_called()
 
 app = QApplication([])
+
+assert module.status_indicator_color("Armed") == "#2eaa5b"
+assert module.status_indicator_color("Running") == "#2eaa5b"
+assert module.status_indicator_color("partial") == "#e0a526"
+assert module.status_indicator_color("Disarmed") == "#d64545"
+assert module.status_indicator_color("Disabled") == "#d64545"
+assert module.status_indicator_color("Not active") == "#d64545"
+assert module.status_indicator_color("Stopped") == "#d64545"
+assert module.status_indicator_color("Unavailable") == "#858b93"
+assert module.status_indicator_color("Unknown") == "#858b93"
+for status in ("Armed", "partial", "Disabled", "Unavailable"):
+    assert not module.make_status_indicator_icon(status).isNull()
 window = module.CountdownWindow()
 window.update_remaining(87)
 assert window.remaining_label.text() == "01:27"
