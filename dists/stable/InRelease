@@ -5,7 +5,7 @@ Origin: Power Guard
 Label: Power Guard
 Suite: stable
 Codename: stable
-Date: Wed, 23 Dec 2026 18:39:54 UTC
+Date: Wed, 23 Dec 2026 18:43:57 UTC
 Architectures: amd64 arm64 armhf ppc64el riscv64 s390x
 Components: main
 Description: Power Guard packages for Ubuntu 24.04 LTS and newer
@@ -68,17 +68,17 @@ SHA256:
  02a3ac149c704a8d02b402a2adf09d38dae97da8254731b091db972a677ce391 156 main/binary-s390x/Release
 -----BEGIN PGP SIGNATURE-----
 
-iQIzBAEBCgAdFiEE2H4Kp6mKXWcZ+gv6Qq3qztlG+D8FAmssFXoACgkQQq3qztlG
-+D/f8Q/9E3M4kghc5zGKpKzPPPgi2RvTXQtAeiaStSUdMZcd2sgU0kXM7dv3Xim9
-Ot7ASYee0xhDWKs3pbpPjTdrUSwofQ3/8DzGT4k+fFa9eml/0NQh1xRuOpLbUs/d
-Ddj2QNb4Bgdhl/kIhfVkhXPz+nQX+fI12RFQjeo0XoGuqM1PLvfH++5I+6LnSJUv
-O78tZ76wnskwvar2625l0CDaC46Xh2Z1SfbKmJsjPt4X61iLc1YAcwIgyornKBFH
-PxsHp8Il8+dx8U/R0nHBhqCyt2g4C+QgWzHiv4YWbuIygoZCpBQbkQ8OUsYXMGan
-2iWjmHPwOi1c0KNYQOxMU7nAKy012DJzfG7qA0WIZDdEVSa6VomwWevOKa0BIJHC
-TH1GgPswW95fA3ZcbhTC78BfmEdQ1Ts/6cBnMJjpxbY/az1+FPvxM+XINHUaXQsT
-q+Q4bbp1ztGOmn1J5bKgpCcBki8LP21DB/8wkzMXUsABeWNQejBymglXNCsxAToR
-hJaB2kC70iKFu4/mnjyEsxzQG+X761sYNM+mQ68NbYe7oqeUB9rYEcRgYE+c1Umb
-vMS2dqHaPfLa82qIt9VS1/zywlfKcvj4Xr9/gM0ieipuCv+rufr9t/OZFqn45iAx
-S7PBWxOJAyMx4VgJg2gyxTtnDmg/w1lkdLQ/DYe4RTVd9VadY3s=
-=NuMB
+iQIzBAEBCgAdFiEE2H4Kp6mKXWcZ+gv6Qq3qztlG+D8FAmssFm0ACgkQQq3qztlG
++D+3WRAAmJdeLV/tUck3JakzL8IcYjEqblnMXwmEOH5HV2+ro1Dqmdp0Al+P3Ofn
+iCPtKAZN2l0em+CjUANxHj5LYEfO70NgfScMsHIq2zvF0bP5MJrckWU1/hCyVxA8
+/ulT8u8NgLvwTjYBkQj/2dOLpyUv6hSQpOZ1azxOgU479Rk/3RkAxzCLsvgTdoyh
+kI7z6mfuxvqf//blyS3ltwRRsvmsavQ+CrFhe/0Fxo/LqhmrKL0efKNVTA56KNi4
+UQbkmiCTOa02hmId4fxtM+PSYhosDuQD6yEOmqUo1g5qKsnThVVlgs/iaG6F9twk
+qSp/0fEWvbWFJOqAOVqo7krLjh095lClAiDXg8DuQAt7MZLelLqRoX7BCC0fdMJF
+u+HI/np1i3ia+3r++Lg8lg+KUSkaCx8BoXnRsvcAJ3qoWThwixFAO/iq4wD0VZe8
+M5S1QC1zjuBbQR9QfVNkHQUM9f4xwa09NGgW2spUiPxZchGX4AsoUv/bF8zQzp1l
+0OaXTeJ7a4rcdlKYRqXLJHJ3Kd8Jvt/6UiErZY8QeVOXIOLoBgQElVBcWYaJS1QB
+54/6iLmtW6k1NFR48SaBreourpF56JYiAXe/yd7w2AwXIOL1NOvLpDHvkqIQILlE
++DyKuQhTRgskk374ROQbq00QKmfIXv0VTn2RuDDEC1u1/1aUb4k=
+=yjTj
 -----END PGP SIGNATURE-----

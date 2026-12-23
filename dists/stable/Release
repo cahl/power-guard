@@ -2,7 +2,7 @@ Origin: Power Guard
 Label: Power Guard
 Suite: stable
 Codename: stable
-Date: Wed, 23 Dec 2026 18:39:54 UTC
+Date: Wed, 23 Dec 2026 18:43:57 UTC
 Architectures: amd64 arm64 armhf ppc64el riscv64 s390x
 Components: main
 Description: Power Guard packages for Ubuntu 24.04 LTS and newer
