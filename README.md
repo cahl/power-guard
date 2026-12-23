@@ -4,7 +4,7 @@
 
 Power Guard is a tray-first Linux application built around an independent systemd monitor. It can shut down a laptop when a selected external power input remains disconnected beyond a configurable grace period, or when the lid transitions from open to closed.
 
-Version **0.1.8** adds a four-state tray indicator that reflects both independent protections: green when power-source and lid protection are both enabled and the service is running, yellow when exactly one protection is enabled, red when protection is stopped/failed or both protections are disabled, and grey when service status is unavailable. Review the configuration and test the selected power source on your hardware before enabling protection.
+The four-state tray indicator reflects the monitor's actual runtime trigger states: green when power-source and lid protection are both armed, yellow when exactly one trigger is armed, red when neither trigger is armed, and grey when the service or runtime status is unavailable. An enabled protection is not necessarily armed; for example, power-source protection remains disarmed when the laptop boots without external power. Review the configuration and test the selected power source on your hardware before enabling protection.
 
 ## Features
 
