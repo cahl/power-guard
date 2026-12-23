@@ -30,14 +30,19 @@ assert not module.SOURCE_RE.fullmatch(
     "/sys/class/power_supply/AC/online;touch /tmp/pwned"
 )
 
-assert module.protection_icon_state("active", True, True) == "active"
-assert module.protection_icon_state("active", True, False) == "partial"
-assert module.protection_icon_state("active", False, True) == "partial"
-assert module.protection_icon_state("active", False, False) == "stopped"
-assert module.protection_icon_state("inactive", True, True) == "stopped"
-assert module.protection_icon_state("failed", True, False) == "stopped"
-assert module.protection_icon_state(None, True, True) == "unknown"
-assert module.protection_icon_state("activating", True, True) == "unknown"
+assert module.protection_icon_state("active", "ARMED", "ARMED") == "active"
+assert module.protection_icon_state("active", "DISARMED", "ARMED") == "partial"
+assert module.protection_icon_state("active", "ARMED", "DISABLED") == "partial"
+assert module.protection_icon_state("active", "DISABLED", "ARMED") == "partial"
+assert module.protection_icon_state("active", "ARMED", "UNAVAILABLE") == "partial"
+assert module.protection_icon_state("active", "DISARMED", "DISARMED") == "stopped"
+assert module.protection_icon_state("active", "DISABLED", "DISABLED") == "stopped"
+assert module.protection_icon_state("inactive", "ARMED", "ARMED") == "stopped"
+assert module.protection_icon_state("failed", "ARMED", "DISABLED") == "stopped"
+assert module.protection_icon_state(None, "ARMED", "ARMED") == "unknown"
+assert module.protection_icon_state("activating", "ARMED", "ARMED") == "unknown"
+assert module.protection_icon_state("active", None, "ARMED") == "unknown"
+assert module.protection_icon_state("active", "ARMED", "UNKNOWN") == "unknown"
 
 with patch.object(module.subprocess, "run") as logger:
     module.log_trigger_setting_changes(False, True, True, False)
