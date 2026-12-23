@@ -141,17 +141,27 @@ def systemctl(*args: str) -> str | None:
 
 def protection_icon_state(
     service_state: str | None,
-    power_source_enabled: bool,
-    lid_enabled: bool,
+    ac_trigger_state: str | None,
+    lid_trigger_state: str | None,
 ) -> str:
-    """Map service availability and the two independent protections to an icon state."""
+    """Map the monitor's actual trigger states to the tray icon colour."""
     if service_state not in {"active", "inactive", "failed"}:
         return "unknown"
-    if service_state != "active" or not (power_source_enabled or lid_enabled):
+    if service_state != "active":
         return "stopped"
-    if power_source_enabled and lid_enabled:
+
+    valid_states = {"ARMED", "DISARMED", "DISABLED", "UNAVAILABLE"}
+    if ac_trigger_state not in valid_states or lid_trigger_state not in valid_states:
+        return "unknown"
+
+    armed_count = sum(
+        state == "ARMED" for state in (ac_trigger_state, lid_trigger_state)
+    )
+    if armed_count == 2:
         return "active"
-    return "partial"
+    if armed_count == 1:
+        return "partial"
+    return "stopped"
 
 
 def make_status_icon(state: str) -> QIcon:
@@ -685,9 +695,11 @@ class PowerGuardTray:
         self.service_active = active
         enabled = enabled_state == "enabled"
 
-        power_source_enabled, lid_enabled = configured_trigger_settings()
+        runtime_values = self.read_runtime_values() if active else {}
         icon_state = protection_icon_state(
-            active_state, power_source_enabled, lid_enabled
+            active_state,
+            runtime_values.get("AC_TRIGGER"),
+            runtime_values.get("LID_TRIGGER"),
         )
         if active:
             state = "Running"
