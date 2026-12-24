@@ -1,3 +1,13 @@
+power-guard (0.1.14-1) unstable; urgency=medium
+
+  * Add compact colour indicators to the existing Linux tray-menu status rows.
+  * Show green, yellow, red, or grey dots for armed, partially armed,
+    disarmed/disabled, and unavailable protection states.
+  * Preserve the existing QAction-based tray menu and runtime-derived
+    P-shield status behaviour.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Thu, 24 Dec 2026 00:00:00 +0100
+
 power-guard (0.1.13-1) unstable; urgency=medium
 
   * Calculate the Linux tray shield colour from the monitor's actual runtime
