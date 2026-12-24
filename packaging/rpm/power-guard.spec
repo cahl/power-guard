@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.13
+Version:        0.1.14
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Thu Dec 24 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.14-1
+- Add compact colour indicators to existing Linux tray-menu status rows.
+- Show green, yellow, red, and grey dots for protection status.
+- Preserve the existing QAction-based menu and runtime-derived P-shield state.
+
 * Wed Dec 23 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.13-1
 - Calculate the tray shield colour from actual runtime trigger states.
 - Show yellow when exactly one trigger is armed, including boot without external power.
