@@ -84,6 +84,14 @@ def configured_trigger_settings() -> tuple[bool, bool]:
         lid_match.group(1) == "true" if lid_match else True,
     )
 
+def inactive_trigger_status() -> dict[str, str]:
+    """Describe configured triggers when the monitor service is stopped."""
+    power_source_enabled, lid_enabled = configured_trigger_settings()
+    return {
+        "ac": "Not active" if power_source_enabled else "Disabled",
+        "lid": "Not active" if lid_enabled else "Disabled",
+    }
+
 
 def configured_source() -> str:
     try:
@@ -758,10 +766,9 @@ class PowerGuardTray:
         except OSError:
             power = "unavailable"
 
-        trigger_status = self.read_trigger_status() if active else {
-            "ac": "Not active" if power_source_enabled else "Disabled",
-            "lid": "Not active" if lid_enabled else "Disabled",
-        }
+        trigger_status = (
+            self.read_trigger_status() if active else inactive_trigger_status()
+        )
         self.ac_trigger_action.setText(
             f"Power-source trigger: {trigger_status['ac']}"
         )

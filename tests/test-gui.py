@@ -44,6 +44,11 @@ assert module.protection_icon_state("activating", "ARMED", "ARMED") == "unknown"
 assert module.protection_icon_state("active", None, "ARMED") == "unknown"
 assert module.protection_icon_state("active", "ARMED", "UNKNOWN") == "unknown"
 
+assert module.inactive_trigger_status() == {
+    "ac": "Not active",
+    "lid": "Not active",
+}
+
 with patch.object(module.subprocess, "run") as logger:
     module.log_trigger_setting_changes(False, True, True, False)
     logged = [call.args[0][-1] for call in logger.call_args_list]
@@ -88,6 +93,33 @@ with tempfile.TemporaryDirectory() as temp_dir:
         encoding="utf-8",
     )
     assert module.configured_trigger_settings() == (False, True)
+    assert module.inactive_trigger_status() == {
+        "ac": "Disabled",
+        "lid": "Not active",
+    }
+    config.write_text(
+        "POWER_GUARD_POWER_SOURCE_ENABLED=true\n"
+        "POWER_GUARD_LID_ENABLED=false\n",
+        encoding="utf-8",
+    )
+    assert module.inactive_trigger_status() == {
+        "ac": "Not active",
+        "lid": "Disabled",
+    }
+    config.write_text(
+        "POWER_GUARD_POWER_SOURCE_ENABLED=false\n"
+        "POWER_GUARD_LID_ENABLED=false\n",
+        encoding="utf-8",
+    )
+    assert module.inactive_trigger_status() == {
+        "ac": "Disabled",
+        "lid": "Disabled",
+    }
+    config.write_text(
+        "POWER_GUARD_POWER_SOURCE_ENABLED=false\n"
+        "POWER_GUARD_LID_ENABLED=true\n",
+        encoding="utf-8",
+    )
     dialog = module.SettingsDialog(fake_tray)
     assert dialog.power_source_enabled.isChecked() is False
     assert dialog.lid_enabled.isChecked() is True
