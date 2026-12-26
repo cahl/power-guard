@@ -98,8 +98,8 @@ with tempfile.TemporaryDirectory() as temp_dir:
         "lid": "Not active",
     }
     config.write_text(
-        "POWER_GUARD_POWER_SOURCE_ENABLED=true\\n"
-        "POWER_GUARD_LID_ENABLED=false\\n",
+        "POWER_GUARD_POWER_SOURCE_ENABLED=true\n"
+        "POWER_GUARD_LID_ENABLED=false\n",
         encoding="utf-8",
     )
     assert module.inactive_trigger_status() == {
@@ -107,8 +107,8 @@ with tempfile.TemporaryDirectory() as temp_dir:
         "lid": "Disabled",
     }
     config.write_text(
-        "POWER_GUARD_POWER_SOURCE_ENABLED=false\\n"
-        "POWER_GUARD_LID_ENABLED=false\\n",
+        "POWER_GUARD_POWER_SOURCE_ENABLED=false\n"
+        "POWER_GUARD_LID_ENABLED=false\n",
         encoding="utf-8",
     )
     assert module.inactive_trigger_status() == {
