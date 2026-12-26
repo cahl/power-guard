@@ -115,6 +115,11 @@ with tempfile.TemporaryDirectory() as temp_dir:
         "ac": "Disabled",
         "lid": "Disabled",
     }
+    config.write_text(
+        "POWER_GUARD_POWER_SOURCE_ENABLED=false\\n"
+        "POWER_GUARD_LID_ENABLED=true\\n",
+        encoding="utf-8",
+    )
     dialog = module.SettingsDialog(fake_tray)
     assert dialog.power_source_enabled.isChecked() is False
     assert dialog.lid_enabled.isChecked() is True
