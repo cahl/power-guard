@@ -1,3 +1,14 @@
+power-guard (0.1.15-1) unstable; urgency=medium
+
+  * Fix the Linux tray GUI crashing when protection is disabled and the
+    monitor service is stopped.
+  * Read configured power-source and lid trigger settings when the service
+    is inactive so the tray can display the correct Not active or Disabled
+    states.
+  * Add regression tests for all configured trigger combinations.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Sat, 26 Dec 2026 15:00:00 +0100
+
 power-guard (0.1.14-1) unstable; urgency=medium
 
   * Add compact colour indicators to the existing Linux tray-menu status rows.

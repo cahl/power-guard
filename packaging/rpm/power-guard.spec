@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.14
+Version:        0.1.15
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Sat Dec 26 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.15-1
+- Fix tray GUI crash when protection is disabled and the monitor service is stopped.
+- Read configured power-source and lid settings to show accurate inactive/disabled states.
+- Add regression coverage for all configured trigger combinations.
+
 * Thu Dec 24 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.14-1
 - Add compact colour indicators to existing Linux tray-menu status rows.
 - Show green, yellow, red, and grey dots for protection status.
