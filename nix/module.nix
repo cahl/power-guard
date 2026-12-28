@@ -8,7 +8,7 @@ in
   options.services.power-guard = {
     enable = mkEnableOption ''
       Power Guard AC-disconnect and laptop-lid shutdown protection.
-      Enabling this option explicitly enables the system service at boot.
+      This installs the integration but leaves automatic startup disabled.
     '';
 
     startAtBoot = mkOption {
