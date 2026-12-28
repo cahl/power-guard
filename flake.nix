@@ -11,7 +11,12 @@
     {
       packages = forAllSystems (system:
         let
-          pkgs = import nixpkgs { inherit system; };
+          pkgs = import nixpkgs {
+            inherit system;
+            # The upstream repository has not declared a license yet. Mark
+            # Power Guard unfree and allow only this package in this flake.
+            config.allowUnfreePredicate = pkg: (pkg.pname or null) == "power-guard";
+          };
           powerGuard = pkgs.callPackage ./nix/package.nix {
             src = self;
           };
@@ -24,7 +29,7 @@
       nixosModules.default = { config, lib, pkgs, ... }:
         import ./nix/module.nix {
           inherit config lib pkgs;
-          package = self.packages.\${pkgs.system}.default;
+          package = self.packages.${pkgs.system}.default;
         };
     };
 }
