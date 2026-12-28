@@ -31,7 +31,7 @@ case "${1:-}" in
             echo "Grace period must be between 0 and 3600 seconds." >&2
             exit 2
         }
-        [[ -d $CONFIG_DIR && ! -L $CONFIG_DIR && -O $CONFIG_DIR ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
@@ -87,7 +87,7 @@ case "${1:-}" in
             echo "Lid setting must be true or false." >&2
             exit 2
         }
-        [[ -d $CONFIG_DIR && ! -L $CONFIG_DIR && -O $CONFIG_DIR ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
@@ -151,7 +151,7 @@ case "${1:-}" in
             echo "Power-supply online attribute must contain 0 or 1." >&2
             exit 1
         }
-        [[ -d $CONFIG_DIR && ! -L $CONFIG_DIR && -O $CONFIG_DIR ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }

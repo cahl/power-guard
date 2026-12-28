@@ -48,6 +48,7 @@ stdenvNoCC.mkDerivation {
       "$out/bin/power-guard"; do
       wrapProgram "$program" \
         --set POWER_GUARD_CONFIG /var/lib/power-guard/power-guard.conf \
+        --set POWER_GUARD_HELPER "$out/libexec/power-guard/systemctl-helper" \
         --prefix PATH : "$runtimePath"
     done
 
