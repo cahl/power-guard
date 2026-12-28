@@ -68,6 +68,10 @@ stdenvNoCC.mkDerivation {
     substituteInPlace polkit/org.powerguard.policy \
       --replace-fail '/usr/libexec/power-guard/systemctl-helper' "$out/libexec/power-guard/systemctl-helper"
 
+    substituteInPlace systemd/power-guard.service \
+      --replace-fail '/usr/libexec/power-guard/power-guard-monitor' "$out/libexec/power-guard/power-guard-monitor" \
+      --replace-fail 'After=multi-user.target' 'After=local-fs.target systemd-tmpfiles-setup.service'
+
     substituteInPlace packaging/power-guard.desktop \
       --replace-fail '/usr/bin/power-guard-gui' "$out/bin/power-guard-gui"
   '';
@@ -110,6 +114,8 @@ stdenvNoCC.mkDerivation {
     test -x "$out/libexec/power-guard/power-guard-monitor"
     test -x "$out/libexec/power-guard/systemctl-helper"
     test -f "$out/lib/systemd/system/power-guard.service"
+    grep -Fq "$out/libexec/power-guard/power-guard-monitor" \
+      "$out/lib/systemd/system/power-guard.service"
     test -f "$out/share/polkit-1/actions/org.powerguard.policy"
     test -f "$out/share/applications/power-guard.desktop"
 
