@@ -26,8 +26,8 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Check Nix package version matches Debian metadata
         run: |
-          source_version="$(sed -n '1s/^power-guard (\\([^)-]*\\)-.*$/\\1/p' debian/changelog)"
-          nix_version="$(sed -n 's/^  version = \"\\(.*\\)\";$/\\1/p' nix/package.nix | head -n 1)"
+          source_version="$(sed -n '1s/^power-guard (\([^)-]*\)-.*$/\1/p' debian/changelog)"
+          nix_version="$(sed -n 's/^  version = "\(.*\)";$/\1/p' nix/package.nix | head -n 1)"
           test -n "$source_version"
           test "$nix_version" = "$source_version"
       - name: Evaluate flake
