@@ -91,7 +91,7 @@ case "${1:-}" in
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(stat -c '%a' -- $CONFIG_DIR)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -105,7 +105,7 @@ case "${1:-}" in
             echo "Power Guard configuration must not be group- or world-writable." >&2
             exit 1
         }
-        tmp="$(mktemp $CONFIG_DIR/.power-guard.conf.XXXXXX)"
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
         trap 'rm -f -- "$tmp"' EXIT
         awk -v power_source="$power_source_enabled" -v lid="$lid_enabled" '
             BEGIN { power_found = 0; lid_found = 0 }
@@ -155,7 +155,7 @@ case "${1:-}" in
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(stat -c '%a' -- $CONFIG_DIR)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -170,7 +170,7 @@ case "${1:-}" in
             exit 1
         }
 
-        tmp="$(mktemp $CONFIG_DIR/.power-guard.conf.XXXXXX)"
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
         trap 'rm -f -- "$tmp"' EXIT
         awk -v path="$path" '
             BEGIN { found = 0 }
