@@ -8,7 +8,7 @@
   util-linux,
   python3,
   qt6,
-  wrapQtAppsHook,
+  makeWrapper,
   src,
 }:
 
@@ -21,7 +21,8 @@ stdenvNoCC.mkDerivation {
 
   inherit src;
 
-  nativeBuildInputs = [ wrapQtAppsHook ];
+  nativeBuildInputs = [ qt6.wrapQtAppsHook makeWrapper ];
+  dontWrapQtApps = true;
   buildInputs = [ pythonEnv qt6.qtbase ];
 
   dontBuild = true;
@@ -64,8 +65,16 @@ stdenvNoCC.mkDerivation {
       --replace-fail '/usr/bin/journalctl' '\${systemd}/bin/journalctl' \
       --replace-fail '/usr/bin/power-guard-gui' "$out/bin/power-guard-gui"
 
+    substituteInPlace polkit/org.powerguard.policy \
+      --replace-fail '/usr/libexec/power-guard/systemctl-helper' "$out/libexec/power-guard/systemctl-helper"
+
     substituteInPlace packaging/power-guard.desktop \
       --replace-fail '/usr/bin/power-guard-gui' "$out/bin/power-guard-gui"
+  '';
+
+  postFixup = ''
+    # Qt's hook skips non-ELF Python scripts, so wrap the GUI entry point explicitly.
+    wrapQtApp "$out/bin/power-guard-gui"
   '';
 
   installPhase = ''
@@ -117,7 +126,8 @@ stdenvNoCC.mkDerivation {
   meta = {
     description = "Linux AC-disconnect and laptop-lid shutdown protection";
     homepage = "https://github.com/cahl/power-guard";
-    license = lib.licenses.unfreeRedistributable;
+    # The upstream repository currently has no declared software license.
+    license = lib.licenses.unfree;
     platforms = lib.platforms.linux;
     mainProgram = "power-guard-gui";
   };
