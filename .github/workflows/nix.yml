@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: power-guard-nix-\${{ github.ref }}
+  group: power-guard-nix-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,7 +23,7 @@ jobs:
       - name: Install Nix
         uses: cachix/install-nix-action@v31
         with:
-          github_access_token: \${{ secrets.GITHUB_TOKEN }}
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Evaluate flake
         run: nix flake check --print-build-logs
       - name: Build x86_64 Linux package
