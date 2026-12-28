@@ -104,15 +104,17 @@ services.power-guard.enable = true;
 ```
 
 Then rebuild your system with `sudo nixos-rebuild switch --flake .#your-host`.
-This installs the GUI, CLI, PolicyKit integration, and systemd monitor. The
-module stores editable settings under `/var/lib/power-guard/` so GUI changes
-survive rebuilds. Enabling the module option explicitly enables protection at
-boot. See [docs/nixos.md](docs/nixos.md) for complete flake configuration and
-details.
+This installs the GUI, CLI, PolicyKit integration, and systemd monitor without
+starting protection automatically. Review the settings, then use
+`sudo systemctl start power-guard.service` when ready. To opt in to automatic
+startup after reviewing the configuration, also set
+`services.power-guard.startAtBoot = true;`. Editable settings live under
+`/var/lib/power-guard/` and survive rebuilds. See [docs/nixos.md](docs/nixos.md)
+for complete flake configuration and details.
 
 The exact asset filename is shown on the release page. Verify downloaded assets against the accompanying `SHA256SUMS` file before installing.
 
-Package installation deliberately does **not** enable or start protection. This prevents a package install from unexpectedly changing shutdown behaviour. Review the selected power source and grace period in Settings, then explicitly start protection and enable it at boot if desired.
+Installing a package alone deliberately does **not** enable or start protection. This prevents installation from unexpectedly changing shutdown behaviour. Review the selected power source and grace period in Settings, then explicitly start protection and enable it at boot if desired.
 
 ## First launch and tray behaviour
 
