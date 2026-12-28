@@ -1,4 +1,4 @@
-{ config, lib, pkgs, package }:
+{ config, lib, pkgs, package, ... }:
 
 let
   inherit (lib) mkEnableOption mkIf mkOption types;
@@ -14,7 +14,6 @@ in
     package = mkOption {
       type = types.package;
       default = package;
-      defaultText = lib.literalExpression "the Power Guard package exported by the flake";
       description = "The Power Guard package to install and run.";
     };
   };
