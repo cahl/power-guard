@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.15
+Version:        0.1.16
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.16-1
+- Add a Nix flake package for x86_64 and ARM64 Linux.
+- Add a NixOS module with persistent configuration and explicit opt-in boot startup.
+- Validate Nix package evaluation, module defaults, and package builds in CI.
+
 * Sat Dec 26 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.15-1
 - Fix tray GUI crash when protection is disabled and the monitor service is stopped.
 - Read configured power-source and lid settings to show accurate inactive/disabled states.
