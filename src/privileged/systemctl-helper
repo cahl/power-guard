@@ -3,19 +3,20 @@
 set -euo pipefail
 
 SERVICE="power-guard.service"
-CONFIG="/etc/power-guard/power-guard.conf"
+CONFIG="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
+CONFIG_DIR="${CONFIG%/*}"
 
 [[ $EUID -eq 0 ]] || { echo "This helper must be run through PolicyKit." >&2; exit 1; }
 
 case "${1:-}" in
-    enable)  exec /usr/bin/systemctl enable "$SERVICE" ;;
+    enable)  exec systemctl enable "$SERVICE" ;;
     disable)
-        /usr/bin/systemctl disable "$SERVICE"
-        exec /usr/bin/systemctl stop "$SERVICE"
+        systemctl disable "$SERVICE"
+        exec systemctl stop "$SERVICE"
         ;;
-    start)   exec /usr/bin/systemctl start "$SERVICE" ;;
-    stop)    exec /usr/bin/systemctl stop "$SERVICE" ;;
-    restart) exec /usr/bin/systemctl restart "$SERVICE" ;;
+    start)   exec systemctl start "$SERVICE" ;;
+    stop)    exec systemctl stop "$SERVICE" ;;
+    restart) exec systemctl restart "$SERVICE" ;;
     set-grace-period)
         [[ $# -eq 2 && "$2" =~ ^[0-9]+$ ]] || {
             echo "Expected grace period in whole seconds (0-3600)." >&2
@@ -30,11 +31,11 @@ case "${1:-}" in
             echo "Grace period must be between 0 and 3600 seconds." >&2
             exit 2
         }
-        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -43,14 +44,14 @@ case "${1:-}" in
             echo "Power Guard configuration is missing or not a root-owned regular file." >&2
             exit 1
         }
-        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        config_mode="$(stat -c '%a' -- "$CONFIG")"
         (( (8#$config_mode & 022) == 0 )) || {
             echo "Power Guard configuration must not be group- or world-writable." >&2
             exit 1
         }
-        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
-        trap '/usr/bin/rm -f -- "$tmp"' EXIT
-        /usr/bin/awk -v period="$period" '
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
+        trap 'rm -f -- "$tmp"' EXIT
+        awk -v period="$period" '
             BEGIN { found = 0 }
             /^POWER_GUARD_AC_GRACE_PERIOD=/ {
                 print "POWER_GUARD_AC_GRACE_PERIOD=" period
@@ -63,12 +64,12 @@ case "${1:-}" in
                     print "POWER_GUARD_AC_GRACE_PERIOD=" period
             }
         ' "$CONFIG" > "$tmp"
-        /usr/bin/chown root:root "$tmp"
-        /usr/bin/chmod 0644 "$tmp"
-        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        chown root:root "$tmp"
+        chmod 0644 "$tmp"
+        mv -f -- "$tmp" "$CONFIG"
         trap - EXIT
-        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
-            exec /usr/bin/systemctl restart "$SERVICE"
+        if systemctl is-active --quiet "$SERVICE"; then
+            exec systemctl restart "$SERVICE"
         fi
         ;;
     set-trigger-settings)
@@ -86,11 +87,11 @@ case "${1:-}" in
             echo "Lid setting must be true or false." >&2
             exit 2
         }
-        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -99,14 +100,14 @@ case "${1:-}" in
             echo "Power Guard configuration is missing or not a root-owned regular file." >&2
             exit 1
         }
-        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        config_mode="$(stat -c '%a' -- "$CONFIG")"
         (( (8#$config_mode & 022) == 0 )) || {
             echo "Power Guard configuration must not be group- or world-writable." >&2
             exit 1
         }
-        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
-        trap '/usr/bin/rm -f -- "$tmp"' EXIT
-        /usr/bin/awk -v power_source="$power_source_enabled" -v lid="$lid_enabled" '
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
+        trap 'rm -f -- "$tmp"' EXIT
+        awk -v power_source="$power_source_enabled" -v lid="$lid_enabled" '
             BEGIN { power_found = 0; lid_found = 0 }
             /^POWER_GUARD_POWER_SOURCE_ENABLED=/ {
                 print "POWER_GUARD_POWER_SOURCE_ENABLED=" power_source
@@ -126,12 +127,12 @@ case "${1:-}" in
                     print "POWER_GUARD_LID_ENABLED=" lid
             }
         ' "$CONFIG" > "$tmp"
-        /usr/bin/chown root:root "$tmp"
-        /usr/bin/chmod 0644 "$tmp"
-        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        chown root:root "$tmp"
+        chmod 0644 "$tmp"
+        mv -f -- "$tmp" "$CONFIG"
         trap - EXIT
-        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
-            exec /usr/bin/systemctl restart "$SERVICE"
+        if systemctl is-active --quiet "$SERVICE"; then
+            exec systemctl restart "$SERVICE"
         fi
         ;;
     set-power-source)
@@ -150,11 +151,11 @@ case "${1:-}" in
             echo "Power-supply online attribute must contain 0 or 1." >&2
             exit 1
         }
-        [[ -d /etc/power-guard && ! -L /etc/power-guard && -O /etc/power-guard ]] || {
+        [[ -d "$CONFIG_DIR" && ! -L "$CONFIG_DIR" && -O "$CONFIG_DIR" ]] || {
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(/usr/bin/stat -c '%a' -- /etc/power-guard)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -163,15 +164,15 @@ case "${1:-}" in
             echo "Power Guard configuration is missing or not a root-owned regular file." >&2
             exit 1
         }
-        config_mode="$(/usr/bin/stat -c '%a' -- "$CONFIG")"
+        config_mode="$(stat -c '%a' -- "$CONFIG")"
         (( (8#$config_mode & 022) == 0 )) || {
             echo "Power Guard configuration must not be group- or world-writable." >&2
             exit 1
         }
 
-        tmp="$(/usr/bin/mktemp /etc/power-guard/.power-guard.conf.XXXXXX)"
-        trap '/usr/bin/rm -f -- "$tmp"' EXIT
-        /usr/bin/awk -v path="$path" '
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
+        trap 'rm -f -- "$tmp"' EXIT
+        awk -v path="$path" '
             BEGIN { found = 0 }
             /^POWER_GUARD_POWER_STATUS_FILE=/ {
                 print "POWER_GUARD_POWER_STATUS_FILE=\"" path "\""
@@ -184,15 +185,15 @@ case "${1:-}" in
                     print "POWER_GUARD_POWER_STATUS_FILE=\"" path "\""
             }
         ' "$CONFIG" > "$tmp"
-        /usr/bin/chown root:root "$tmp"
-        /usr/bin/chmod 0644 "$tmp"
-        /usr/bin/mv -f -- "$tmp" "$CONFIG"
+        chown root:root "$tmp"
+        chmod 0644 "$tmp"
+        mv -f -- "$tmp" "$CONFIG"
         trap - EXIT
 
         # A running monitor must reload the selected source. Do not start a
         # service that the user has deliberately left stopped.
-        if /usr/bin/systemctl is-active --quiet "$SERVICE"; then
-            exec /usr/bin/systemctl restart "$SERVICE"
+        if systemctl is-active --quiet "$SERVICE"; then
+            exec systemctl restart "$SERVICE"
         fi
         ;;
     *)
