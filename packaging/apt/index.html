@@ -7,7 +7,7 @@
   <meta name="google-site-verification" content="y_MOpywt4XtLYIYQaJzY3rm1kqs-2qT2uk99LA1-q0A">
   <link rel="icon" type="image/svg+xml" href="power-guard.svg">
   <link rel="canonical" href="https://power-guard.eth0.cloud/">
-  <meta name="description" content="Power Guard is open-source Linux laptop protection software that automatically shuts down your computer when its monitored power source disconnects or its lid closes. Includes a system tray GUI and packages for Ubuntu, Debian, Fedora and Arch Linux.">
+  <meta name="description" content="Power Guard is open-source Linux laptop protection software that automatically shuts down your computer when its monitored power source disconnects or its lid closes. Includes a system tray GUI and installation options for Ubuntu, Debian, Fedora, Arch Linux and NixOS.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Power Guard">
   <meta property="og:title" content="Power Guard – Linux Laptop Power Protection">
@@ -127,7 +127,7 @@
     .terminal-top { padding: 11px 15px; color: var(--muted); font-size: .78rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; }
     pre { margin: 0; padding: 18px; overflow-x: auto; color: #d7e5f7; font-size: .82rem; line-height: 1.65; white-space: pre; }
     .note { padding: 15px 17px; border-left: 3px solid var(--green); background: rgba(92,224,160,.07); border-radius: 0 8px 8px 0; color: var(--muted); font-size: .9rem; margin-top: 18px; }
-    .platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .platforms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
     .platform { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
     .platform p { color: var(--muted); font-size: .9rem; margin: 6px 0 0; }
     .platform code { display: inline-block; margin-top: 12px; font-size: .8rem; }
@@ -138,7 +138,7 @@
     .screenshot-link:hover { background: #1c2b40; }
     .screenshot-card img { display: block; width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; flex: 0 1 auto; }
     .screenshot-card figcaption { min-height: 112px; }
-    @media (max-width: 900px) { .screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 900px) { .platforms { grid-template-columns: repeat(2, minmax(0, 1fr)); } .screenshot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (max-width: 520px) { .screenshot-grid { grid-template-columns: 1fr; } .screenshot-link { height: 300px; } }
     .screenshot-card figcaption { padding: 16px 18px 18px; color: var(--muted); font-size: .92rem; }
     .screenshot-card figcaption strong { display: block; color: var(--text); margin-bottom: 4px; }
@@ -252,7 +252,7 @@
         <div class="section-head">
           <div class="eyebrow">Get started</div>
           <h2>Install Power Guard.</h2>
-          <p>The recommended installation route for Ubuntu is the signed APT repository. Packages for other distributions are available from GitHub Releases.</p>
+          <p>The recommended installation route for Ubuntu is the signed APT repository. Fedora and Arch packages are available from GitHub Releases, and NixOS has a dedicated flake and module.</p>
         </div>
         <div class="install">
           <div>
@@ -282,6 +282,7 @@ sudo apt install power-guard</code></pre>
           <article class="platform"><h3>Ubuntu / Debian</h3><p>Use the signed APT repository on supported Ubuntu releases, or download the Debian package directly.</p><code>sudo apt install ./power-guard_*.deb</code></article>
           <article class="platform"><h3>Fedora</h3><p>Download the noarch RPM package from the latest GitHub Release.</p><code>sudo dnf install ./power-guard-*.noarch.rpm</code></article>
           <article class="platform"><h3>Arch Linux</h3><p>Download the package archive from the latest GitHub Release.</p><code>sudo pacman -U ./power-guard-*.pkg.tar.zst</code></article>
+          <article class="platform"><h3>NixOS</h3><p>Use the Nix flake and NixOS module for declarative installation and persistent configuration.</p><code>services.power-guard.enable = true;</code><p><a href="https://github.com/cahl/power-guard/blob/main/docs/nixos.md">NixOS installation guide ↗</a></p></article>
         </div>
         <div class="note"><strong>First-install safety:</strong> Installing the package does not automatically start or enable protection. You decide when to activate it.</div>
       </div>
