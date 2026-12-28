@@ -31,38 +31,38 @@ stdenvNoCC.mkDerivation {
     # Resolve conventional Linux filesystem paths explicitly for the Nix store.
     substituteInPlace src/monitor/power-guard-monitor \
       --replace-fail '/etc/power-guard/power-guard.conf' '/var/lib/power-guard/power-guard.conf' \
-      --replace-fail '/usr/bin/logger' '\${util-linux}/bin/logger' \
-      --replace-fail '/usr/bin/chmod' '\${coreutils}/bin/chmod' \
-      --replace-fail '/usr/bin/mv' '\${coreutils}/bin/mv' \
-      --replace-fail '/usr/bin/stat' '\${coreutils}/bin/stat' \
-      --replace-fail '/usr/bin/systemd-inhibit' '\${systemd}/bin/systemd-inhibit' \
-      --replace-fail '/usr/bin/env' '\${coreutils}/bin/env' \
-      --replace-fail '/usr/bin/systemctl' '\${systemd}/bin/systemctl'
+      --replace-fail '/usr/bin/logger' '${util-linux}/bin/logger' \
+      --replace-fail '/usr/bin/chmod' '${coreutils}/bin/chmod' \
+      --replace-fail '/usr/bin/mv' '${coreutils}/bin/mv' \
+      --replace-fail '/usr/bin/stat' '${coreutils}/bin/stat' \
+      --replace-fail '/usr/bin/systemd-inhibit' '${systemd}/bin/systemd-inhibit' \
+      --replace-fail '/usr/bin/env' '${coreutils}/bin/env' \
+      --replace-fail '/usr/bin/systemctl' '${systemd}/bin/systemctl'
 
     substituteInPlace src/privileged/systemctl-helper \
       --replace-fail '/etc/power-guard' '/var/lib/power-guard' \
-      --replace-fail '/usr/bin/systemctl' '\${systemd}/bin/systemctl' \
-      --replace-fail '/usr/bin/stat' '\${coreutils}/bin/stat' \
-      --replace-fail '/usr/bin/mktemp' '\${coreutils}/bin/mktemp' \
-      --replace-fail '/usr/bin/rm' '\${coreutils}/bin/rm' \
-      --replace-fail '/usr/bin/awk' '\${gawk}/bin/awk' \
-      --replace-fail '/usr/bin/chown' '\${coreutils}/bin/chown' \
-      --replace-fail '/usr/bin/chmod' '\${coreutils}/bin/chmod' \
-      --replace-fail '/usr/bin/mv' '\${coreutils}/bin/mv'
+      --replace-fail '/usr/bin/systemctl' '${systemd}/bin/systemctl' \
+      --replace-fail '/usr/bin/stat' '${coreutils}/bin/stat' \
+      --replace-fail '/usr/bin/mktemp' '${coreutils}/bin/mktemp' \
+      --replace-fail '/usr/bin/rm' '${coreutils}/bin/rm' \
+      --replace-fail '/usr/bin/awk' '${gawk}/bin/awk' \
+      --replace-fail '/usr/bin/chown' '${coreutils}/bin/chown' \
+      --replace-fail '/usr/bin/chmod' '${coreutils}/bin/chmod' \
+      --replace-fail '/usr/bin/mv' '${coreutils}/bin/mv'
 
     substituteInPlace src/cli/power-guard \
       --replace-fail '/usr/libexec/power-guard/systemctl-helper' "$out/libexec/power-guard/systemctl-helper" \
       --replace-fail '/etc/power-guard/power-guard.conf' '/var/lib/power-guard/power-guard.conf' \
-      --replace-fail '/usr/bin/sed' '\${gnused}/bin/sed' \
-      --replace-fail '/usr/bin/head' '\${coreutils}/bin/head'
+      --replace-fail '/usr/bin/sed' '${gnused}/bin/sed' \
+      --replace-fail '/usr/bin/head' '${coreutils}/bin/head'
 
     substituteInPlace src/gui/power-guard-gui \
-      --replace-fail '#!/usr/bin/python3' '#!\${pythonEnv}/bin/python3' \
+      --replace-fail '#!/usr/bin/python3' '#!${pythonEnv}/bin/python3' \
       --replace-fail '/etc/power-guard/power-guard.conf' '/var/lib/power-guard/power-guard.conf' \
       --replace-fail '/usr/libexec/power-guard/systemctl-helper' "$out/libexec/power-guard/systemctl-helper" \
-      --replace-fail '/usr/bin/logger' '\${util-linux}/bin/logger' \
-      --replace-fail '/usr/bin/systemctl' '\${systemd}/bin/systemctl' \
-      --replace-fail '/usr/bin/journalctl' '\${systemd}/bin/journalctl' \
+      --replace-fail '/usr/bin/logger' '${util-linux}/bin/logger' \
+      --replace-fail '/usr/bin/systemctl' '${systemd}/bin/systemctl' \
+      --replace-fail '/usr/bin/journalctl' '${systemd}/bin/journalctl' \
       --replace-fail '/usr/bin/power-guard-gui' "$out/bin/power-guard-gui"
 
     substituteInPlace polkit/org.powerguard.policy \
