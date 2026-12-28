@@ -97,7 +97,7 @@ sudo pacman -U ./power-guard-*.pkg.tar.zst
 
 Power Guard provides a Nix flake package and a NixOS module. Add
 `power-guard.url = "github:cahl/power-guard";` to your system flake inputs,
-import `power-guard.nixosModules.default`, and explicitly enable the service:
+import `power-guard.nixosModules.default`, and enable the integration:
 
 ```nix
 services.power-guard.enable = true;
@@ -185,7 +185,8 @@ power-guard/
 │   ├── validate.yml
 │   ├── packages.yml
 │   ├── release.yml
-│   └── deploy-pages.yml
+│   ├── deploy-pages.yml
+│   └── nix.yml
 ├── config/
 │   └── power-guard.conf
 ├── debian/
@@ -198,7 +199,8 @@ power-guard/
 ├── docs/
 │   ├── architecture.md
 │   ├── apt-repository.md
-│   └── legacy-install-guide.md
+│   ├── legacy-install-guide.md
+│   └── nixos.md
 ├── flake.nix
 ├── nix/
 │   ├── module.nix
