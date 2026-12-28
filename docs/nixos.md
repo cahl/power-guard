@@ -40,10 +40,10 @@ sudo nixos-rebuild switch --flake .#my-host
 
 The module installs Power Guard into the system profile, registers its
 PolicyKit action, creates its persistent configuration on first activation,
-and enables the system service at boot. Enabling
-services.power-guard.enable is an explicit choice to enable protection;
-merely adding the flake input or building the package does not start the
-monitor.
+and defines the system service. Enabling services.power-guard.enable installs
+the integration but does not start protection automatically. This preserves
+the project's safety rule that installing Power Guard must not silently enable
+shutdown behaviour.
 
 ## First launch
 
@@ -54,7 +54,8 @@ power-guard-gui
 ~~~
 
 Review the selected power-supply interface and grace period before starting
-protection. The CLI is also available:
+protection. Start it manually when ready with sudo systemctl start
+power-guard.service, or use the GUI. The CLI is also available:
 
 ~~~bash
 power-guard status
@@ -77,12 +78,18 @@ go through the fixed-action helper and PolicyKit.
 The service runs as root, independently of the desktop session. Quitting the
 tray application does not stop monitoring.
 
-Because the module is declarative, setting
-services.power-guard.enable = true means NixOS will keep the service enabled
-at boot. If you disable startup from the GUI or CLI, a later
-nixos-rebuild switch will restore the declaratively configured enabled
-state. To stop using the module-managed service, set the option to false
-and rebuild.
+To start protection automatically at boot, explicitly add this option
+after reviewing the configuration:
+
+~~~nix
+services.power-guard.startAtBoot = true;
+~~~
+
+Its default is false. This separate opt-in avoids enabling shutdown protection
+merely because the package was installed. When managing startup declaratively,
+use this option as the source of truth; a later nixos-rebuild switch may
+reconcile manual startup changes made through the GUI or CLI. To remove the
+integration, set services.power-guard.enable = false and rebuild.
 
 ## Package without the NixOS module
 
