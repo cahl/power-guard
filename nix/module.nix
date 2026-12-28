@@ -14,7 +14,7 @@ in
     package = mkOption {
       type = types.package;
       default = package;
-      defaultText = lib.literalExpression "power-guard.packages.\${pkgs.system}.default";
+      defaultText = lib.literalExpression "the Power Guard package exported by the flake";
       description = "The Power Guard package to install and run.";
     };
   };
@@ -28,18 +28,18 @@ in
     # This preserves settings changed by the GUI across rebuilds/upgrades.
     systemd.tmpfiles.rules = [
       "d /var/lib/power-guard 0755 root root -"
-      "C /var/lib/power-guard/power-guard.conf 0644 root root - \${cfg.package}/share/power-guard/power-guard.conf"
+      "C /var/lib/power-guard/power-guard.conf 0644 root root - ${cfg.package}/share/power-guard/power-guard.conf"
     ];
 
     systemd.services.power-guard = {
       description = "Power Guard AC and laptop lid protection";
       wantedBy = [ "multi-user.target" ];
-      after = [ "local-fs.target" ];
+      after = [ "local-fs.target" "systemd-tmpfiles-setup.service" ];
       environment.POWER_GUARD_CONFIG = "/var/lib/power-guard/power-guard.conf";
 
       serviceConfig = {
         Type = "simple";
-        ExecStart = "\${cfg.package}/libexec/power-guard/power-guard-monitor";
+        ExecStart = "${cfg.package}/libexec/power-guard/power-guard-monitor";
         Restart = "on-failure";
         RestartSec = "2s";
         RuntimeDirectory = "power-guard";
