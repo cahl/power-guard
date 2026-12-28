@@ -282,7 +282,7 @@ sudo apt install power-guard</code></pre>
           <article class="platform"><h3>Ubuntu / Debian</h3><p>Use the signed APT repository on supported Ubuntu releases, or download the Debian package directly.</p><code>sudo apt install ./power-guard_*.deb</code></article>
           <article class="platform"><h3>Fedora</h3><p>Download the noarch RPM package from the latest GitHub Release.</p><code>sudo dnf install ./power-guard-*.noarch.rpm</code></article>
           <article class="platform"><h3>Arch Linux</h3><p>Download the package archive from the latest GitHub Release.</p><code>sudo pacman -U ./power-guard-*.pkg.tar.zst</code></article>
-          <article class="platform"><h3>NixOS</h3><p>Use the Nix flake and NixOS module for declarative installation and persistent configuration.</p><code>services.power-guard.enable = true;</code><p><a href="https://github.com/cahl/power-guard/blob/main/docs/nixos.md">NixOS installation guide ↗</a></p></article>
+          <article class="platform"><h3>NixOS</h3><p>Use the Nix flake and NixOS module for declarative installation and persistent configuration.</p><code>services.power-guard.enable = true;</code><p>Automatic startup is deliberately disabled by default. To enable protection at boot, also add:</p><code>services.power-guard.startAtBoot = true;</code><p><a href="https://github.com/cahl/power-guard/blob/main/docs/nixos.md">NixOS installation guide ↗</a></p></article>
         </div>
         <div class="note"><strong>First-install safety:</strong> Installing the package does not automatically start or enable protection. You decide when to activate it.</div>
       </div>
