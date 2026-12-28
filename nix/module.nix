@@ -11,6 +11,12 @@ in
       Enabling this option explicitly enables the system service at boot.
     '';
 
+    startAtBoot = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Whether Power Guard protection should start automatically at boot. Review the selected power source and settings before enabling this option.";
+    };
+
     package = mkOption {
       type = types.package;
       default = package;
@@ -32,8 +38,9 @@ in
 
     systemd.services.power-guard = {
       description = "Power Guard AC and laptop lid protection";
-      wantedBy = [ "multi-user.target" ];
+      wantedBy = lib.optionals cfg.startAtBoot [ "multi-user.target" ];
       after = [ "local-fs.target" "systemd-tmpfiles-setup.service" ];
+      path = with pkgs; [ coreutils gawk gnugrep systemd util-linux ];
       environment.POWER_GUARD_CONFIG = "/var/lib/power-guard/power-guard.conf";
 
       serviceConfig = {
