@@ -54,7 +54,7 @@ set -u
 CONFIG_FILE="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
 
 log() {
-    /usr/bin/logger -t "${POWER_GUARD_LOG_TAG:-power-guard}" -- "$1"
+    logger -t "${POWER_GUARD_LOG_TAG:-power-guard}" -- "$1"
 }
 
 STATUS_DIR="/run/power-guard"
@@ -89,8 +89,8 @@ publish_status() {
         printf 'LID_TRIGGER=%s\n' "$lid_state"
         printf 'AC_COUNTDOWN_REMAINING=%s\n' "$countdown_remaining"
     } > "$tmp"
-    /usr/bin/chmod 0644 "$tmp"
-    /usr/bin/mv -f -- "$tmp" "$STATUS_FILE"
+    chmod 0644 "$tmp"
+    mv -f -- "$tmp" "$STATUS_FILE"
 }
 
 fatal() {
@@ -106,14 +106,14 @@ fatal() {
 config_dir="${CONFIG_FILE%/*}"
 [[ -d "$config_dir" && ! -L "$config_dir" ]] ||
     fatal "Configuration directory is missing or not a real directory."
-dir_meta=$(/usr/bin/stat -c '%u %a' -- "$config_dir") ||
+dir_meta=$(stat -c '%u %a' -- "$config_dir") ||
     fatal "Unable to inspect configuration directory permissions."
 read -r dir_uid dir_mode <<< "$dir_meta"
 [[ "$dir_uid" == "0" ]] ||
     fatal "Configuration directory must be owned by root."
 (( (8#$dir_mode & 022) == 0 )) ||
     fatal "Configuration directory must not be group- or world-writable."
-config_meta=$(/usr/bin/stat -c '%u %a' -- "$CONFIG_FILE") ||
+config_meta=$(stat -c '%u %a' -- "$CONFIG_FILE") ||
     fatal "Unable to inspect configuration ownership and permissions."
 read -r config_uid config_mode <<< "$config_meta"
 [[ "$config_uid" == "0" ]] ||
@@ -202,7 +202,7 @@ ac_shutdown_deadline=""
 # this machine exposes an ACPI lid-state interface. Re-exec through
 # systemd-inhibit so its lifetime exactly follows this monitor process.
 if [[ "$lid_available" -eq 1 && "${POWER_GUARD_INHIBITOR_ACTIVE:-0}" != 1 ]]; then
-    exec /usr/bin/systemd-inhibit --what=handle-lid-switch --who=Power-Guard --why=Power-Guard-lid-shutdown-monitor --mode=block /usr/bin/env POWER_GUARD_INHIBITOR_ACTIVE=1 "$0"
+    exec systemd-inhibit --what=handle-lid-switch --who=Power-Guard --why=Power-Guard-lid-shutdown-monitor --mode=block env POWER_GUARD_INHIBITOR_ACTIVE=1 "$0"
 fi
 
 log "Power Guard monitor started."
@@ -229,7 +229,7 @@ while true; do
         if lid_closed; then
             if [[ $lid_armed -eq 1 ]]; then
                 log "Lid changed from open to closed; initiating shutdown."
-                exec /usr/bin/systemctl poweroff
+                exec systemctl poweroff
             fi
         elif [[ $lid_armed -eq 0 ]]; then
             lid_armed=1
@@ -259,7 +259,7 @@ while true; do
             fi
             if (( SECONDS >= ac_shutdown_deadline )); then
                 log "Power remained disconnected after grace period; shutting down."
-                exec /usr/bin/systemctl poweroff
+                exec systemctl poweroff
             fi
         fi
       fi

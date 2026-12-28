@@ -2,7 +2,7 @@
 # Unprivileged Power Guard client. Privileged actions use a fixed helper.
 
 set -u
-HELPER="/usr/libexec/power-guard/systemctl-helper"
+HELPER="${POWER_GUARD_HELPER:-/usr/libexec/power-guard/systemctl-helper}"
 SERVICE="power-guard.service"
 
 usage() {
@@ -28,11 +28,11 @@ case "$action" in
     status) systemctl --no-pager --full status "$SERVICE" ;;
     logs) exec journalctl -f -t power-guard ;;
     doctor)
-        config="/etc/power-guard/power-guard.conf"
+        config="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
         [[ -r "$config" ]] || { echo "Missing config: $config" >&2; exit 1; }
         # Parse the single setting as data; never source the root-owned config
         # from an unprivileged CLI process.
-        path="$(/usr/bin/sed -n 's/^POWER_GUARD_POWER_STATUS_FILE="\([^"]*\)"$/\1/p' "$config" | /usr/bin/head -n 1)"
+        path="$(sed -n 's/^POWER_GUARD_POWER_STATUS_FILE="\([^"]*\)"$/\1/p' "$config" | head -n 1)"
         [[ -r "$path" ]] || { echo "Power interface missing or unreadable: $path" >&2; exit 1; }
         printf 'Power interface: %s\nOnline value: ' "$path"
         cat "$path"
