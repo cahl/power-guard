@@ -288,7 +288,7 @@ def desktop_entry() -> str:
         "Type=Application\n"
         "Name=Power Guard\n"
         "Comment=AC and laptop lid shutdown protection\n"
-        "Exec=/usr/bin/power-guard-gui\n"
+        f"Exec={os.environ.get('POWER_GUARD_GUI_EXECUTABLE', '/usr/bin/power-guard-gui')}\n"
         "Icon=battery\n"
         "Terminal=false\n"
         "Categories=System;Utility;\n"

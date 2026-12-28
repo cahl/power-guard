@@ -3,7 +3,7 @@
 set -euo pipefail
 
 SERVICE="power-guard.service"
-CONFIG="${POWER_GUARD_CONFIG:-$CONFIG_DIR/power-guard.conf}"
+CONFIG="${POWER_GUARD_CONFIG:-/etc/power-guard/power-guard.conf}"
 CONFIG_DIR="${CONFIG%/*}"
 
 [[ $EUID -eq 0 ]] || { echo "This helper must be run through PolicyKit." >&2; exit 1; }
@@ -35,7 +35,7 @@ case "${1:-}" in
             echo "Power Guard configuration directory is missing or not a root-owned directory." >&2
             exit 1
         }
-        dir_mode="$(stat -c '%a' -- $CONFIG_DIR)"
+        dir_mode="$(stat -c '%a' -- "$CONFIG_DIR")"
         (( (8#$dir_mode & 022) == 0 )) || {
             echo "Power Guard configuration directory must not be group- or world-writable." >&2
             exit 1
@@ -49,7 +49,7 @@ case "${1:-}" in
             echo "Power Guard configuration must not be group- or world-writable." >&2
             exit 1
         }
-        tmp="$(mktemp $CONFIG_DIR/.power-guard.conf.XXXXXX)"
+        tmp="$(mktemp "$CONFIG_DIR"/.power-guard.conf.XXXXXX)"
         trap 'rm -f -- "$tmp"' EXIT
         awk -v period="$period" '
             BEGIN { found = 0 }

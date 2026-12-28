@@ -51,13 +51,13 @@ stdenvNoCC.mkDerivation {
         --prefix PATH : "$runtimePath"
     done
 
+    # Qt's hook skips non-ELF Python scripts, so wrap the GUI entry point explicitly.
+    wrapQtApp "$out/bin/power-guard-gui"
     wrapProgram "$out/bin/power-guard-gui" \
       --set POWER_GUARD_CONFIG /var/lib/power-guard/power-guard.conf \
       --set POWER_GUARD_HELPER "$out/libexec/power-guard/systemctl-helper" \
+      --set POWER_GUARD_GUI_EXECUTABLE "$out/bin/power-guard-gui" \
       --prefix PATH : "$runtimePath"
-
-    # Qt's hook skips non-ELF Python scripts, so wrap the GUI entry point explicitly.
-    wrapQtApp "$out/bin/power-guard-gui"
   '';
 
   installPhase = ''
