@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.16
+Version:        0.1.17
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,11 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.17-1
+- Make application runtime paths configurable for NixOS.
+- Use Nix wrappers for persistent configuration, helper, GUI, and runtime command paths.
+- Retain conventional Linux paths as the default outside Nix.
+
 * Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.16-1
 - Add a Nix flake package for x86_64 and ARM64 Linux.
 - Add a NixOS module with persistent configuration and explicit opt-in boot startup.
