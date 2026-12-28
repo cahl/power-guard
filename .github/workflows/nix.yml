@@ -26,5 +26,20 @@ jobs:
           github_access_token: ${{ secrets.GITHUB_TOKEN }}
       - name: Evaluate flake
         run: nix flake check --print-build-logs
+      - name: Evaluate NixOS module
+        run: |
+          nix eval --impure --raw --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              system = "x86_64-linux";
+              evaluated = flake.inputs.nixpkgs.lib.nixosSystem {
+                inherit system;
+                modules = [
+                  flake.nixosModules.default
+                  ({ ... }: { services.power-guard.enable = true; })
+                ];
+              };
+            in evaluated.config.systemd.services.power-guard.serviceConfig.ExecStart
+          '
       - name: Build x86_64 Linux package
         run: nix build .#packages.x86_64-linux.default --print-build-logs
