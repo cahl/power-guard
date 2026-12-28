@@ -1,0 +1,61 @@
+name: Validate Nix package
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: power-guard-nix-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Check Nix package version matches Debian metadata
+        run: |
+          source_version="$(sed -n '1s/^power-guard (\([^)-]*\)-.*$/\1/p' debian/changelog)"
+          nix_version="$(sed -n 's/^  version = "\(.*\)";$/\1/p' nix/package.nix | head -n 1)"
+          test -n "$source_version"
+          test "$nix_version" = "$source_version"
+      - name: Evaluate flake
+        run: nix flake check --print-build-logs
+      - name: Evaluate NixOS module and startup defaults
+        run: |
+          nix eval --impure --json --expr '
+            let
+              flake = builtins.getFlake (toString ./.);
+              system = "x86_64-linux";
+              mkSystem = extra: flake.inputs.nixpkgs.lib.nixosSystem {
+                inherit system;
+                modules = [
+                  flake.nixosModules.default
+                  ({ ... }: {
+                    services.power-guard.enable = true;
+                    services.power-guard.startAtBoot = extra;
+                  })
+                ];
+              };
+              installed = mkSystem false;
+              autostart = mkSystem true;
+            in {
+              defaultWantedBy = installed.config.systemd.services.power-guard.wantedBy;
+              explicitWantedBy = autostart.config.systemd.services.power-guard.wantedBy;
+              execStart = installed.config.systemd.services.power-guard.serviceConfig.ExecStart;
+            }
+          ' > nixos-module.json
+          jq -e '.defaultWantedBy == [] and .explicitWantedBy == ["multi-user.target"] and (.execStart | contains("/libexec/power-guard/power-guard-monitor"))' nixos-module.json
+      - name: Build x86_64 Linux package
+        run: nix build .#packages.x86_64-linux.default --print-build-logs

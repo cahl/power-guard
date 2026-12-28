@@ -93,9 +93,28 @@ sudo dnf install ./power-guard-*.noarch.rpm
 sudo pacman -U ./power-guard-*.pkg.tar.zst
 ```
 
+### NixOS
+
+Power Guard provides a Nix flake package and a NixOS module. Add
+`power-guard.url = "github:cahl/power-guard";` to your system flake inputs,
+import `power-guard.nixosModules.default`, and enable the integration:
+
+```nix
+services.power-guard.enable = true;
+```
+
+Then rebuild your system with `sudo nixos-rebuild switch --flake .#your-host`.
+This installs the GUI, CLI, PolicyKit integration, and systemd monitor without
+starting protection automatically. Review the settings, then use
+`sudo systemctl start power-guard.service` when ready. To opt in to automatic
+startup after reviewing the configuration, also set
+`services.power-guard.startAtBoot = true;`. Editable settings live under
+`/var/lib/power-guard/` and survive rebuilds. See [docs/nixos.md](docs/nixos.md)
+for complete flake configuration and details.
+
 The exact asset filename is shown on the release page. Verify downloaded assets against the accompanying `SHA256SUMS` file before installing.
 
-Package installation deliberately does **not** enable or start protection. This prevents a package install from unexpectedly changing shutdown behaviour. Review the selected power source and grace period in Settings, then explicitly start protection and enable it at boot if desired.
+Installing a package alone deliberately does **not** enable or start protection. This prevents installation from unexpectedly changing shutdown behaviour. Review the selected power source and grace period in Settings, then explicitly start protection and enable it at boot if desired.
 
 ## First launch and tray behaviour
 
@@ -152,8 +171,9 @@ The repository maintains packaging for:
 - Debian/Ubuntu: `.deb` (architecture `all`)
 - Fedora-compatible distributions: `.rpm` (noarch)
 - Arch Linux: `.pkg.tar.zst` (architecture `any`)
+- NixOS: Nix flake package and declarative NixOS module
 
-Pull requests and pushes to `main` validate the RPM and Arch package builds alongside the existing Debian validation. Pushing a version tag such as `v0.1.8` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
+Pull requests and pushes to `main` validate the RPM, Arch, and Nix flake builds alongside the existing Debian validation. The Nix workflow also evaluates the NixOS module. Pushing a version tag such as `v0.1.8` triggers the release workflow, which checks that the Debian, RPM, and Arch version metadata agree, builds all three packages, creates a source archive, generates SHA-256 checksums, and publishes a GitHub Release. When the APT repository is configured, the same workflow also publishes and signs the Debian package, then explicitly deploys the updated repository snapshot to GitHub Pages.
 
 The APT repository data is maintained on the `gh-pages` branch of this repository. Only the generated package repository and landing page are served by GitHub Pages; the source code remains on `main`.
 
@@ -165,7 +185,8 @@ power-guard/
 │   ├── validate.yml
 │   ├── packages.yml
 │   ├── release.yml
-│   └── deploy-pages.yml
+│   ├── deploy-pages.yml
+│   └── nix.yml
 ├── config/
 │   └── power-guard.conf
 ├── debian/
@@ -178,7 +199,12 @@ power-guard/
 ├── docs/
 │   ├── architecture.md
 │   ├── apt-repository.md
-│   └── legacy-install-guide.md
+│   ├── legacy-install-guide.md
+│   └── nixos.md
+├── flake.nix
+├── nix/
+│   ├── module.nix
+│   └── package.nix
 ├── packaging/
 │   ├── apt/
 │   │   ├── index.html
