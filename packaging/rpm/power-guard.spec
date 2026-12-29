@@ -17,10 +17,6 @@ Requires:       util-linux
 Requires:       python3
 Requires:       python3-pyqt6
 
-%changelog
-* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.21-1
-- Improve visibility of the installed version in the Settings window.
-
 %description
 Power Guard monitors a configured Linux power-supply interface and laptop
 lid state. It can shut down the system after a configurable AC disconnect
@@ -77,6 +73,9 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.21-1
+- Improve visibility of the installed version in the Settings window.
+
 * Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.20-1
 - Keep the installed version label visible at the top of the Settings window.
 
