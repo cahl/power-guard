@@ -58,6 +58,7 @@ stdenvNoCC.mkDerivation {
       --set POWER_GUARD_CONFIG /var/lib/power-guard/power-guard.conf \
       --set POWER_GUARD_HELPER "$out/libexec/power-guard/systemctl-helper" \
       --set POWER_GUARD_GUI_EXECUTABLE "$out/bin/power-guard-gui" \
+      --set POWER_GUARD_VERSION "0.1.18" \
       --prefix PATH : "$runtimePath"
   '';
 
