@@ -434,6 +434,11 @@ class SettingsDialog(QDialog):
         self.settings = parent.settings
 
         layout = QVBoxLayout(self)
+        self.version_label = QLabel(f"Version: {application_version()}")
+        self.version_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.version_label.setStyleSheet("font-size: 11px; color: palette(mid);")
+        layout.addWidget(self.version_label)
+
         form = QFormLayout()
 
         power_source_enabled, lid_enabled = configured_trigger_settings()
@@ -546,11 +551,6 @@ class SettingsDialog(QDialog):
         note.setWordWrap(True)
         layout.addLayout(form)
         layout.addWidget(note)
-
-        self.version_label = QLabel(f"Version: {application_version()}")
-        self.version_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.version_label.setStyleSheet("font-size: 11px; color: palette(mid);")
-        layout.addWidget(self.version_label)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
