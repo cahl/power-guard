@@ -27,6 +27,37 @@ POWER_ROOT = Path("/sys/class/power_supply")
 SOURCE_RE = re.compile(r"^/sys/class/power_supply/[A-Za-z0-9_.:-]+/online$")
 
 
+def application_version() -> str:
+    """Return the version supplied by the package or detected package manager."""
+    configured = os.environ.get("POWER_GUARD_VERSION", "").strip()
+    if configured:
+        return configured
+
+    queries = (
+        (["dpkg-query", "-W", "-f=${Version}", "power-guard"], "plain"),
+        (["rpm", "-q", "--qf", "%{VERSION}", "power-guard"], "plain"),
+        (["pacman", "-Q", "power-guard"], "package"),
+    )
+    for command, output_format in queries:
+        try:
+            result = subprocess.run(
+                command, check=False, capture_output=True, text=True, timeout=2,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if result.returncode != 0:
+            continue
+        output = result.stdout.strip()
+        if output:
+            if output_format == "package":
+                parts = output.split()
+                if len(parts) == 2 and parts[0] == "power-guard":
+                    return parts[1]
+            else:
+                return output
+    return "Development build"
+
+
 def log_trigger_setting_changes(
     old_power_enabled: bool,
     old_lid_enabled: bool,
@@ -515,6 +546,11 @@ class SettingsDialog(QDialog):
         note.setWordWrap(True)
         layout.addLayout(form)
         layout.addWidget(note)
+
+        self.version_label = QLabel(f"Version: {application_version()}")
+        self.version_label.setAlignment(Qt.AlignmentFlag.AlignRight)
+        self.version_label.setStyleSheet("font-size: 11px; color: palette(mid);")
+        layout.addWidget(self.version_label)
 
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
