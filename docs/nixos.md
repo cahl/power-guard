@@ -13,7 +13,7 @@ Add Power Guard to the inputs in your system flake:
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    power-guard.url = "github:cahl/power-guard/v0.1.17";
+    power-guard.url = "github:cahl/power-guard/v0.1.18";
   };
 
   outputs = { nixpkgs, power-guard, ... }: {
