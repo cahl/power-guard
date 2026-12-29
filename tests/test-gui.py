@@ -125,7 +125,7 @@ with tempfile.TemporaryDirectory() as temp_dir:
     )
     with patch.dict(module.os.environ, {"POWER_GUARD_VERSION": "0.1.18-test"}):
         dialog = module.SettingsDialog(fake_tray)
-    assert dialog.version_label.text() == "Version: 0.1.18-test"
+    assert dialog.version_label.text() == "Power Guard version 0.1.18-test"
     assert dialog.power_source_enabled.isChecked() is False
     assert dialog.lid_enabled.isChecked() is True
     assert dialog.source.count() >= 1
