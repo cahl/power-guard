@@ -1,3 +1,10 @@
+power-guard (0.1.18-1) unstable; urgency=medium
+
+  * Add a committed flake.lock to make the Nix flake reproducible and
+    usable from read-only GitHub flake sources without lock-file write errors.
+
+ -- Power Guard contributors <cahl@users.noreply.github.com>  Tue, 29 Dec 2026 01:24:00 +0100
+
 power-guard (0.1.17-1) unstable; urgency=medium
 
   * Make application runtime paths configurable for NixOS.
