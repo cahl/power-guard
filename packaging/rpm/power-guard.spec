@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.20
+Version:        0.1.21
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,9 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.21-1
+- Improve visibility of the installed version in the Settings window.
+
 * Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.20-1
 - Keep the installed version label visible at the top of the Settings window.
 
