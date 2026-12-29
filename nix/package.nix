@@ -17,7 +17,7 @@ let
 in
 stdenvNoCC.mkDerivation {
   pname = "power-guard";
-  version = "0.1.17";
+  version = "0.1.18";
 
   inherit src;
 
