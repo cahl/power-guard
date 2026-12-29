@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.18
+Version:        0.1.19
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -73,6 +73,10 @@ install -Dpm 0644 packaging/power-guard.svg \
 %{_datadir}/icons/hicolor/scalable/apps/power-guard.svg
 
 %changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.19-1
+- Display the installed Power Guard version in the Settings window.
+- Detect Debian, RPM, and Arch package versions; use the Nix package version supplied by its wrapper.
+
 * Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.18-1
 - Add a committed flake.lock so Nix can evaluate the flake from read-only GitHub sources.
 
