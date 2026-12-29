@@ -434,9 +434,9 @@ class SettingsDialog(QDialog):
         self.settings = parent.settings
 
         layout = QVBoxLayout(self)
-        self.version_label = QLabel(f"Version: {application_version()}")
-        self.version_label.setAlignment(Qt.AlignmentFlag.AlignRight)
-        self.version_label.setStyleSheet("font-size: 11px; color: palette(mid);")
+        self.version_label = QLabel(f"Power Guard version {application_version()}")
+        self.version_label.setAlignment(Qt.AlignmentFlag.AlignLeft)
+        self.version_label.setStyleSheet("font-size: 12px; font-weight: 600;")
         layout.addWidget(self.version_label)
 
         form = QFormLayout()
