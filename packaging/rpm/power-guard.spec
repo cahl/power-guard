@@ -1,5 +1,5 @@
 Name:           power-guard
-Version:        0.1.20
+Version:        0.1.21
 Release:        1%{?dist}
 Summary:        AC disconnect and laptop lid shutdown protection
 
@@ -16,6 +16,10 @@ Requires:       polkit
 Requires:       util-linux
 Requires:       python3
 Requires:       python3-pyqt6
+
+%changelog
+* Tue Dec 29 2026 Power Guard contributors <cahl@users.noreply.github.com> - 0.1.21-1
+- Improve visibility of the installed version in the Settings window.
 
 %description
 Power Guard monitors a configured Linux power-supply interface and laptop
