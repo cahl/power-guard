@@ -13,13 +13,12 @@
 }:
 
 let
+  version = "0.1.18";
   pythonEnv = python3.withPackages (ps: [ ps.pyqt6 ]);
 in
 stdenvNoCC.mkDerivation {
   pname = "power-guard";
-  version = "0.1.18";
-
-  inherit src;
+  inherit version src;
 
   nativeBuildInputs = [ qt6.wrapQtAppsHook makeWrapper ];
   dontWrapQtApps = true;
@@ -58,7 +57,7 @@ stdenvNoCC.mkDerivation {
       --set POWER_GUARD_CONFIG /var/lib/power-guard/power-guard.conf \
       --set POWER_GUARD_HELPER "$out/libexec/power-guard/systemctl-helper" \
       --set POWER_GUARD_GUI_EXECUTABLE "$out/bin/power-guard-gui" \
-      --set POWER_GUARD_VERSION "0.1.18" \
+      --set POWER_GUARD_VERSION "${version}" \
       --prefix PATH : "$runtimePath"
   '';
 
